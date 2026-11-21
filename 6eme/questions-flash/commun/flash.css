@@ -565,6 +565,10 @@ a.chap:hover{border-color:var(--ink);border-left-color:var(--accent)}
 .gi-bouge .gc-anP,.gi-trace .gc-anM{animation:none;stroke:#fbbf24;stroke-width:.12}
 .gi-ecarte .gc-bouton{stroke:#fbbf24;stroke-width:.12}
 .gi-trace .gc-cr-corps{fill:#ff3b4e}
+.gb-r-ranger{width:100%;font-size:.85rem;font-weight:700;color:#fbbf24}
+/* tracé effacé d'un toucher : petit « pouf » */
+.gb-pouf{fill:rgba(255,59,78,.35);stroke:#ff3b4e;stroke-width:.05;pointer-events:none;animation:gb-pouf .45s ease-out forwards;transform-box:fill-box;transform-origin:center}
+@keyframes gb-pouf{to{transform:scale(3);opacity:0}}
 /* point choisi pour relier deux points */
 .gb-choix-pt{fill:rgba(56,189,248,.18);stroke:#38bdf8;stroke-width:.06;stroke-dasharray:.12 .08}
 /* légendes : chaque domaine a sa couleur et son animation */
