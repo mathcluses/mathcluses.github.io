@@ -100,6 +100,52 @@
       bords:[], poignees:[[-3.3,-.55],[3.3,-.55]] }
   };
 
+  // ---------- LE COMPAS (dessin partagé avec les tutos) ----------
+  // Un vrai compas : pointe en métal (à gauche), tête avec sa poignée (en haut), crayon (à droite).
+  // maj(P, M) : P = bout de la pointe, M = bout de la mine. R : rayon des zones à toucher (rien dans les tutos).
+  function dessinCompas(g,R){
+    var o={};
+    function pt(p){return f(p[0])+" "+f(p[1])}
+    function poly(l){return "M"+l.map(pt).join(" L")+" Z"}
+    function seg(e,a,b){e.setAttribute("x1",f(a[0]));e.setAttribute("y1",f(a[1]));e.setAttribute("x2",f(b[0]));e.setAttribute("y2",f(b[1]))}
+    var ai=el("line",{class:"gc-aiguille"},g),jg=el("path",{class:"gc-jambe"},g),jd=el("path",{class:"gc-jambe"},g),
+        cc=el("path",{class:"gc-cr-corps"},g),cb=el("path",{class:"gc-cr-bois"},g),cmi=el("path",{class:"gc-cr-mine"},g),bg=el("path",{class:"gc-bague"},g),
+        po=el("line",{class:"gc-poignee"},g),ch=el("circle",{r:.2,class:"gc-charniere"},g),bt=el("circle",{r:.3,class:"gc-bouton"},g),fl=el("text",{class:"gc-fleche"},g),
+        aP=el("circle",{r:.32,class:"gc-anneau gc-anP"},g),aM=el("circle",{r:.36,class:"gc-anneau gc-anM"},g),et=el("text",{class:"gi-ouv"},g);
+    fl.textContent="↔";
+    if(R){o.zP=el("circle",{r:R,class:"gc-z gc-zP"},g);o.zM=el("circle",{r:R,class:"gc-z gc-zM"},g);o.zT=el("circle",{r:R*1.15,class:"gc-z gc-zT"},g)}
+    function rond(e,p){e.setAttribute("cx",f(p[0]));e.setAttribute("cy",f(p[1]))}
+    o.maj=function(P,M){
+      var d=V.dist(P,M),u=d>1e-6?V.unit(V.sub(M,P)):[1,0],n=[u[1],-u[0]];
+      var L=4.1,h=Math.sqrt(Math.max(.36,L*L-d*d/4)),m=V.mul(V.add(P,M),.5);
+      // la tête doit rester dans la figure (pour qu'on puisse l'attraper) : elle garde son côté tant qu'il y a la place,
+      // sinon elle passe de l'autre côté ; s'il manque de place des deux côtés, les jambes raccourcissent
+      function place(c){var t=1e9;[0,1].forEach(function(i){var lim=i?Hh:W;
+        if(c[i]>1e-6)t=Math.min(t,(lim-.4-m[i])/c[i]);else if(c[i]<-1e-6)t=Math.min(t,(.4-m[i])/c[i])});return t-.85}
+      if(!o.n)o.n=n[1]>0?V.mul(n,-1):n;
+      if(V.dot(o.n,n)<0)n=V.mul(n,-1);
+      var n2=V.mul(n,-1);if(place(n)<h&&place(n2)>place(n))n=n2;
+      o.n=n;h=Math.max(.6,Math.min(h,place(n)));
+      var H=V.add(m,V.mul(n,h));
+      function jambe(X,bout){var w=V.unit(V.sub(X,H)),q=[-w[1],w[0]],B=V.sub(X,V.mul(w,bout));
+        return {w:w,q:q,B:B,d:poly([V.add(H,V.mul(q,.13)),V.add(B,V.mul(q,.08)),V.sub(B,V.mul(q,.08)),V.sub(H,V.mul(q,.13))])}}
+      var a=jambe(P,.6);jg.setAttribute("d",a.d);seg(ai,a.B,P);
+      var b=jambe(M,1.2),w=b.w,q=b.q,c1=V.sub(M,V.mul(w,.34)),k=.1;jd.setAttribute("d",b.d);
+      cc.setAttribute("d",poly([V.add(b.B,V.mul(q,k)),V.add(c1,V.mul(q,k)),V.sub(c1,V.mul(q,k)),V.sub(b.B,V.mul(q,k))]));
+      cb.setAttribute("d",poly([V.add(c1,V.mul(q,k)),M,V.sub(c1,V.mul(q,k))]));
+      var c2=V.sub(M,V.mul(w,.12));cmi.setAttribute("d",poly([V.add(c2,V.mul(q,.036)),M,V.sub(c2,V.mul(q,.036))]));
+      var b1=V.sub(b.B,V.mul(w,.06)),b2=V.add(b.B,V.mul(w,.14));
+      bg.setAttribute("d",poly([V.add(b1,V.mul(q,.13)),V.add(b2,V.mul(q,.13)),V.sub(b2,V.mul(q,.13)),V.sub(b1,V.mul(q,.13))]));
+      var G=V.add(H,V.mul(n,.62));seg(po,H,G);rond(ch,H);rond(bt,G);
+      fl.setAttribute("x",f(G[0]));fl.setAttribute("y",f(G[1]+.11));fl.setAttribute("transform","rotate("+f(V.ang(u))+" "+f(G[0])+" "+f(G[1])+")");
+      rond(aP,P);rond(aM,M);
+      var t=V.add(G,V.mul(n,.5));et.setAttribute("x",f(t[0]));et.setAttribute("y",f(t[1]+.12));et.textContent=cm(d);
+      if(R){rond(o.zP,P);rond(o.zM,M);rond(o.zT,V.add(H,V.mul(n,.35)))}
+      o.P=P;o.M=M;o.H=H;o.G=G;
+    };
+    return o;
+  }
+
   // ---------- LE WIDGET ----------
   function tache(T){
     GEO.derniere=T;                                  // (pour les vérifications automatiques des générateurs)
@@ -171,7 +217,8 @@
         return lignes.filter(function(l){return l.segment}).concat(etat.traits).map(function(l){return V.mul(V.add(l[0],l[1]),.5)});
       }
       function accrochesPoint(){return accroches().concat(milieux())}
-      function ajouterPoint(p){etat.points.push({p:p,nom:aPlacer[etat.points.length]||""});histoire.push("points");redessiner()}
+      function pointsReels(){return Object.keys(PTS).map(function(n){return PTS[n]}).concat(etat.points.map(function(p){return p.p}))}
+      function ajouterPoint(p){if(plusProche(p,pointsReels(),.08))return;etat.points.push({p:p,nom:aPlacer[etat.points.length]||""});histoire.push("points");redessiner()}
       function plusProche(p,l,max){var best=null,d=max;l.forEach(function(q){var x=V.dist(p,q);if(x<d){d=x;best=q}});return best}
 
       // ----- position du doigt dans la figure (en cm) -----
@@ -291,75 +338,81 @@
         });
       }
 
-      // ----- compas : 1) on choisit l'écartement ; 2) on touche le centre (un point) : le compas s'y pose ;
-      //   3) on fait glisser la MINE jaune autour : elle trace. Quand on lâche, l'arc reste et le compas se range
-      //   (on reprend « Compas » pour un autre arc : ça évite les fausses manœuvres).
-      //   T.compas : {vers:[points cherchés]} (facultatif) : la mine part en direction du point le plus probable.
+      // ----- compas : un vrai compas à 3 prises -----
+      //   • la POINTE (à gauche) : on la fait glisser sur un point (elle s'y accroche) ; toucher un point de la figure l'y pose aussi ;
+      //   • la TÊTE (en haut, ↔) : on la tire vers la droite ou la gauche pour ouvrir ou fermer le compas (au millimètre) ;
+      //   • le CRAYON (à droite) : on le fait tourner autour de la pointe, il trace.
+      //   Quand on lâche le crayon, l'arc reste et le compas se range (il garde sa place et son écartement).
+      //   T.compas : {vers:[points cherchés]} (facultatif) : posé sur un point, le crayon part vers le point le plus probable.
       var modeCompas=false,bCompas=null,reglage=null;
       if(outils.indexOf("compas")>=0){
-        var CP=T.compas||{},ecart=CP.ecart||3,pose=null;
+        var CP=T.compas||{},ecart=CP.ecart||3,dir=0,pose=null,REPOS_C=[.45,7.1],PC=REPOS_C;
         var C={g:el("g",{class:"gi gi-compas hide"},gInstr)};
-        C.j=el("path",{class:"gi-jambes"},C.g);C.hp=el("circle",{r:.3,class:"gi-pointe"},C.g);
-        C.ht=el("circle",{r:.3,class:"gi-tete"},C.g);C.et=el("text",{class:"gi-ouv"},C.g);
-        C.hm=el("circle",{r:TACTILE?.55:.4,class:"gi-mine"},C.g);
-        var dessinerC=function(P,M){
-          C.P=P;C.M=M;
-          var m=V.mul(V.add(P,M),.5),d=V.dist(P,M),u=V.unit(V.sub(M,P)),n=[u[1],-u[0]];if(n[1]>0)n=V.mul(n,-1);
-          var t=V.add(m,V.mul(n,Math.max(1.3,3.2-d*.25)));
-          C.j.setAttribute("d","M"+f(P[0])+" "+f(P[1])+" L"+f(t[0])+" "+f(t[1])+" L"+f(M[0])+" "+f(M[1]));
-          C.hp.setAttribute("cx",f(P[0]));C.hp.setAttribute("cy",f(P[1]));C.hm.setAttribute("cx",f(M[0]));C.hm.setAttribute("cy",f(M[1]));
-          C.ht.setAttribute("cx",f(t[0]));C.ht.setAttribute("cy",f(t[1]));C.et.setAttribute("x",f(t[0]));C.et.setAttribute("y",f(t[1]-.45));C.et.textContent=cm(d);
-        };
-        var repos=function(){pose=null;C.g.classList.remove("gi-pose");dessinerC([.45,7.1],[.45+ecart,7.1])};   // au repos : en bas à gauche
-        // direction de départ de la mine : vers le point cherché le plus probable (sinon en haut à droite)
+        var DC=dessinCompas(C.g,TACTILE?.6:.45);
+        var dessinerC=function(){C.P=PC;C.M=V.add(PC,V.mul(V.rot([1,0],dir),ecart));DC.maj(C.P,C.M);C.g.classList.toggle("gi-pose",!!pose)};
+        // direction de départ du crayon : vers le point cherché le plus probable (sinon en haut à droite)
         var angleDepart=function(c){
           var l=(CP.vers||[]).filter(function(q){return V.dist(c,q)>.3});if(!l.length)return -45;
           l.sort(function(a,b){return Math.abs(V.dist(c,a)-ecart)-Math.abs(V.dist(c,b)-ecart)});return V.ang(V.sub(l[0],c))-25;
         };
-        var poser=function(c){pose=c;C.g.classList.add("gi-pose");dessinerC(c,V.add(c,V.mul(V.rot([1,0],angleDepart(c)),ecart)))};
-        repos();
-        // réglage de l'écartement : − / curseur / +
+        var poser=function(c){var nouveau=!pose||V.dist(pose,c)>.01;pose=c;PC=c;if(nouveau)dir=angleDepart(c);dessinerC()};
+        var flash=function(){reglage.classList.remove("gb-r-flash");void reglage.offsetWidth;reglage.classList.add("gb-r-flash")};
+        // bandeau : écartement (− / +) et les 3 gestes
         reglage=document.createElement("div");reglage.className="gb-reglage hide";
-        reglage.innerHTML='<span class="gb-r-titre">1. Écartement</span><button type="button" class="gb-b gb-r-moins" aria-label="moins 1 mm">−</button>'+
-          '<input type="range" min="0.5" max="8" step="0.1" aria-label="Écartement du compas"><button type="button" class="gb-b gb-r-plus" aria-label="plus 1 mm">+</button>'+
-          '<b class="gb-r-val"></b><span class="gb-r-aide">2. Touche le centre (un point). 3. Fais glisser la mine <span class="gb-pastille mine"></span> : elle trace.</span>';
-        var curseur=reglage.querySelector("input"),val=reglage.querySelector(".gb-r-val");
-        var majEcart=function(x){ecart=Math.max(.5,Math.min(8,Math.round(x*10)/10));curseur.value=ecart;val.textContent=cm(ecart);
-          if(pose)dessinerC(pose,V.add(pose,V.mul(V.unit(V.sub(C.M,pose)),ecart)));else repos()};
+        reglage.innerHTML='<span class="gb-r-titre">Écartement</span><button type="button" class="gb-b gb-r-moins" aria-label="moins 1 mm">−</button>'+
+          '<b class="gb-r-val"></b><button type="button" class="gb-b gb-r-plus" aria-label="plus 1 mm">+</button>'+
+          '<span class="gb-r-aide">1. Pose la <b>pointe</b> sur un point. 2. Tire la <b>tête ↔</b> pour l’écartement. 3. Fais tourner le <b>crayon</b> : il trace.</span>';
+        var val=reglage.querySelector(".gb-r-val");
+        var majEcart=function(x){ecart=Math.max(.5,Math.min(8.5,Math.round(x*10)/10));val.textContent=cm(ecart);dessinerC()};
         majEcart(ecart);
         reglage.addEventListener("click",function(e){e.stopPropagation()});
-        reglage.addEventListener("keydown",function(e){e.stopPropagation()});
-        curseur.addEventListener("input",function(){majEcart(+curseur.value)});
         reglage.querySelector(".gb-r-moins").addEventListener("click",function(){majEcart(ecart-.1)});
         reglage.querySelector(".gb-r-plus").addEventListener("click",function(){majEcart(ecart+.1)});
         barre.parentNode.insertBefore(reglage,barre.nextSibling);
-        var ranger=function(){modeCompas=false;bCompas.classList.remove("actif");C.g.classList.add("hide");reglage.classList.add("hide");repos()};
-        // en mode compas, toucher la figure (ailleurs que sur la mine) = poser la pointe sur le point le plus proche
-        svg.addEventListener("pointerdown",function(e){
-          if(fait||!modeCompas||e.target===C.hm)return;
-          e.preventDefault();e.stopPropagation();
-          var c=plusProche(pos(e),accrochesPoint(),TACTILE?.55:.4);
-          if(!c){reglage.classList.remove("gb-r-flash");void reglage.offsetWidth;reglage.classList.add("gb-r-flash");return}   // pas de point ici
-          poser(c);
-        },true);
-        // la mine : on la fait glisser autour de la pointe, elle trace (l'écartement ne change pas)
-        C.hm.addEventListener("pointerdown",function(e){
+        var ranger=function(){modeCompas=false;bCompas.classList.remove("actif");C.g.classList.add("hide");reglage.classList.add("hide")};
+        var RP=TACTILE?.6:.45;
+        // la pointe : on la fait glisser, elle s'accroche au point le plus proche
+        DC.zP.addEventListener("pointerdown",function(e){
           if(fait||!modeCompas)return;e.stopPropagation();e.preventDefault();
-          if(!pose){reglage.classList.remove("gb-r-flash");void reglage.offsetWidth;reglage.classList.add("gb-r-flash");return}   // d'abord le centre
-          var c=pose,a0=V.ang(V.sub(C.M,c)),prec=V.ang(V.sub(pos(e),c)),arc={c:c.slice(),r:ecart,a0:a0,bal:0};
+          var p0=pos(e),d0=V.sub(PC,p0),pts=accrochesPoint();C.g.classList.add("gi-bouge");
+          glisser(e,function(p){var x=V.add(p,d0),q=plusProche(x,pts,.3);pose=null;PC=q||x;dessinerC()},
+            function(){C.g.classList.remove("gi-bouge");var q=plusProche(PC,pts,RP);if(q)poser(q);else{pose=null;dessinerC()}});
+        });
+        // la tête : la tirer vers la droite (côté crayon) ouvre le compas, vers la gauche le ferme
+        DC.zT.addEventListener("pointerdown",function(e){
+          if(fait||!modeCompas)return;e.stopPropagation();e.preventDefault();
+          var p0=pos(e),e0=ecart,u0=V.rot([1,0],dir),pts=accrochesPoint();C.g.classList.add("gi-ecarte");
+          glisser(e,function(p){
+            var x=e0+V.dot(V.sub(p,p0),u0);
+            // le crayon tout près d'un point : l'écartement prend exactement cette longueur (reporter une longueur)
+            var m=V.add(PC,V.mul(u0,x)),q=plusProche(m,pts.filter(function(t){return V.dist(t,PC)>.3}),.2);
+            if(q){ecart=V.dist(PC,q);dir=V.ang(V.sub(q,PC));val.textContent=cm(ecart);dessinerC()}else majEcart(x);
+          },function(){C.g.classList.remove("gi-ecarte")});
+        });
+        // le crayon : on le fait tourner autour de la pointe, il trace (l'écartement ne change pas)
+        DC.zM.addEventListener("pointerdown",function(e){
+          if(fait||!modeCompas)return;e.stopPropagation();e.preventDefault();
+          if(!pose){flash();return}                                          // d'abord la pointe sur un point
+          var c=pose,a0=dir,prec=V.ang(V.sub(pos(e),c)),arc={c:c.slice(),r:ecart,a0:a0,bal:0};
           etat.arcs.push(arc);C.g.classList.add("gi-trace");
           glisser(e,function(p){
             var a=V.ang(V.sub(p,c)),dlt=((a-prec)%360+540)%360-180;prec=a;arc.bal=Math.max(-360,Math.min(360,arc.bal+dlt));
-            dessinerC(c,V.add(c,V.mul(V.rot([1,0],a0+arc.bal),ecart)));redessiner();
+            dir=a0+arc.bal;dessinerC();redessiner();
           },function(){
             C.g.classList.remove("gi-trace");
             if(Math.abs(arc.bal)<2){etat.arcs.pop();redessiner();return}
             histoire.push("arcs");redessiner();ranger();
           });
         });
+        // en mode compas, toucher un point de la figure (ailleurs que sur le compas) y pose la pointe
+        svg.addEventListener("pointerdown",function(e){
+          if(fait||!modeCompas||e.target.closest(".gi-compas"))return;
+          var c=plusProche(pos(e),accrochesPoint(),RP);if(!c)return;
+          e.preventDefault();e.stopPropagation();poser(c);
+        },true);
         bCompas=bouton("Compas","Prendre ou ranger le compas",function(b){
           if(modeCompas){ranger();return}
-          modeCompas=true;b.classList.add("actif");C.g.classList.remove("hide");reglage.classList.remove("hide");repos();
+          modeCompas=true;b.classList.add("actif");C.g.classList.remove("hide");reglage.classList.remove("hide");dessinerC();
           if(modePoint&&bPoint){modePoint=false;bPoint.classList.remove("actif")}
           choisi=null;majChoix();
         });
@@ -371,25 +424,27 @@
         bPoint=bouton("✕ Point","Placer un point",function(b){modePoint=!modePoint;b.classList.toggle("actif",modePoint);
           if(modePoint&&modeCompas)bCompas.click();choisi=null;majChoix()});
       }
-      svg.addEventListener("pointerdown",function(e){
-        if(fait||!modePoint||e.target.closest(".gi"))return;
-        e.preventDefault();e.stopPropagation();
-        var p=pos(e),q=plusProche(p,accrochesPoint(),.3);ajouterPoint(q||p);
-      });
-      // relier deux points, sans rien prendre : toucher A puis C (le trait [AC] apparaît),
-      // ou appuyer sur A et glisser jusqu'à C (le crayon suit le doigt)
+      // relier deux points (sans outil, ou avec l'outil Point) : toucher A puis C (le trait [AC] apparaît),
+      // ou appuyer sur A et glisser jusqu'à C (le crayon suit le doigt).
+      // Avec l'outil Point, toucher un endroit vide place un point ; toucher un point déjà là le choisit (pas de doublon).
       var choisi=null,anneau=el("circle",{r:.36,class:"gb-choix-pt hide"},gHaut);
       function majChoix(){if(!choisi){anneau.classList.add("hide");return}anneau.classList.remove("hide");anneau.setAttribute("cx",f(choisi[0]));anneau.setAttribute("cy",f(choisi[1]))}
       svg.addEventListener("pointerdown",function(e){
-        if(fait||modePoint||modeCompas||e.target.closest(".gi"))return;
-        var pts=accrochesPoint(),R=TACTILE?.5:.35,p0=pos(e),a=plusProche(p0,pts,R);
-        if(!a){choisi=null;majChoix();return}
+        if(fait||modeCompas||e.target.closest(".gi"))return;
+        var p0=pos(e),R=modePoint?(TACTILE?.35:.25):(TACTILE?.5:.35);
+        var a=plusProche(p0,modePoint?pointsReels():accrochesPoint(),R);
+        if(!a){
+          choisi=null;majChoix();
+          if(modePoint){e.preventDefault();e.stopPropagation();ajouterPoint(plusProche(p0,accrochesPoint(),.3)||p0)}
+          return;
+        }
         e.preventDefault();e.stopPropagation();
+        var pts=accrochesPoint();
         if(choisi&&V.dist(choisi,a)>.05){etat.traits.push([choisi.slice(),a.slice()]);histoire.push("traits");choisi=null;majChoix();redessiner();return}
         var trait=null;
         glisser(e,function(p){
           if(!trait&&V.dist(p,p0)>.25){trait=[a.slice(),p];etat.traits.push(trait);histoire.push("traits");choisi=null;majChoix()}
-          if(trait){trait[1]=plusProche(p,pts,R*.9)||p;montrerCrayon(trait[1]);redessiner()}
+          if(trait){trait[1]=plusProche(p,pts,(TACTILE?.5:.35)*.9)||p;montrerCrayon(trait[1]);redessiner()}
         },function(){
           montrerCrayon(null);
           if(trait){if(V.dist(trait[0],trait[1])<.3){etat.traits.pop();histoire.pop()}redessiner();return}
@@ -424,7 +479,7 @@
         mg.addEventListener("click",function(e){e.stopPropagation()});
         mg.innerHTML="<summary>✋ Comment faire les gestes ?</summary>"+(Object.keys(instr).length?"Glisse un instrument pour le déplacer. Pour le tourner : reste appuyé dessus puis tourne, ou utilise une poignée <b>⟳</b>. ":"")+
           (Object.keys(instr).some(function(k){return INSTRUMENTS[k].bords.length})?"<br><b>Le long d’un bord</b> : "+(outils.indexOf("point")>=0?"touche pour placer un point ; ":"")+"reste appuyé ou glisse pour tracer (le crayon apparaît). ":"")+
-          (outils.indexOf("compas")>=0?"<br><b>Compas</b> : choisis l’écartement, touche le centre, puis fais glisser la mine jaune.":"")+
+          (outils.indexOf("compas")>=0?"<br><b>Compas</b> : pose la pointe sur un point, tire la tête ↔ pour l’écartement, fais tourner le crayon pour tracer.":"")+
           "<br><b>Relier deux points</b> : touche-les l’un après l’autre, ou glisse de l’un à l’autre.";
         mg.innerHTML=mg.innerHTML.replace("</summary><br>","</summary>");
         zone.appendChild(mg);
@@ -487,5 +542,5 @@
   };
 
   // (INSTRUMENTS et el servent aussi aux tutos animés : commun/tuto.js)
-  window.GEO={tache:tache,V:V,G:G,W:W,H:Hh,INSTRUMENTS:INSTRUMENTS,el:el};
+  window.GEO={tache:tache,V:V,G:G,W:W,H:Hh,INSTRUMENTS:INSTRUMENTS,el:el,dessinCompas:dessinCompas};
 })();

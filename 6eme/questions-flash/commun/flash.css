@@ -536,7 +536,7 @@ a.chap:hover{border-color:var(--ink);border-left-color:var(--accent)}
 .gb-reglage input[type=range]{flex:1;min-width:7rem;accent-color:#f59e0b;height:1.6rem}
 .gb-reglage .gb-b{min-width:2.4rem;font-size:1.15rem;font-weight:800;padding:.2rem .6rem}
 .gb-r-titre{font-weight:700;color:#fde68a}
-.gb-r-val{min-width:3.6rem;text-align:center;font-size:1.1rem;color:#fde68a}
+.gb-r-val{min-width:4.2rem;text-align:center;font-size:1.1rem;color:#fde68a}
 .gb-r-aide{width:100%;font-size:.85rem;color:var(--muted)}
 .gb-r-flash{animation:gb-flash .6s}
 @keyframes gb-flash{30%{background:rgba(255,59,78,.3);border-color:#ff3b4e}}
@@ -544,8 +544,27 @@ a.chap:hover{border-color:var(--ink);border-left-color:var(--accent)}
 /* nombres des graduations au premier plan ; poignées ⟳ plus transparentes */
 .gi-nums text{pointer-events:none}
 .gi-poignee circle{fill-opacity:.45}
-/* compas posé : la mine « appelle » le doigt */
-.gi-pose .gi-mine{animation:gi-appel 1.3s ease-in-out infinite}
+/* le compas (vrai dessin) : pointe en métal, tête et poignée, crayon jaune */
+.gc-jambe{fill:#cbd5e1;stroke:#475569;stroke-width:.025}
+.gc-aiguille{stroke:#e2e8f0;stroke-width:.05;stroke-linecap:round}
+.gc-bague{fill:#64748b;stroke:#1e293b;stroke-width:.02}
+.gc-cr-corps{fill:#fbbf24;stroke:#92400e;stroke-width:.02}.gc-cr-bois{fill:#fde68a;stroke:#92400e;stroke-width:.02}.gc-cr-mine{fill:#1f2937}
+.gc-poignee{stroke:#475569;stroke-width:.2;stroke-linecap:round}
+.gc-charniere{fill:#64748b;stroke:#e2e8f0;stroke-width:.03}
+.gc-bouton{fill:#6366f1;stroke:#fff;stroke-width:.04}
+.gc-fleche{fill:#fff;font-size:.36px;font-weight:800;text-anchor:middle;font-family:var(--police);pointer-events:none}
+.gc-anneau{fill:none;stroke:none;stroke-width:.06}
+.gc-z{fill:transparent;pointer-events:auto}
+.gc-zP{cursor:move}.gc-zT{cursor:ew-resize}.gc-zM{cursor:grab}
+.gi-compas .gi-ouv{pointer-events:none}
+/* la prise à utiliser « appelle » le doigt : la pointe tant qu'elle n'est pas sur un point, puis le crayon */
+@keyframes gc-appel{0%,100%{stroke:rgba(251,191,36,.25);stroke-width:.05}50%{stroke:#fbbf24;stroke-width:.13}}
+.gi-compas:not(.gi-pose) .gc-anP{animation:gc-appel 1.3s ease-in-out infinite}
+.gi-pose .gc-anM{animation:gc-appel 1.3s ease-in-out infinite}
+.gi-pose .gc-anP{stroke:#34d399}
+.gi-bouge .gc-anP,.gi-trace .gc-anM{animation:none;stroke:#fbbf24;stroke-width:.12}
+.gi-ecarte .gc-bouton{stroke:#fbbf24;stroke-width:.12}
+.gi-trace .gc-cr-corps{fill:#ff3b4e}
 /* point choisi pour relier deux points */
 .gb-choix-pt{fill:rgba(56,189,248,.18);stroke:#38bdf8;stroke-width:.06;stroke-dasharray:.12 .08}
 /* légendes : chaque domaine a sa couleur et son animation */

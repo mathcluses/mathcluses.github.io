@@ -67,7 +67,7 @@
     var r=h.choix([1.5,2,2.5,3,3.5]),O0=[h.rnd(35,65)/10,h.rnd(33,42)/10];
     return {q:"Trace le cercle de centre O et de rayon <b>"+nb(r)+" cm</b>.",r:"cercle tracé",
             widget:GEO.tache({tuto:"cercle",donnees:{points:{O:O0}},outils:["regle","compas"],
-              aide:"Prends le compas, règle l’écartement sur "+nb(r)+" cm, puis touche le point O : le compas trace le cercle.",
+              aide:"Prends le compas : pointe sur O, tire la tête pour un écartement de "+nb(r)+" cm, puis fais tourner le crayon.",
               verifier:function(e,G){return G.cercle(e,O0,r)},corrige:{cercles:[[O0,r]]}}),
             correction:"Pointe du compas sur O, écartement "+nb(r)+" cm."};
   }};
