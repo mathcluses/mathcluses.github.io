@@ -35,9 +35,15 @@
     return s.join("");
   }
 
-  // Propositions pour une mesure d'angle (multiple de 5) : la bonne, les pièges, puis des voisines ; 6 à 8, triées
+  // Propositions pour une mesure d'angle : la bonne, les pièges, puis des voisines ; 6 à 8, triées.
+  // Mesure multiple de 5 : que des multiples de 5. Sinon (ex. 72°) : des mesures « autour » qui ne sont pas toutes
+  // dans la table de 5 (68, 78, 62, 82…) et la dizaine voisine (70), pour qu'on ne puisse pas deviner : il faut lire.
   function choixMesures(a,pieges){
-    var cand=(pieges||[]).concat([a+5,a-5,a+10,a-10,a+20,a-20,a+15,a-15,a+30,a-30].sort(function(){return Math.random()-.5})),vus={},res=[a];vus[a]=1;
+    var voisines;
+    if(a%5===0)voisines=[a+5,a-5,a+10,a-10,a+20,a-20,a+15,a-15,a+30,a-30].sort(function(){return Math.random()-.5});
+    else{var t=Math.round(a/10)*10;
+      voisines=[2*t-a,t].concat([a+10,a-10,a+6,a-6,a+4,a-4,t+10,t-10,a+20,a-20].sort(function(){return Math.random()-.5}))}
+    var cand=(pieges||[]).concat(voisines),vus={},res=[a];vus[a]=1;
     cand.forEach(function(x){if(x>0&&x<180&&!vus[x]){vus[x]=1;res.push(x)}});
     return res.slice(0,hasard(6,8)).sort(function(x,y){return x-y});
   }
@@ -81,12 +87,12 @@
   //            2 = rapporteur centré sur O, mais à tourner (le faire glisser, ou la poignée ⟳)
   //            3 = rapporteur à placer sur O (le faire glisser), puis à tourner (rester appuyé dessus, ou la poignée ⟳)
   // Aides : le rapporteur se colle au sommet quand on s'en approche, et sur une demi-droite quand il est presque aligné.
-  // Tracer : juste à TOL_PARFAIT degrés près ; jusqu'à TOL_JUSTE degrés, compté juste mais « pas très précis ».
+  // Tracer : juste à 2° près (2° compris), faux au-delà (TOL_PARFAIT = TOL_JUSTE = 2 : plus de « pas très précis »).
   // Après une erreur (ou un tracé peu précis), une animation montre la méthode : le rapporteur se place sur O,
   // s'aligne sur [Ox), puis une flèche part du 0 et monte jusqu'à la mesure.
   // o.debut (lire, niveau 1) : question « sans partir de 0 » : le rapporteur est posé droit, et les deux demi-droites
   //   passent par les graduations o.debut et o.debut + o.cible (par exemple 40 et 140 → 100°) : petit calcul de tête.
-  var TOL_PARFAIT=2,TOL_JUSTE=5,W=400,APPUI_LONG=350;
+  var TOL_PARFAIT=2,TOL_JUSTE=2,W=400,APPUI_LONG=350;
   function atelier(o){
     return function(zone,termine){
       var lire=o.mode==="lire",cible=o.cible,niv=o.niveau,fini=false,debut=Date.now(),decale=lire&&o.debut!=null,pret=true;
@@ -290,7 +296,7 @@
       if(bV)bV.addEventListener("click",function(e){
         e.stopPropagation();                         // ce clic ne doit pas aussi faire passer à la question suivante
         if(fini||!B)return;fini=true;
-        var tb=Math.atan2(-(B[1]-A[1]),B[0]-A[0])*180/Math.PI,ecart=norme(tb-t0),mesure=Math.abs(ecart),erreur=Math.abs(mesure-cible);
+        var tb=Math.atan2(-(B[1]-A[1]),B[0]-A[0])*180/Math.PI,ecart=norme(tb-t0),mesure=Math.abs(ecart),erreur=Math.abs(Math.round(mesure)-cible);   // 2° d'écart compris
         // côté de la correction : celui où l'élève a tracé ; au niveau 1, toujours le côté visible (au-dessus de [Ox))
         var sg=niv===1?sens:(ecart>=0?1:-1),m=Math.round(mesure);
         zone.querySelector(".tr-boutons").className="hide";
@@ -302,7 +308,7 @@
           montrerCorrection(sg,function(){gC.innerHTML=vert});return;
         }
         var corr="Ton angle mesure "+m+"°. Regarde la correction.";
-        if(Math.abs(mesure-(180-cible))<=TOL_JUSTE)corr+=" Tu as lu la mauvaise graduation : pars du 0 qui est sur [Ox).";
+        if(Math.abs(mesure-(180-cible))<=4)corr+=" Tu as lu la mauvaise graduation : pars du 0 qui est sur [Ox).";
         else if(Math.hypot(pos[0]-A[0],pos[1]-A[1])>3)corr+=" Le centre du rapporteur doit être exactement sur le point O.";
         termine(false,"ton angle : "+m+"°",corr);
         montrerCorrection(sg,function(){gC.innerHTML=vert});
