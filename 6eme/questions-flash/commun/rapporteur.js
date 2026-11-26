@@ -37,15 +37,18 @@
 
   // Propositions pour une mesure d'angle : la bonne, les pièges, puis des voisines ; 6 à 8, triées.
   // Mesure multiple de 5 : que des multiples de 5. Sinon (ex. 72°) : des mesures « autour » qui ne sont pas toutes
-  // dans la table de 5 (68, 78, 62, 82…) et la dizaine voisine (70), pour qu'on ne puisse pas deviner : il faut lire.
+  // dans la table de 5 (68, 78, 62, 82…), pour qu'on ne puisse pas deviner : il faut lire.
+  // Deux propositions sont toujours écartées d'au moins 3° (19° et 20° ne se distinguent pas à l'œil).
+  // Les pièges passent en premier : toujours 180 − a (lire la mauvaise graduation : 30° → 150°).
   function choixMesures(a,pieges){
-    var voisines;
-    if(a%5===0)voisines=[a+5,a-5,a+10,a-10,a+20,a-20,a+15,a-15,a+30,a-30].sort(function(){return Math.random()-.5});
+    var melange=function(l){return l.sort(function(){return Math.random()-.5})},voisines;
+    if(a%5===0)voisines=melange([a+5,a-5,a+10,a-10,a+20,a-20,a+15,a-15,a+30,a-30]);
     else{var t=Math.round(a/10)*10;
-      voisines=[2*t-a,t].concat([a+10,a-10,a+6,a-6,a+4,a-4,t+10,t-10,a+20,a-20].sort(function(){return Math.random()-.5}))}
-    var cand=(pieges||[]).concat(voisines),vus={},res=[a];vus[a]=1;
-    cand.forEach(function(x){if(x>0&&x<180&&!vus[x]){vus[x]=1;res.push(x)}});
-    return res.slice(0,hasard(6,8)).sort(function(x,y){return x-y});
+      voisines=[2*t-a,t].concat(melange([a+10,a-10,a+6,a-6,a+4,a-4,a+3,a-3,a+7,a-7,t+10,t-10,a+13,a-13,a+20,a-20]))}
+    var n=hasard(6,8),res=[a];
+    (pieges||[]).concat([180-a],voisines).forEach(function(x){
+      if(res.length<n&&x>0&&x<180&&res.every(function(y){return Math.abs(x-y)>=3}))res.push(x)});
+    return res.sort(function(x,y){return x-y});
   }
 
   // Arc fléché de rayon r, de la direction d0 à la direction d1 (sens inverse des aiguilles), moins de 360°
@@ -102,7 +105,8 @@
       var t0,sens,A,HT;
       if(decale){t0=o.debut;sens=1;HT=222;A=[200,190]}
       else if(niv===1){t0=Math.random()<.5?0:180;sens=t0===0?1:-1;HT=222;A=[200,190]}   // un peu de place sous [Ox) pour la lettre O
-      else{t0=hasard(0,359);sens=Math.random()<.5?1:-1;HT=niv===2?400:470;A=[hasard(190,210),hasard(185,205)]}
+      // (le rapporteur, une fois aligné sur [Ox), ne doit jamais être à l'envers : penché de 50° au plus)
+      else{sens=Math.random()<.5?1:-1;var penche=hasard(-50,50);t0=((sens>0?penche:penche+180)%360+360)%360;HT=niv===2?400:470;A=[hasard(190,210),hasard(185,205)]}
       // Rapporteur : niveau 1 posé et aligné ; 2 centré mais tourné de travers ; 3 en bas du cadre, droit
       var aligne=decale?0:sens>0?t0:t0+180,depart3=[200,HT-22];   // depart3 : assez haut pour voir toute la poignée
       var pos=niv<3?[A[0],A[1]]:depart3.slice();
