@@ -48,6 +48,15 @@ var SITE = {
 var EXERCICES = [
 
   {
+    titre: "4eme Exerciseurs : puissances et notation scientifique",
+    description: "Calcul de puissances (exposants positifs ou négatifs, bases positives ou négatives), produits, quotients, notation scientifique. Séries de 10 questions ou mode progression.",
+    niveaux: ["4eme"],
+    themes: ["Puissances", "Notation scientifique"],
+    format: "Séries de 10 questions · Mode progression",
+    url: "4eme/exerciseurs/4exo-puissances-notation-scientifique/index.html"
+  },
+
+  {
     titre: "3eme Exerciseurs : relatifs, fractions, puissances",
     description: "Séries de 10 questions avec correction détaillée, ou parcours en 20 étapes où chaque type de calcul doit être réussi avant de passer au suivant.",
     niveaux: ["3eme"],

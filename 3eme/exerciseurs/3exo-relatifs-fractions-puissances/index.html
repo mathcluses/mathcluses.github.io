@@ -428,57 +428,95 @@ button:disabled{opacity:.4;cursor:not-allowed}
     return{mode:"int",lab:"Calcule en respectant les priorités.",lbl:"Réponse",html:sp(h)+sp("=")+sp("?"),n:r,steps:st};
   };
   // ----- PUISSANCES -----
-  // pq : fabrique une question « écris sous la forme d’une seule puissance » : l’élève donne le nombre (b) et son exposant (n) dans deux cases.
-  function pq(html,b,n,steps){return{mode:"pow",lab:"Écris le résultat sous la forme d’une seule puissance : un nombre et son exposant (deux cases).",lbl:"Réponse",html:html,b:b,n:n,steps:steps}}
   G.pcalc=function(){
     var a=rnd(2,9),n=rnd(2,4),f=[],i;
     for(i=0;i<n;i++)f.push(a);
     return{mode:"int",lab:"Calcule la valeur de cette puissance.",lbl:"Réponse",html:sp(pw(a,n))+sp("=")+sp("?"),n:Math.pow(a,n),
       steps:[pw(a,n)+" signifie que l’on multiplie "+a+" par lui-même "+n+" fois : "+f.join(" × ")+" = "+Math.pow(a,n)]};
   };
-  G.pmul=function(){
-    var a=rnd(2,9),m=rnd(2,7),n=rnd(2,7);
-    return pq(sp(pw(a,m)+" × "+pw(a,n))+sp("=")+sp(pw("?","?")),a,m+n,
-      ["Même base : on additionne les exposants. "+pw(a,m)+" × "+pw(a,n)+" = "+pw(a,m+" + "+n)+" = "+pw(a,m+n)]);
-  };
-  G.pdiv=function(){
-    var a=rnd(2,9),m=rnd(4,12),n=rnd(2,m-2);
-    return pq(frac(pw(a,m),pw(a,n))+sp("=")+sp(pw("?","?")),a,m-n,
-      ["Même base : on soustrait les exposants. "+frac(pw(a,m),pw(a,n))+" = "+pw(a,m+" − "+n)+" = "+pw(a,m-n)]);
-  };
-  G.ppow=function(){
-    var a=rnd(2,9),m=rnd(2,5),n=rnd(2,5);
-    return pq(sp(pp(a,m,n))+sp("=")+sp(pw("?","?")),a,m*n,
-      ["On multiplie les exposants. "+pp(a,m,n)+" = "+pw(a,m+" × "+n)+" = "+pw(a,m*n)]);
-  };
+  // ----- PRODUIT, QUOTIENT, PUISSANCE DE PUISSANCE, MÉLANGES -----
+  // pq : question « écris sous la forme d’une seule puissance » (deux cases : le nombre et son exposant).
+  // La correction est une suite d’égalités (segs) ; chaque passage est expliqué dans la correction détaillée.
+  function pq(html,b,n,segs){return done({mode:"pow",lab:"Écris le résultat sous la forme d’une seule puissance : un nombre et son exposant (deux cases).",lbl:"Réponse",html:html,b:b,n:n,steps:[]},[P(segs)])}
+  var TA="Même base : on additionne les exposants.",TS="Même base : on soustrait les exposants.",TM="Puissance de puissance : on multiplie les exposants.";
   var neg0=" Un exposant peut être négatif ou nul.";
-  // G.mix : mélanges de puissances, 4 formes (produit, quotient, puissance de puissance combinés).
-  G.mix=function(){
-    var a=rnd(2,9),k=rnd(1,4),m,n,p,r;
+  // ex : exposant « x + y », « x − y » ou « x × y » (parenthèses autour d’un second terme négatif)
+  var ex=function(x,op,y){return neg(x)+" "+op+" "+pr(y)};
+  // eTxt : phrase qui calcule l’exposant (x op y = r), avec le cas « soustraire un nombre négatif »
+  var eTxt=function(x,op,y,r,who){return "On calcule l’exposant"+(who||"")+" : "+ex(x,op,y)+(op==="−"&&y<0?" = "+neg(x)+" + "+(-y):"")+" = "+neg(r)+"."};
+  // Les générateurs ont une variante k : 0 = exposants positifs, 1 = un exposant négatif, 2 = deux exposants négatifs.
+  function pmulV(k){
+    var a=rnd(2,9),m,n,s;
+    do{
+      if(k===0){m=rnd(2,7);n=rnd(2,7)}
+      else if(k===1){m=rnd(2,7);n=-rnd(1,6);if(Math.random()<0.5){s=m;m=n;n=s}}
+      else{m=-rnd(1,6);n=-rnd(1,6)}
+      s=m+n;
+    }while(s===0);
+    return pq(sp(pw(a,neg(m))+" × "+pw(a,neg(n)))+sp("=")+sp(pw("?","?")),a,s,
+      [S(pw(a,neg(m))+" × "+pw(a,neg(n))),S(pw(a,ex(m,"+",n)),TA),S(pw(a,neg(s)),eTxt(m,"+",n,s))]);
+  }
+  function pdivV(k){
+    var a=rnd(2,9),m,n,r;
+    do{
+      if(k===0){m=rnd(4,12);n=rnd(2,m-2)}
+      else if(k===1){if(Math.random()<0.5){m=-rnd(1,6);n=rnd(2,7)}else{m=rnd(2,7);n=-rnd(1,6)}}
+      else{m=-rnd(1,6);n=-rnd(1,6)}
+      r=m-n;
+    }while(r===0);
+    return pq(frac(pw(a,neg(m)),pw(a,neg(n)))+sp("=")+sp(pw("?","?")),a,r,
+      [S(frac(pw(a,neg(m)),pw(a,neg(n)))),S(pw(a,ex(m,"−",n)),TS),S(pw(a,neg(r)),eTxt(m,"−",n,r))]);
+  }
+  function ppowV(k){
+    var a=rnd(2,9),m,n,s;
+    if(k===0){m=rnd(2,5);n=rnd(2,5)}
+    else if(k===1){m=rnd(2,5);n=-rnd(1,4);if(Math.random()<0.5){s=m;m=n;n=s}}
+    else{m=-rnd(1,4);n=-rnd(1,4)}
+    return pq(sp(pp(a,neg(m),neg(n)))+sp("=")+sp(pw("?","?")),a,m*n,
+      [S(pp(a,neg(m),neg(n))),S(pw(a,neg(m)+" × "+pr(n)),TM),S(pw(a,neg(m*n)),eTxt(m,"×",n,m*n))]);
+  }
+  // Séries de 10 questions : la variante est tirée au hasard (aucun, un ou deux exposants négatifs). Progression : variantes imposées (pm0, pm1…).
+  G.pm0=function(){return pmulV(0)};G.pm1=function(){return pmulV(1)};G.pm2=function(){return pmulV(2)};
+  G.pd0=function(){return pdivV(0)};G.pd1=function(){return pdivV(1)};G.pd2=function(){return pdivV(2)};
+  G.pp0=function(){return ppowV(0)};G.pp1=function(){return ppowV(1)};G.pp2=function(){return ppowV(2)};
+  G.pmul=function(){return pmulV(rnd(0,2))};
+  G.pdiv=function(){return pdivV(rnd(0,2))};
+  G.ppow=function(){return ppowV(rnd(0,2))};
+  // mixV : mélanges, 5 formes (produit et quotient, puissance de puissance et produit, puissance de puissance et quotient, puissance d’un produit).
+  // allowNeg : vrai = chaque exposant de l’énoncé peut être négatif (séries) ; faux = exposants positifs seulement (progression).
+  function mixV(allowNeg){
+    var a=rnd(2,9),k=rnd(1,4),m,n,p,r,s,
+      dr=function(lo,hi){return (allowNeg&&Math.random()<0.5?-1:1)*rnd(lo,hi)};
     if(k===1){
-      do{m=rnd(2,6);n=rnd(2,6);p=rnd(2,m+n+2);r=m+n-p}while(r===0);
-      return pq(frac(sp(pw(a,m)+" × "+pw(a,n)),pw(a,p))+sp("=")+sp(pw("?","?")),a,r,
-        ["Au numérateur, on additionne les exposants : "+pw(a,m)+" × "+pw(a,n)+" = "+pw(a,m+n),
-         "On soustrait ensuite l’exposant du dénominateur : "+frac(pw(a,m+n),pw(a,p))+" = "+pw(a,(m+n)+" − "+p)+" = "+pw(a,neg(r))+(r<0?neg0:"")]);
+      do{m=dr(2,6);n=dr(2,6);s=m+n;p=allowNeg?dr(1,6):rnd(2,m+n+2);r=s-p}while(r===0||s===0);
+      return pq(frac(sp(pw(a,neg(m))+" × "+pw(a,neg(n))),pw(a,neg(p)))+sp("=")+sp(pw("?","?")),a,r,
+        [S(frac(pw(a,neg(m))+" × "+pw(a,neg(n)),pw(a,neg(p)))),S(frac(pw(a,ex(m,"+",n)),pw(a,neg(p))),"Au numérateur, même base : on additionne les exposants."),
+         S(frac(pw(a,neg(s)),pw(a,neg(p))),eTxt(m,"+",n,s," du numérateur")),
+         S(pw(a,ex(s,"−",p)),TS),S(pw(a,neg(r)),eTxt(s,"−",p,r))]);
     }
     if(k===2){
-      m=rnd(2,4);n=rnd(2,4);p=rnd(2,6);
-      return pq(sp(pp(a,m,n)+" × "+pw(a,p))+sp("=")+sp(pw("?","?")),a,m*n+p,
-        ["On multiplie les exposants de la puissance de puissance : "+pp(a,m,n)+" = "+pw(a,m*n),
-         "On additionne ensuite les exposants : "+pw(a,m*n)+" × "+pw(a,p)+" = "+pw(a,m*n+p)]);
+      do{m=dr(2,4);n=dr(2,4);p=dr(2,6);s=m*n;r=s+p}while(r===0);
+      return pq(sp(pp(a,neg(m),neg(n))+" × "+pw(a,neg(p)))+sp("=")+sp(pw("?","?")),a,r,
+        [S(pp(a,neg(m),neg(n))+" × "+pw(a,neg(p))),S(pw(a,neg(m)+" × "+pr(n))+" × "+pw(a,neg(p)),TM),S(pw(a,neg(s))+" × "+pw(a,neg(p)),eTxt(m,"×",n,s)),
+         S(pw(a,ex(s,"+",p)),TA),S(pw(a,neg(r)),eTxt(s,"+",p,r))]);
     }
     if(k===3){
-      m=rnd(2,5);n=rnd(2,4);
-      do{p=rnd(1,m*n+2);r=m*n-p}while(r===0);
-      return pq(frac(pp(a,m,n),pw(a,p))+sp("=")+sp(pw("?","?")),a,r,
-        ["On multiplie les exposants au numérateur : "+pp(a,m,n)+" = "+pw(a,m*n),
-         "On soustrait ensuite les exposants : "+frac(pw(a,m*n),pw(a,p))+" = "+pw(a,m*n+" − "+p)+" = "+pw(a,neg(r))+(r<0?neg0:"")]);
+      do{m=dr(2,5);n=dr(2,4);s=m*n;p=allowNeg?dr(1,6):rnd(1,s+2);r=s-p}while(r===0);
+      return pq(frac(pp(a,neg(m),neg(n)),pw(a,neg(p)))+sp("=")+sp(pw("?","?")),a,r,
+        [S(frac(pp(a,neg(m),neg(n)),pw(a,neg(p)))),S(frac(pw(a,neg(m)+" × "+pr(n)),pw(a,neg(p))),"Au numérateur, puissance de puissance : on multiplie les exposants."),
+         S(frac(pw(a,neg(s)),pw(a,neg(p))),eTxt(m,"×",n,s," du numérateur")),
+         S(pw(a,ex(s,"−",p)),TS),S(pw(a,neg(r)),eTxt(s,"−",p,r))]);
     }
-    m=rnd(1,4);n=rnd(2,4);p=rnd(2,3);
-    return pq(sp('('+pw(a,m)+" × "+pw(a,n)+')<sup>'+p+'</sup>')+sp("=")+sp(pw("?","?")),a,(m+n)*p,
-      ["Dans la parenthèse, on additionne les exposants : "+pw(a,m)+" × "+pw(a,n)+" = "+pw(a,m+n),
-       "On multiplie ensuite les exposants : "+pp(a,m+n,p)+" = "+pw(a,(m+n)+" × "+p)+" = "+pw(a,(m+n)*p)]);
-  };
+    do{m=dr(1,4);n=dr(2,4);p=dr(2,3);s=m+n}while(s===0);
+    var st='('+pw(a,neg(m))+" × "+pw(a,neg(n))+')<sup>'+neg(p)+'</sup>';
+    return pq(sp(st)+sp("=")+sp(pw("?","?")),a,s*p,
+      [S(st),S('('+pw(a,ex(m,"+",n))+')<sup>'+neg(p)+'</sup>',"Dans la parenthèse, même base : on additionne les exposants."),
+       S(pp(a,neg(s),neg(p)),eTxt(m,"+",n,s," dans la parenthèse")),
+       S(pw(a,neg(s)+" × "+pr(p)),TM),S(pw(a,neg(s*p)),eTxt(s,"×",p,s*p))]);
+  }
+  G.mix0=function(){return mixV(false)};
+  G.mix=function(){return mixV(true)};
+
   // ----- NOTATION SCIENTIFIQUE -----
   // sq0 : fabrique une question de notation scientifique (réponse = partie décimale r.m et exposant r.e)
   function sq0(html,lab,r,steps){return{mode:"sci",lab:lab,lbl:"Partie décimale",html:html,sm:r.m,se:r.e,steps:steps}}
@@ -586,8 +624,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
     {k:"f_add",l:"Addition de fractions (dénominateurs différents)"},
     {k:"f_sub",l:"Soustraction de fractions (dénominateurs différents)"},
     {k:"div",l:"Division de fractions"},
-    {k:"pcalc",l:"Calcul d’une puissance"},{k:"pmul",l:"Produit de puissances"},{k:"pdiv",l:"Quotient de puissances"},
-    {k:"ppow",l:"Puissance de puissance"},{k:"sg",l:"Écrire un grand nombre en notation scientifique"},
+    {k:"pcalc",l:"Calcul d’une puissance"},{k:"pm0",l:"Produit de puissances"},{k:"pd0",l:"Quotient de puissances"},
+    {k:"pp0",l:"Puissance de puissance"},{k:"sg",l:"Écrire un grand nombre en notation scientifique"},
     {k:"sm",l:"Écrire un petit nombre en notation scientifique"},
     {k:"fmix",l:"Mélange d’opérations de fractions"}];
   $("pbar").max=PSTEPS.length;
