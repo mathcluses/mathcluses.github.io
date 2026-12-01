@@ -153,7 +153,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <div class="row"><button id="pback">Faire des séries de 10 questions</button><button id="pagain" class="sec">Recommencer la progression</button></div>
   </section>
 
-  <p class="note">Puissance négative : écris le résultat sous forme de fraction irréductible (par exemple 1/8 ou −1/27). « Corriger sans valider » affiche la correction sans compter la question, et une autre du même type est posée ; la correction détaillée s’affiche ensuite. Une fraction juste mais non simplifiée n’est pas comptée fausse : on te demande de la simplifier et tu peux corriger ta réponse. Mode progression : une étape par type d’exercice, dans l’ordre ; une question ratée est suivie d’une autre du même type, jusqu’à la réussite.</p>
+  <p class="note">Puissance négative : écris le résultat sous forme de fraction irréductible (par exemple 1/8 ou −1/27) ; un nombre décimal exact (0,125) est aussi accepté. « Corriger sans valider » affiche la correction sans compter la question, et une autre du même type est posée ; la correction détaillée s’affiche ensuite. Une fraction juste mais non simplifiée n’est pas comptée fausse : on te demande de la simplifier et tu peux corriger ta réponse. Mode progression : une étape par type d’exercice, dans l’ordre ; une question ratée est suivie d’une autre du même type, jusqu’à la réussite.</p>
 </main>
 
 <script>
@@ -237,7 +237,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     if(n>1)segs.push(S(frac(1,prodTxt(B,n)),dev));
     segs.push(S(frac(1,neg(val)),n>1?"On calcule le produit du dénominateur."+par:"Une puissance d’exposant 1 est égale au nombre lui-même."));
     segs.push(S(fracAns(sg,v),sg<0?"Le signe moins se place devant la fraction.":""));
-    return done({mode:"frac",lab:"Calcule la valeur de cette puissance et écris le résultat sous forme de fraction irréductible.",lbl:"Réponse",html:stm,n:sg,d:v,steps:[]},[P(segs)]);
+    return done({mode:"frac",lab:"Calcule la valeur de cette puissance et écris le résultat sous forme de fraction irréductible ou, quand c’est possible, de nombre décimal.",lbl:"Réponse",html:stm,n:sg,d:v,steps:[]},[P(segs)]);
   }
   // pc : tire l’exposant puis la base. sg : signe de l’exposant ; mx : exposant maximal (en valeur absolue) ; ng : base négative.
   // Exposant ≥ 4 ou ≤ −4 : valeur absolue de la base ≤ 3 ; exposant ±3 : ≤ 5 ; sinon jusqu’à 9. Base 1 interdite, sauf (−1) (alors exposant jusqu’à 9).
@@ -530,9 +530,12 @@ button:disabled{opacity:.4;cursor:not-allowed}
       if(!p||p.form!=="int"){msg("Écris un nombre entier, par exemple −12.");return}
       fin(p.n===cur.n,raw);return;
     }
-    if(!p){msg("Écris une fraction ou un nombre entier, par exemple 7/12.");return}
-    if(p.n*cur.d!==cur.n*p.d){fin(false,raw);return}
-    if(cur.d!==1&&p.form==="dec"){msg("Ta valeur est juste, mais écris-la sous forme de fraction.","info");return}
+    if(!p){msg("Écris une fraction, un nombre décimal ou un entier, par exemple 1/8 ou 0,125.");return}
+    if(p.n*cur.d!==cur.n*p.d){
+      // décimal arrondi (ex. 0,33 pour 1/3) : valeur approchée, pas comptée comme une erreur
+      if(p.form==="dec"&&Math.abs(p.n/p.d-cur.n/cur.d)<=0.01*Math.abs(cur.n/cur.d)){msg("Ta valeur décimale n’est qu’une valeur approchée : écris la valeur exacte sous forme de fraction. Ce n’est pas compté comme une erreur.","info");$("rep").select();return}
+      fin(false,raw);return;
+    }
     if(p.form==="frac"&&p.d<0){msg("Place le signe moins devant la fraction ou au numérateur, par exemple −3/4.","info");$("rep").select();return}
     if(p.form==="frac"&&gcd(p.n,p.d)!==1){msg("Ta valeur est juste, mais la fraction n’est pas irréductible : simplifie-la, puis valide à nouveau. Ce n’est pas compté comme une erreur.","info");$("rep").select();return}
     fin(true,raw);
