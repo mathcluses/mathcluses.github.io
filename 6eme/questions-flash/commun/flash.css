@@ -167,6 +167,15 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .rp-sommet{fill:#22d3ee}
 .rp-arc{fill:none;stroke:#fbbf24;stroke-width:2.5}
 .rp-arc-tete{fill:#fbbf24}
+/* calculer des angles : arcs, mesures, angle marqué « ? » (en jaune), codage des angles égaux, angle droit */
+.ca-arc{fill:none;stroke:#a5b4fc;stroke-width:2.5}
+.ca-arc.ca-grand{stroke:#e879f9;stroke-dasharray:6 4}
+.ca-arc.ca-inc{stroke:#fbbf24;stroke-width:3.5;stroke-dasharray:none}
+.ca-droit{fill:none;stroke:#e0e7ff;stroke-width:2.5}
+.ca-trait{stroke:#e0e7ff;stroke-width:2.5;stroke-linecap:round}
+.ca-txt{fill:#e0e7ff;font-size:17px;font-weight:700;text-anchor:middle;font-family:var(--police);paint-order:stroke;stroke:#0b1020;stroke-width:4px}
+.ca-txt.ca-txt-grand{fill:#f5d0fe}
+.ca-txt.ca-inc{fill:#fbbf24;font-size:22px}
 /* Atelier interactif (lire / tracer un angle) */
 .widget{display:block}
 .consigne-tracer{margin:0 0 .5rem;color:var(--muted);font-size:.98rem}
