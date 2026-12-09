@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4e · Questions flash : Pyramides, cônes, agrandissements</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 4e : ESPACE ET AGRANDISSEMENTS
+  Programme du cycle 4 (4e) : pyramide et cône (reconnaître, volume = aire de base × hauteur ÷ 3),
+  agrandissement-réduction de rapport k (longueurs × k, aires × k², volumes × k³), conversions de volumes.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function nb(x){return O.nb(Math.round(x*1e6)/1e6)}
+  function pi(k,u){return (k===1?"":nb(k))+"π "+u}
+  function choixPi(bon,faux,u){var l=[bon];faux.forEach(function(k){var t=pi(k,u);if(k>0&&l.indexOf(t)<0&&l.length<6)l.push(t)});return l}
+
+  FLASH.chapitre({
+    niveau: "4e",
+    titre: "Pyramides, cônes, agrandissements",
+    image: '<span class="ill-dec">B×h÷3</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis espace 4e", medaille:["PERMIS","ESPACE 4e","△"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu sais calculer des volumes et utiliser un agrandissement.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Volumes", nom: "Pyramide et cône", image: "÷ 3", types: [
+        { nom: "Volume d’une pyramide",
+          gen: function(h){
+            var c=h.rnd(2,9),H=3*h.rnd(1,5),B=c*c;
+            return { q: "Une pyramide a pour base un carré de côté "+c+" cm et une hauteur de "+H+" cm. Quel est son volume (en cm³) ?", r:B*H/3, pieges:[B*H,B*H/2,c*H/3],
+                     correction: "Volume = "+O.frac("aire de la base × hauteur",3)+" = "+O.frac(B+" × "+H,3)+" = "+(B*H/3)+" cm³." };
+          } },
+        { nom: "Pyramide à base rectangulaire",
+          gen: function(h){
+            var L=h.rnd(2,9),l=h.rnd(2,9),H=h.rnd(2,9);
+            if(L*l*H%3)return this.gen(h);
+            return { q: "Une pyramide a pour base un rectangle de "+L+" cm sur "+l+" cm et une hauteur de "+H+" cm. Quel est son volume (en cm³) ?", r:L*l*H/3, pieges:[L*l*H,L*l*H/2,(L+l)*H/3%1?L*l+H:(L+l)*H/3],
+                     correction: "Aire de la base : "+L+" × "+l+" = "+(L*l)+" cm². Volume : "+(L*l)+" × "+H+" ÷ 3 = "+(L*l*H/3)+" cm³." };
+          } },
+        { nom: "Volume d’un cône",
+          gen: function(h){
+            var r=h.rnd(1,6),H=3*h.rnd(1,4);
+            return { q: "Quel est le volume d’un cône de rayon "+r+" cm et de hauteur "+H+" cm (valeur exacte) ?", choix:choixPi(pi(r*r*H/3,"cm³"),[r*r*H,2*r*H/3,r*H,r*r*H/2],"cm³"), r:pi(r*r*H/3,"cm³"),
+                     correction: "Volume = "+O.frac("π × r² × h",3)+" = "+O.frac("π × "+(r*r)+" × "+H,3)+" = "+pi(r*r*H/3,"cm³")+"." };
+          } },
+        { nom: "Prisme ou pyramide ?",
+          gen: function(h){
+            var c=h.choix([["pyramide","une base et un sommet, ses faces latérales sont des triangles"],["prisme droit","deux bases superposables, ses faces latérales sont des rectangles"],["cône","une base qui est un disque et un sommet"],["cylindre","deux bases qui sont des disques"]]);
+            return { q: "Quel solide a "+c[1]+" ?", choix:["pyramide","prisme droit","cône","cylindre"], r:c[0],
+                     correction: "C’est un"+(c[0]==="pyramide"?"e ":" ")+c[0]+"."+(c[0]==="pyramide"||c[0]==="cône"?" Son volume : aire de la base × hauteur ÷ 3.":" Son volume : aire de la base × hauteur.") };
+          } },
+        { nom: "Pyramide et prisme de même base",
+          gen: function(h){
+            var V=3*h.rnd(4,40);
+            return { q: "Un prisme droit a un volume de "+V+" cm³. Une pyramide a la même base et la même hauteur. Quel est son volume (en cm³) ?", r:V/3, pieges:[V,V/2,V*3],
+                     correction: "La pyramide a un volume 3 fois plus petit : "+V+" ÷ 3 = "+(V/3)+" cm³." };
+          } }
+      ]},
+
+      { groupe: "Agrandir, réduire", nom: "Agrandissement et réduction", image: "× k", types: [
+        { nom: "Longueurs",
+          gen: function(h){
+            var k=h.choix([2,3,4,0.5,1.5]),L=h.rnd(2,12);
+            return { q: "Une figure est "+(k>1?"agrandie":"réduite")+" à l’échelle "+nb(k)+". Un côté mesurait "+L+" cm. Combien mesure-t-il maintenant (en cm) ?", r:L*k, pieges:[L+k,L*k*k,L/k],
+                     correction: "Les longueurs sont multipliées par "+nb(k)+" : "+L+" × "+nb(k)+" = "+nb(L*k)+" cm." };
+          } },
+        { nom: "Aires",
+          gen: function(h){
+            var k=h.choix([2,3,4,0.5,10]),A=h.choix([4,8,12,20,36,40]);
+            return { q: "Une figure d’aire "+A+" cm² est "+(k>1?"agrandie":"réduite")+" à l’échelle "+nb(k)+". Quelle est sa nouvelle aire (en cm²) ?", r:A*k*k, pieges:[A*k,A*k*k*k,A+k],
+                     correction: "Les aires sont multipliées par k² = "+nb(k)+"² = "+nb(k*k)+" : "+A+" × "+nb(k*k)+" = "+nb(A*k*k)+" cm²." };
+          } },
+        { nom: "Volumes",
+          gen: function(h){
+            var k=h.choix([2,3,0.5,10]),V=h.choix([8,16,24,40,80]);
+            return { q: "Un solide de volume "+V+" cm³ est "+(k>1?"agrandi":"réduit")+" à l’échelle "+nb(k)+". Quel est son nouveau volume (en cm³) ?", r:V*k*k*k, pieges:[V*k,V*k*k,V*3*k],
+                     correction: "Les volumes sont multipliés par k³ = "+nb(k)+"³ = "+nb(k*k*k)+" : "+V+" × "+nb(k*k*k)+" = "+nb(V*k*k*k)+" cm³." };
+          } },
+        { nom: "Ce qui change, ce qui reste",
+          gen: function(h){
+            var c=h.choix([["les angles","ne changent pas"],["les longueurs","sont multipliées par k"],["les aires","sont multipliées par k²"],["les volumes","sont multipliés par k³"]]);
+            var l=["ne changent pas","sont multipliées par k","sont multipliées par k²","sont multipliés par k³"];
+            return { q: "Dans un agrandissement ou une réduction de rapport k, "+c[0]+"…", choix:l, r:c[1],
+                     correction: "Angles conservés ; longueurs × k ; aires × k² ; volumes × k³." };
+          } }
+      ]},
+
+      { groupe: "Agrandir, réduire", nom: "Unités de volume", image: "cm³ → L", types: [
+        { nom: "Convertir",
+          gen: function(h){
+            var c=h.choix([["m³","dm³",1000],["dm³","cm³",1000],["cm³","mm³",1000],["m³","L",1000],["L","cm³",1000],["cm³","L",0.001],["mL","cm³",1]]),x=h.choix([1,2,3,5,0.5,1.5,250]);
+            if(x===250&&c[2]!==0.001)x=2.5;
+            return { q: nb(x)+" "+c[0]+" = ? "+c[1], r:x*c[2], pieges:[c[2]===1?x*1000:x*c[2]/10,c[2]===1?x/1000:x*c[2]*10,c[2]===1?x*10:x*c[2]*100],
+                     correction: "1 "+c[0]+" = "+nb(c[2])+" "+c[1]+" (les unités de volume vont de 1 000 en 1 000), donc "+nb(x)+" "+c[0]+" = "+nb(x*c[2])+" "+c[1]+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

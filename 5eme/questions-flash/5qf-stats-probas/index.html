@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5e · Questions flash : Statistiques et probabilités</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 5e : STATISTIQUES ET PROBABILITÉS
+  Programme du cycle 4 (5e) : effectifs, fréquences (fraction, décimal, pourcentage), moyenne ;
+  lire un diagramme en barres ; vocabulaire des probabilités (certain, impossible), probabilité d'un événement simple.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function nb(x){return O.nb(Math.round(x*1e6)/1e6)}
+  function pgcd(a,b){return b?pgcd(b,a%b):a}
+  // diagramme en barres (valeurs = effectifs)
+  function barres(lab,eff){
+    var m=Math.max.apply(null,eff),H=120,w=46,s='<svg class="fig" viewBox="0 0 '+(40+lab.length*w)+' '+(H+40)+'" width="'+Math.round(1.6*(40+lab.length*w))+'" role="img" aria-label="diagramme en barres">';
+    for(var g=0;g<=m;g++){var y=H+10-g/m*H;s+='<line x1="30" y1="'+y+'" x2="'+(34+lab.length*w)+'" y2="'+y+'" stroke="#2c3760"/>'+(g%Math.max(1,Math.ceil(m/6))===0?'<text x="24" y="'+(y+4)+'" text-anchor="end" font-size="11">'+g+'</text>':'')}
+    eff.forEach(function(e,i){var x=36+i*w,y=H+10-e/m*H;s+='<rect x="'+x+'" y="'+y+'" width="'+(w-14)+'" height="'+(e/m*H)+'" fill="#8f7bff"/><text x="'+(x+(w-14)/2)+'" y="'+(H+28)+'" text-anchor="middle" font-size="12">'+lab[i]+'</text>'});
+    return s+'</svg>';
+  }
+  function table(l1,l2,t1,t2){return '<table class="tab-prop"><tr><th>'+t1+'</th>'+l1.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr><tr><th>'+t2+'</th>'+l2.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr></table>'}
+
+  FLASH.chapitre({
+    niveau: "5e",
+    titre: "Statistiques et probabilités",
+    image: '<span class="ill-dec">⚂ 1/6</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis stats 5e", medaille:["PERMIS","STATS 5e","⚂"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu sais lire des données et calculer des probabilités.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Statistiques", nom: "Effectifs et fréquences", image: "12/25", types: [
+        { nom: "Lire un diagramme",
+          gen: function(h){
+            var lab=["Lun","Mar","Mer","Jeu","Ven"],eff=lab.map(function(){return h.rnd(1,9)}),i=h.rnd(0,4);
+            return { q: "Le diagramme donne le nombre de livres empruntés au CDI. Combien de livres le "+["lundi","mardi","mercredi","jeudi","vendredi"][i]+" ?"+barres(lab,eff), choix:[eff[i]].concat(eff,[eff[i]+1,eff[i]-1,eff[i]+2]).filter(function(x,k,t){return x>0&&t.indexOf(x)===k}).slice(0,6), r:eff[i],
+                     correction: "On lit la hauteur de la barre : "+eff[i]+"." };
+          } },
+        { nom: "Effectif total",
+          gen: function(h){
+            var lab=["0","1","2","3"],eff=lab.map(function(){return h.rnd(1,12)}),t=eff.reduce(function(a,b){return a+b});
+            return { q: "Nombre de frères et sœurs des élèves d’une classe. Combien d’élèves en tout ?"+table(lab,eff,"Frères/sœurs","Effectif"), r:t, pieges:[t+1,t-2,eff.length],
+                     correction: eff.join(" + ")+" = "+t+" élèves." };
+          } },
+        { nom: "Fréquence en pourcentage",
+          gen: function(h){
+            var t=h.choix([20,25,50]),p=h.choix([10,20,40,60,80,12,24,36]),e=t*p/100;
+            if(e%1)return this.gen(h);
+            return { q: "Sur "+t+" élèves, "+e+" viennent à vélo. Quelle est la fréquence en pourcentage ?", r:p, pieges:[e,100-p,Math.round(t/e*10)],
+                     correction: "Fréquence = "+O.frac(e,t)+" = "+nb(e/t)+" = "+p+" %." };
+          } },
+        { nom: "Fréquence en fraction",
+          gen: function(h){
+            var t=h.rnd(12,30),e=h.rnd(2,t-2),g=pgcd(e,t);
+            return { q: e+" élèves sur "+t+" ont un chien. Quelle est la fréquence des élèves qui ont un chien (fraction irréductible) ?", fraction:[e/g,t/g], pieges:[[t-e,t],[e,t-e]].map(function(p){var k=pgcd(p[0],p[1]);return [p[0]/k,p[1]/k]}),
+                     correction: "Fréquence = "+O.frac(e,t)+(g>1?" = "+O.frac(e/g,t/g):"")+"." };
+          } }
+      ]},
+
+      { groupe: "Statistiques", nom: "Moyenne", image: "x̄", types: [
+        { nom: "Moyenne d’une liste",
+          gen: function(h){
+            var k=h.rnd(3,5),m=h.rnd(8,15),l=[];
+            for(var i=0;i<k-1;i++)l.push(m+h.rnd(-5,5));
+            l.push(m*k-l.reduce(function(a,b){return a+b},0));
+            if(l[k-1]<0||l[k-1]>20)return this.gen(h);
+            var s=m*k;
+            return { q: "Notes de Yanis : "+l.join(" ; ")+". Quelle est sa moyenne ?", r:m, pieges:[s,Math.max.apply(null,l),m+1],
+                     correction: "Somme : "+l.join(" + ")+" = "+s+". Moyenne : "+s+" ÷ "+k+" = "+m+"." };
+          } },
+        { nom: "Moyenne avec des décimaux",
+          gen: function(h){
+            var a=h.rnd(10,18),b=h.rnd(8,18);
+            return { q: "Quelle est la moyenne de "+a+" et "+b+" ?", r:(a+b)/2, pieges:[a+b,(a+b)/2+1,Math.abs(a-b)/2],
+                     correction: "("+a+" + "+b+") ÷ 2 = "+(a+b)+" ÷ 2 = "+nb((a+b)/2)+"." };
+          } },
+        { nom: "Note manquante",
+          gen: function(h){
+            var a=h.rnd(8,16),b=h.rnd(8,16),m=h.rnd(10,14),x=3*m-a-b;
+            if(x<0||x>20)return this.gen(h);
+            return { q: "Léna a eu "+a+" et "+b+". Quelle note doit-elle avoir au 3e contrôle pour avoir "+m+" de moyenne ?", r:x, pieges:[m,2*m-a-b+m-1,3*m],
+                     correction: "Il faut un total de 3 × "+m+" = "+(3*m)+". "+(3*m)+" − "+a+" − "+b+" = "+x+"." };
+          } }
+      ]},
+
+      { groupe: "Probabilités", nom: "Vocabulaire", image: "certain ?", types: [
+        { nom: "Certain, possible, impossible",
+          gen: function(h){
+            var c=h.choix([["obtenir 7 avec un dé à 6 faces","impossible"],["obtenir un nombre entre 1 et 6 avec un dé à 6 faces","certain"],["obtenir 6 avec un dé à 6 faces","possible"],
+              ["tirer une boule rouge dans un sac qui ne contient que des boules bleues","impossible"],["tirer une boule bleue dans un sac qui ne contient que des boules bleues","certain"],["obtenir pile en lançant une pièce","possible"]]);
+            return { q: "L’événement « "+c[0]+" » est…", choix:["certain","possible","impossible"], r:c[1],
+                     correction: c[1]==="certain"?"Il se produit à coup sûr : certain (probabilité 1).":c[1]==="impossible"?"Il ne peut pas se produire : impossible (probabilité 0).":"Il peut se produire ou non : possible." };
+          } },
+        { nom: "Probabilité entre 0 et 1",
+          gen: function(h){
+            var p=h.choix(["1,5","−0,2","120 %","0,7","1/3","0"]),ok=["0,7","1/3","0"].indexOf(p)>=0;
+            return { q: p+" peut-il être une probabilité ?", choix:["oui","non"], r:ok?"oui":"non",
+                     correction: "Une probabilité est toujours comprise entre 0 et 1 (entre 0 % et 100 %)." };
+          } }
+      ]},
+
+      { groupe: "Probabilités", nom: "Calculer une probabilité", image: "1/6", types: [
+        { nom: "Dé à 6 faces",
+          gen: function(h){
+            var c=h.choix([["un nombre pair",3],["un 6",1],["un nombre supérieur à 4",2],["un multiple de 3",2],["un nombre inférieur ou égal à 4",4],["un nombre premier",3]]),g=pgcd(c[1],6);
+            return { q: "On lance un dé équilibré à 6 faces. Quelle est la probabilité d’obtenir "+c[0]+" ?", fraction:[c[1]/g,6/g], pieges:[[1,c[1]===1?2:c[1]],[c[1],5]],
+                     correction: c[1]+" issue"+(c[1]>1?"s":"")+" favorable"+(c[1]>1?"s":"")+" sur 6 : "+O.frac(c[1],6)+(g>1?" = "+O.frac(c[1]/g,6/g):"")+"." };
+          } },
+        { nom: "Urne",
+          gen: function(h){
+            var r=h.rnd(1,8),b=h.rnd(1,8),v=h.rnd(0,5),t=r+b+v,g=pgcd(r,t);
+            return { q: "Un sac contient "+r+" boules rouges, "+b+" bleues"+(v?" et "+v+" vertes":"")+". On tire une boule au hasard. Probabilité qu’elle soit rouge ?", fraction:[r/g,t/g], pieges:[[r,b+v||1],[1,3]],
+                     correction: r+" boules rouges sur "+t+" boules : "+O.frac(r,t)+(g>1?" = "+O.frac(r/g,t/g):"")+"." };
+          } },
+        { nom: "Roue",
+          gen: function(h){
+            var k=h.choix([4,5,8,10]),j=h.rnd(1,k-1),g=pgcd(j,k);
+            return { q: "Une roue est partagée en "+k+" secteurs égaux, dont "+j+" sont jaunes. Quelle est la probabilité de tomber sur du jaune ?", fraction:[j/g,k/g], pieges:[[1,j],[k-j,k]].map(function(p){var q=pgcd(p[0],p[1]);return [p[0]/q,p[1]/q]}),
+                     correction: j+" secteurs sur "+k+" : "+O.frac(j,k)+(g>1?" = "+O.frac(j/g,k/g):"")+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+<style>.tab-prop{border-collapse:collapse;margin:.5rem 0;font-size:1.1rem}.tab-prop td,.tab-prop th{border:1px solid var(--line,#888);padding:.25rem .6rem;text-align:center}.tab-prop th{font-weight:600;font-size:.9rem}</style>
+</body>
+</html>

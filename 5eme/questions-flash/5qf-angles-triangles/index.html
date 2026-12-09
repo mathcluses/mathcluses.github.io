@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5e · Questions flash : Angles et triangles</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 5e : ANGLES ET TRIANGLES
+  Programme du cycle 4 (5e) : angles adjacents, complémentaires, supplémentaires, opposés par le sommet ;
+  angles alternes-internes et correspondants avec des droites parallèles ; somme des angles d'un triangle ;
+  triangles particuliers ; inégalité triangulaire (le triangle est-il constructible ?).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  // ----- Deux parallèles coupées par une sécante -----
+  // Aux deux intersections (h = en haut, b = en bas), 4 angles : hd (haut-droite), hg, bg, bd.
+  // La sécante monte vers la droite : hd et bg sont aigus (α), hg et bd sont obtus (180 − α).
+  var P={h:[176,62],b:[124,148]},BIS={hd:[.85,-.53],hg:[-.53,-.85],bg:[-.85,.53],bd:[.53,.85]};
+  var NOM={hd:"en haut à droite",hg:"en haut à gauche",bg:"en bas à gauche",bd:"en bas à droite"};
+  function aigu(pos){return pos==="hd"||pos==="bg"}
+  function figureParalleles(i1,p1,lab1,i2,p2){
+    var s='<svg class="fig" viewBox="0 0 320 210" width="320" role="img" aria-label="deux droites parallèles et une sécante">'+
+      '<line class="trait" x1="10" y1="62" x2="310" y2="62"/><line class="trait" x1="10" y1="148" x2="310" y2="148"/>'+
+      '<line class="trait" x1="214" y1="0" x2="86" y2="210"/><text x="296" y="54">(d)</text><text x="296" y="140">(d′)</text>';
+    function lab(i,p,t,c){var q=P[i],b=BIS[p];return '<text x="'+(q[0]+b[0]*30)+'" y="'+(q[1]+b[1]*30+5)+'" text-anchor="middle" font-weight="700" fill="'+c+'">'+t+'</text>'}
+    return s+lab(i1,p1,lab1,"#ffd166")+lab(i2,p2,"?","#7fe3ff")+'</svg>';
+  }
+  function relation(i1,p1,i2,p2){
+    if(i1===i2){
+      if(p1[0]!==p2[0]&&p1[1]!==p2[1])return "opposés par le sommet";
+      return "adjacents supplémentaires";
+    }
+    var haut=i1==="h"?p1:p2,bas=i1==="h"?p2:p1;
+    if(haut===bas)return "correspondants";
+    if(haut[0]==="b"&&bas[0]==="h"&&haut[1]!==bas[1])return "alternes-internes";
+    if(haut[0]==="h"&&bas[0]==="b"&&haut[1]!==bas[1])return "alternes-externes";
+    return "";
+  }
+  var POS=["hd","hg","bg","bd"];
+
+  FLASH.chapitre({
+    niveau: "5e",
+    titre: "Angles et triangles",
+    image: '<span class="ill-dec">180°</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis angles 5e", medaille:["PERMIS","ANGLES 5e","180°"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu sais calculer des angles.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Angles", nom: "Angles associés", image: "90° 180°", types: [
+        { nom: "Complémentaire",
+          gen: function(h){
+            var a=h.rnd(10,80);
+            return { q: "Deux angles sont complémentaires. L’un mesure "+a+"°. Combien mesure l’autre (en degrés) ?", r:90-a, pieges:[180-a,a,360-a],
+                     correction: "Complémentaires : la somme fait 90°. 90 − "+a+" = "+(90-a)+"°." };
+          } },
+        { nom: "Supplémentaire",
+          gen: function(h){
+            var a=h.rnd(15,165);
+            return { q: "Deux angles sont supplémentaires. L’un mesure "+a+"°. Combien mesure l’autre (en degrés) ?", r:180-a, pieges:[Math.abs(90-a),a,360-a],
+                     correction: "Supplémentaires : la somme fait 180°. 180 − "+a+" = "+(180-a)+"°." };
+          } },
+        { nom: "Vocabulaire",
+          gen: function(h){
+            var c=h.choix([["dont la somme fait 90°","complémentaires"],["dont la somme fait 180°","supplémentaires"],["qui ont le même sommet, un côté commun et sont de part et d’autre de ce côté","adjacents"],["qui ont le même sommet et dont les côtés sont dans le prolongement l’un de l’autre","opposés par le sommet"]]);
+            return { q: "Deux angles "+c[0]+" sont dits…", choix:["complémentaires","supplémentaires","adjacents","opposés par le sommet"], r:c[1],
+                     correction: "Deux angles "+c[0]+" sont "+c[1]+"." };
+          } }
+      ]},
+
+      { groupe: "Angles", nom: "Droites parallèles et sécante", image: "∥", types: [
+        { nom: "Calculer un angle",
+          gen: function(h){
+            var a=h.rnd(35,80),i1=h.choix(["h","b"]),p1=h.choix(POS),i2,p2;
+            do{i2=h.choix(["h","b"]);p2=h.choix(POS)}while(i1===i2&&p1===p2);
+            var v1=aigu(p1)?a:180-a,v2=aigu(p2)?a:180-a,rel=relation(i1,p1,i2,p2);
+            return { q: "(d) et (d′) sont parallèles. Combien mesure l’angle marqué « ? » (en degrés) ?"+figureParalleles(i1,p1,v1+"°",i2,p2), r:v2, pieges:[v2===a?180-a:a,90-a+90,360-v1].filter(function(x){return x!==v2}),
+                     correction: (rel?"Ces angles sont "+rel+". ":"")+(v1===v2?"Ils ont la même mesure : "+v2+"°.":"Ils sont supplémentaires : 180 − "+v1+" = "+v2+"°.") };
+          } },
+        { nom: "Nommer la position",
+          gen: function(h){
+            var c=h.choix([["h","bd","b","hg"],["b","hg","h","bd"],["h","bg","b","hd"],["h","hd","b","hd"],["h","bg","b","bg"],["h","hg","b","hg"],["h","hd","h","bg"]]);
+            var rel=relation(c[0],c[1],c[2],c[3]);
+            var r=rel;
+            return { q: "Comment s’appellent ces deux angles (l’angle marqué et l’angle « ? ») ?"+figureParalleles(c[0],c[1],"•",c[2],c[3]),
+                     choix:["alternes-internes","correspondants","opposés par le sommet","adjacents supplémentaires"], r:r,
+                     correction: rel==="alternes-internes"?"De part et d’autre de la sécante, entre les deux parallèles : alternes-internes.":rel==="correspondants"?"Du même côté de la sécante, à la même place à chaque intersection : correspondants.":"Même sommet, côtés dans le prolongement : opposés par le sommet." };
+          } },
+        { nom: "Les droites sont-elles parallèles ?",
+          gen: function(h){
+            var a=h.rnd(40,80),ok=h.choix([true,false]),b=ok?a:a+h.choix([-3,-2,2,3]);
+            return { q: "Une sécante coupe (d) et (d′). Deux angles alternes-internes mesurent "+a+"° et "+b+"°. (d) et (d′) sont-elles parallèles ?", choix:["oui","non"], r:ok?"oui":"non",
+                     correction: ok?"Les angles alternes-internes sont égaux, donc les droites sont parallèles.":"Les angles alternes-internes ne sont pas égaux, donc les droites ne sont pas parallèles." };
+          } }
+      ]},
+
+      { groupe: "Triangles", nom: "Somme des angles d’un triangle", image: "a+b+c=180", types: [
+        { nom: "Troisième angle",
+          gen: function(h){
+            var a=h.rnd(20,100),b=h.rnd(20,150-a);
+            return { q: "Dans un triangle, deux angles mesurent "+a+"° et "+b+"°. Combien mesure le troisième (en degrés) ?", r:180-a-b, pieges:[360-a-b,a+b,90-a-b>0?90-a-b:a+b-90],
+                     correction: "La somme des angles d’un triangle fait 180° : 180 − "+a+" − "+b+" = "+(180-a-b)+"°." };
+          } },
+        { nom: "Triangle rectangle",
+          gen: function(h){
+            var a=h.rnd(15,75);
+            return { q: "Un triangle est rectangle. Un de ses angles aigus mesure "+a+"°. Combien mesure l’autre (en degrés) ?", r:90-a, pieges:[180-a,a,180-90-a+10],
+                     correction: "180 − 90 − "+a+" = "+(90-a)+"° (les deux angles aigus sont complémentaires)." };
+          } },
+        { nom: "Triangle isocèle",
+          gen: function(h){
+            var sommet=h.choix([true,false]),x=sommet?2*h.rnd(10,70):h.rnd(20,80);
+            if(sommet)return { q: "Un triangle est isocèle. Son angle au sommet principal mesure "+x+"°. Combien mesure chacun des angles à la base ?", r:(180-x)/2, pieges:[180-x,x,(180-x)/2+10],
+                     correction: "Les deux angles à la base sont égaux : (180 − "+x+") ÷ 2 = "+((180-x)/2)+"°." };
+            return { q: "Un triangle est isocèle. Un angle à la base mesure "+x+"°. Combien mesure l’angle au sommet principal ?", r:180-2*x, pieges:[180-x,x,90-x],
+                     correction: "Les deux angles à la base mesurent "+x+"° : 180 − 2 × "+x+" = "+(180-2*x)+"°." };
+          } },
+        { nom: "Triangle équilatéral",
+          gen: function(h){
+            return { q: "Combien mesure chaque angle d’un triangle équilatéral (en degrés) ?", r:60, pieges:[90,45,180,120],
+                     correction: "Les trois angles sont égaux : 180 ÷ 3 = 60°." };
+          } }
+      ]},
+
+      { groupe: "Triangles", nom: "Construire un triangle ?", image: "a &lt; b + c", types: [
+        { nom: "Inégalité triangulaire",
+          gen: function(h){
+            var a=h.rnd(3,9),b=h.rnd(3,9),cas=h.choix([0,1,2]),c=cas===0?a+b+h.rnd(1,3):cas===1?a+b:Math.max(a,b)+h.rnd(1,Math.min(a,b)-1);
+            var r=c<a+b?"oui":c===a+b?"oui, mais il est aplati":"non";
+            return { q: "Peut-on construire un triangle dont les côtés mesurent "+a+" cm, "+b+" cm et "+c+" cm ?", choix:["oui","non","oui, mais il est aplati"], r:r,
+                     correction: "Le plus grand côté : "+c+" cm. Les deux autres : "+a+" + "+b+" = "+(a+b)+" cm. "+(c<a+b?c+" &lt; "+(a+b)+" : le triangle existe.":c===a+b?"Égalité : les trois points sont alignés (triangle aplati).":c+" &gt; "+(a+b)+" : impossible.") };
+          } },
+        { nom: "Quel côté comparer ?",
+          gen: function(h){
+            var l=[h.rnd(2,6),h.rnd(7,10),h.rnd(3,8)];
+            var m=Math.max.apply(null,l);
+            return { q: "Pour savoir si un triangle de côtés "+l.join(" cm, ")+" cm est constructible, on compare la somme des deux autres côtés avec…", choix:l.map(function(x){return x+" cm"}).filter(function(v,i,t){return t.indexOf(v)===i}), r:m+" cm",
+                     correction: "On compare avec le plus grand côté : "+m+" cm." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

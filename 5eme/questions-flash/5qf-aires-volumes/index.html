@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5e · Questions flash : Aires et volumes</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 5e : AIRES, PÉRIMÈTRES ET VOLUMES
+  Programme du cycle 4 (5e) : aire du triangle, du parallélogramme, du disque ; périmètre du cercle ;
+  prisme droit et cylindre (reconnaître, volume) ; conversions d'unités d'aire, de volume et de contenance.
+  Avec π : la réponse est donnée « en fonction de π » (ex. 25π cm²) pour éviter les calculs à la calculatrice.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function nb(x){return O.nb(Math.round(x*1e6)/1e6)}
+  function pi(k,u){return (k===1?"":nb(k))+"π "+u}
+  function choixPi(bon,faux,u){var l=[bon];faux.forEach(function(k){var t=pi(k,u);if(k>0&&l.indexOf(t)<0&&l.length<6)l.push(t)});return l}
+
+  FLASH.chapitre({
+    niveau: "5e",
+    titre: "Aires et volumes",
+    image: '<span class="ill-dec">πr²</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis aires et volumes 5e", medaille:["PERMIS","AIRES 5e","cm²"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu sais calculer aires et volumes.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Aires et périmètres", nom: "Triangle et parallélogramme", image: "b×h", types: [
+        { nom: "Aire d’un triangle",
+          gen: function(h){
+            var b=h.rnd(2,14),ht=h.rnd(2,12);if(b*ht%2)b++;
+            return { q: "Un triangle a une base de "+b+" cm et une hauteur relative à cette base de "+ht+" cm. Quelle est son aire (en cm²) ?", r:b*ht/2, pieges:[b*ht,b+ht,2*(b+ht)],
+                     correction: "Aire = "+O.frac("base × hauteur",2)+" = "+O.frac(b+" × "+ht,2)+" = "+nb(b*ht/2)+" cm²." };
+          } },
+        { nom: "Aire d’un parallélogramme",
+          gen: function(h){
+            var b=h.rnd(2,15),ht=h.rnd(2,12),cote=ht+h.rnd(1,4);
+            return { q: "Un parallélogramme a un côté de "+b+" cm, la hauteur relative à ce côté mesure "+ht+" cm et l’autre côté "+cote+" cm. Quelle est son aire (en cm²) ?", r:b*ht, pieges:[b*cote,b*ht/2,2*(b+cote)],
+                     correction: "Aire = côté × hauteur relative = "+b+" × "+ht+" = "+(b*ht)+" cm² (le côté de "+cote+" cm ne sert pas)." };
+          } },
+        { nom: "Quelle formule ?",
+          gen: function(h){
+            var c=h.choix([["d’un triangle",O.frac("b × h",2)],["d’un parallélogramme","b × h"],["d’un disque de rayon r","π × r²"],["d’un rectangle","L × ℓ"]]);
+            return { q: "Quelle est la formule de l’aire "+c[0]+" ?", choix:[O.frac("b × h",2),"b × h","π × r²","L × ℓ","2 × π × r"], r:c[1],
+                     correction: "Aire "+c[0]+" : "+c[1]+"." };
+          } }
+      ]},
+
+      { groupe: "Aires et périmètres", nom: "Cercle et disque", image: "2πr", types: [
+        { nom: "Aire d’un disque",
+          gen: function(h){
+            var r=h.rnd(2,10),dia=h.choix([true,false]);
+            return { q: "Quelle est l’aire d’un disque de "+(dia?"diamètre "+(2*r):"rayon "+r)+" cm (valeur exacte) ?", choix:choixPi(pi(r*r,"cm²"),[2*r,4*r*r,r,2*r*r],"cm²"), r:pi(r*r,"cm²"),
+                     correction: (dia?"Le rayon vaut "+(2*r)+" ÷ 2 = "+r+" cm. ":"")+"Aire = π × r² = π × "+r+"² = "+pi(r*r,"cm²")+"." };
+          } },
+        { nom: "Périmètre d’un cercle",
+          gen: function(h){
+            var r=h.rnd(2,12),dia=h.choix([true,false]);
+            return { q: "Quelle est la longueur d’un cercle de "+(dia?"diamètre "+(2*r):"rayon "+r)+" cm (valeur exacte) ?", choix:choixPi(pi(2*r,"cm"),[r,r*r,4*r,2*r*r],"cm"), r:pi(2*r,"cm"),
+                     correction: "Longueur = 2 × π × r = π × diamètre = π × "+(2*r)+" = "+pi(2*r,"cm")+"." };
+          } },
+        { nom: "Valeur approchée",
+          gen: function(h){
+            var r=h.choix([1,2,3,5,10]),v=Math.round(Math.PI*r*r);
+            return { q: "Une valeur approchée de l’aire d’un disque de rayon "+r+" cm est…", r:v, pieges:[Math.round(2*Math.PI*r),Math.round(Math.PI*r),r*r],
+                     correction: "π × "+r+"² ≈ 3,14 × "+(r*r)+" ≈ "+v+" cm²." };
+          } }
+      ]},
+
+      { groupe: "Volumes", nom: "Prisme droit et cylindre", image: "B×h", types: [
+        { nom: "Volume d’un prisme droit",
+          gen: function(h){
+            var b=h.rnd(2,8),ht=h.rnd(2,8),H=h.rnd(3,12);if(b*ht%2)b++;
+            var B=b*ht/2;
+            return { q: "Un prisme droit a pour base un triangle d’aire "+nb(B)+" cm² et une hauteur de "+H+" cm. Quel est son volume (en cm³) ?", r:B*H, pieges:[B*H/3,B+H,B*H*2],
+                     correction: "Volume = aire de la base × hauteur = "+nb(B)+" × "+H+" = "+nb(B*H)+" cm³." };
+          } },
+        { nom: "Prisme à base triangulaire",
+          gen: function(h){
+            var b=h.rnd(2,8),ht=h.rnd(2,8),H=h.rnd(3,10);if(b*ht%2)ht++;
+            return { q: "La base d’un prisme droit est un triangle de base "+b+" cm et de hauteur "+ht+" cm. Le prisme a une hauteur de "+H+" cm. Quel est son volume (en cm³) ?", r:b*ht/2*H, pieges:[b*ht*H,b*ht/2+H,(b+ht)*H],
+                     correction: "Aire de la base : "+b+" × "+ht+" ÷ 2 = "+nb(b*ht/2)+" cm². Volume : "+nb(b*ht/2)+" × "+H+" = "+nb(b*ht/2*H)+" cm³." };
+          } },
+        { nom: "Volume d’un cylindre",
+          gen: function(h){
+            var r=h.rnd(1,6),H=h.rnd(2,10);
+            return { q: "Quel est le volume d’un cylindre de rayon "+r+" cm et de hauteur "+H+" cm (valeur exacte) ?", choix:choixPi(pi(r*r*H,"cm³"),[2*r*H,r*H,r*r,r*r*H*2,(r*r+H)],"cm³"), r:pi(r*r*H,"cm³"),
+                     correction: "Volume = π × r² × h = π × "+(r*r)+" × "+H+" = "+pi(r*r*H,"cm³")+"." };
+          } },
+        { nom: "Reconnaître un solide",
+          gen: function(h){
+            var c=h.choix([["deux bases qui sont des disques superposables","cylindre"],["deux bases qui sont des polygones superposables et des faces latérales rectangulaires","prisme droit"],["6 faces carrées","cube"],["6 faces rectangulaires","pavé droit"]]);
+            return { q: "Quel solide a "+c[0]+" ?", choix:["cylindre","prisme droit","cube","pavé droit","pyramide"], r:c[1],
+                     correction: "C’est un "+c[1]+"." };
+          } }
+      ]},
+
+      { groupe: "Volumes", nom: "Unités", image: "1 L = 1 dm³", types: [
+        { nom: "Aires",
+          gen: function(h){
+            var c=h.choix([["m²","dm²",100],["dm²","cm²",100],["cm²","mm²",100],["m²","cm²",10000]]),x=h.choix([1,2,3,5,0.5,1.5,7]);
+            return { q: nb(x)+" "+c[0]+" = ? "+c[1], r:x*c[2], pieges:[x*Math.sqrt(c[2]),x*c[2]*10,x*c[2]/10],
+                     correction: "1 "+c[0]+" = "+nb(c[2])+" "+c[1]+" (les unités d’aire vont de 100 en 100), donc "+nb(x)+" "+c[0]+" = "+nb(x*c[2])+" "+c[1]+"." };
+          } },
+        { nom: "Volumes et contenances",
+          gen: function(h){
+            var c=h.choix([["dm³","L",1],["cm³","mL",1],["L","cm³",1000],["m³","L",1000],["dm³","cm³",1000],["L","mL",1000],["cL","mL",10]]),x=h.choix([1,2,3,5,0.5,1.5,0.25]);
+            return { q: nb(x)+" "+c[0]+" = ? "+c[1], r:x*c[2], pieges:[c[2]===1?x*1000:x*c[2]/10,c[2]===1?x/1000:x*c[2]*10,c[2]===1?x*10:x*100],
+                     correction: "1 "+c[0]+" = "+nb(c[2])+" "+c[1]+", donc "+nb(x)+" "+c[0]+" = "+nb(x*c[2])+" "+c[1]+". (1 L = 1 dm³ = 1 000 cm³.)" };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

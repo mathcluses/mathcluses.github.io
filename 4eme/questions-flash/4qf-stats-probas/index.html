@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4e · Questions flash : Statistiques et probabilités</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 4e : STATISTIQUES ET PROBABILITÉS
+  Programme du cycle 4 (4e) : moyenne pondérée, médiane, étendue ; probabilité d'un événement,
+  événement contraire, somme des probabilités égale à 1.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function nb(x){return O.nb(Math.round(x*1e6)/1e6)}
+  function pgcd(a,b){return b?pgcd(b,a%b):a}
+  function table(l1,l2,t1,t2){return '<table class="tab-prop"><tr><th>'+t1+'</th>'+l1.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr><tr><th>'+t2+'</th>'+l2.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr></table>'}
+  function serie(h,k,a,b){var l=[];for(var i=0;i<k;i++)l.push(h.rnd(a,b));return l}
+  function tri(l){return l.slice().sort(function(x,y){return x-y})}
+
+  FLASH.chapitre({
+    niveau: "4e",
+    titre: "Statistiques et probabilités",
+    image: '<span class="ill-dec">Me = ?</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis stats 4e", medaille:["PERMIS","STATS 4e","Me"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu maîtrises moyenne, médiane et probabilités.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Statistiques", nom: "Médiane et étendue", image: "Me", types: [
+        { nom: "Médiane (nombre impair de valeurs)",
+          gen: function(h){
+            var l=serie(h,h.choix([5,7]),2,20),t=tri(l),me=t[(t.length-1)/2];
+            var moy=Math.round(l.reduce(function(a,b){return a+b})/l.length*10)/10;
+            return { q: "Quelle est la médiane de la série : "+l.join(" ; ")+" ?", r:me, pieges:[l[(l.length-1)/2],moy,t[(t.length+1)/2]].filter(function(x){return x!==me}),
+                     correction: "On range : "+t.join(" ; ")+". La valeur du milieu (la "+((t.length+1)/2)+"e) est "+me+"." };
+          } },
+        { nom: "Médiane (nombre pair de valeurs)",
+          gen: function(h){
+            var l=serie(h,h.choix([4,6]),2,20),t=tri(l),a=t[t.length/2-1],b=t[t.length/2],me=(a+b)/2;
+            return { q: "Quelle est la médiane de la série : "+l.join(" ; ")+" ?", r:me, pieges:[a,b,(l[l.length/2-1]+l[l.length/2])/2].filter(function(x){return x!==me}),
+                     correction: "On range : "+t.join(" ; ")+". Les deux valeurs du milieu sont "+a+" et "+b+" : médiane = ("+a+" + "+b+") ÷ 2 = "+nb(me)+"." };
+          } },
+        { nom: "Étendue",
+          gen: function(h){
+            var l=serie(h,h.rnd(5,7),1,30),mx=Math.max.apply(null,l),mn=Math.min.apply(null,l);
+            if(mx===mn)return this.gen(h);
+            return { q: "Quelle est l’étendue de la série : "+l.join(" ; ")+" ?", r:mx-mn, pieges:[mx,mx+mn,l[l.length-1]-l[0]].filter(function(x){return x!==mx-mn&&x>0}),
+                     correction: "Étendue = plus grande − plus petite = "+mx+" − "+mn+" = "+(mx-mn)+"." };
+          } },
+        { nom: "Interpréter la médiane",
+          gen: function(h){
+            var me=h.rnd(9,14),n=h.choix([24,26,30]);
+            return { q: "Dans une classe de "+n+" élèves, la médiane des notes est "+me+". Que peut-on dire ?",
+                     choix:["Au moins la moitié des élèves ont "+me+" ou plus.","La moyenne de la classe est "+me+".","Tous les élèves ont au moins "+me+".",me+" est la note la plus fréquente."], r:"Au moins la moitié des élèves ont "+me+" ou plus.", large:true,
+                     correction: "La médiane partage la série en deux groupes de même effectif : au moins la moitié des notes sont ≥ "+me+"." };
+          } }
+      ]},
+
+      { groupe: "Statistiques", nom: "Moyenne pondérée", image: "Σ n×x", types: [
+        { nom: "Avec un tableau d’effectifs",
+          gen: function(h){
+            var v=[h.rnd(8,10),h.rnd(11,13),h.rnd(14,16)],e=[h.rnd(1,6),h.rnd(1,6),h.rnd(1,6)];
+            var N=e[0]+e[1]+e[2],S=v[0]*e[0]+v[1]*e[1]+v[2]*e[2],m=S/N;
+            if(m*10%1)return this.gen(h);
+            return { q: "Quelle est la moyenne de cette série ?"+table(v,e,"Note","Effectif"), r:m, pieges:[(v[0]+v[1]+v[2])/3,S,Math.round(m)+1].filter(function(x){return Math.abs(x-m)>1e-9}),
+                     correction: "("+v[0]+" × "+e[0]+" + "+v[1]+" × "+e[1]+" + "+v[2]+" × "+e[2]+") ÷ "+N+" = "+S+" ÷ "+N+" = "+nb(m)+"." };
+          } },
+        { nom: "Avec des coefficients",
+          gen: function(h){
+            var a=h.rnd(8,16),b=h.rnd(8,16),ca=h.choix([1,2,3]),cb=h.choix([1,2,3]);
+            if(ca===cb)cb=ca+1;
+            var m=(a*ca+b*cb)/(ca+cb);
+            if(m*10%1)return this.gen(h);
+            return { q: "Sami a "+a+" (coefficient "+ca+") et "+b+" (coefficient "+cb+"). Quelle est sa moyenne ?", r:m, pieges:[(a+b)/2,a*ca+b*cb].filter(function(x){return Math.abs(x-m)>1e-9}),
+                     correction: "("+a+" × "+ca+" + "+b+" × "+cb+") ÷ ("+ca+" + "+cb+") = "+(a*ca+b*cb)+" ÷ "+(ca+cb)+" = "+nb(m)+"." };
+          } }
+      ]},
+
+      { groupe: "Probabilités", nom: "Calculer des probabilités", image: "P(A)", types: [
+        { nom: "Événement contraire",
+          gen: function(h){
+            var d=h.choix([5,6,8,10,12]),n=h.rnd(1,d-1),g=pgcd(n,d),g2=pgcd(d-n,d);
+            return { q: "La probabilité qu’il pleuve demain est "+O.frac(n,d)+". Quelle est la probabilité qu’il ne pleuve pas ?", fraction:[(d-n)/g2,d/g2], pieges:[[n/g,d/g],[1,d]],
+                     correction: "Événement contraire : 1 − "+O.frac(n,d)+" = "+O.frac(d-n,d)+(g2>1?" = "+O.frac((d-n)/g2,d/g2):"")+"." };
+          } },
+        { nom: "Contraire en décimal",
+          gen: function(h){
+            var p=h.rnd(1,19)*5/100;
+            return { q: "P(A) = "+nb(p)+". Que vaut la probabilité de l’événement contraire « non A » ?", r:Math.round((1-p)*100)/100, pieges:[p,Math.round((100-p)*100)/100,Math.round((1-p)*10)/100],
+                     correction: "1 − "+nb(p)+" = "+nb(1-p)+"." };
+          } },
+        { nom: "La probabilité manquante",
+          gen: function(h){
+            var a=h.rnd(1,5)/10,b=h.rnd(1,4)/10,c=Math.round((1-a-b)*10)/10;
+            if(c<=0)return this.gen(h);
+            return { q: "Une roue a trois couleurs. P(rouge) = "+nb(a)+" et P(vert) = "+nb(b)+". Que vaut P(bleu) ?", r:c, pieges:[Math.round((a+b)*10)/10,Math.round((1-a)*10)/10,1],
+                     correction: "La somme des probabilités fait 1 : 1 − "+nb(a)+" − "+nb(b)+" = "+nb(c)+"." };
+          } },
+        { nom: "Jeu de cartes",
+          gen: function(h){
+            var c=h.choix([["un cœur",8,32],["un roi",4,32],["une carte rouge",16,32],["l’as de pique",1,32],["une figure (valet, dame, roi)",12,32]]),g=pgcd(c[1],c[2]);
+            return { q: "On tire une carte au hasard dans un jeu de 32 cartes. Quelle est la probabilité de tirer "+c[0]+" ?", fraction:[c[1]/g,c[2]/g], pieges:[[1,c[1]===1?2:c[1]],[1,32]],
+                     correction: c[1]+" carte"+(c[1]>1?"s":"")+" favorable"+(c[1]>1?"s":"")+" sur 32 : "+O.frac(c[1],32)+(g>1?" = "+O.frac(c[1]/g,c[2]/g):"")+"." };
+          } },
+        { nom: "Fréquence et probabilité",
+          gen: function(h){
+            return { q: "On lance une pièce 10 fois et on obtient 7 fois pile. La probabilité d’obtenir pile est…", choix:["toujours "+O.frac(1,2)+" (la pièce est équilibrée)",O.frac(7,10),O.frac(3,10),O.frac(7,3)], r:"toujours "+O.frac(1,2)+" (la pièce est équilibrée)", large:true,
+                     correction: O.frac(7,10)+" est une fréquence observée. Sur un très grand nombre de lancers, la fréquence se rapproche de la probabilité "+O.frac(1,2)+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+<style>.tab-prop{border-collapse:collapse;margin:.5rem 0;font-size:1.1rem}.tab-prop td,.tab-prop th{border:1px solid var(--line,#888);padding:.25rem .6rem;text-align:center}.tab-prop th{font-weight:600;font-size:.9rem}</style>
+</body>
+</html>

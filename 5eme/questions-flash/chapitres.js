@@ -18,5 +18,13 @@ var CHAPITRES_5E = [
     { titre: "Proportionnalité",                    dossier: "5qf-proportionnalite",          pret: true },
     { titre: "Arithmétique",                        dossier: "5qf-arithmetique",              pret: true },
     { titre: "Calcul littéral et équations",        dossier: "5qf-litteral",                  pret: true }
+  ]},
+  { domaine: "Données et probabilités", chapitres: [
+    { titre: "Statistiques et probabilités",        dossier: "5qf-stats-probas",              pret: true }
+  ]},
+  { domaine: "Espace et géométrie", chapitres: [
+    { titre: "Angles et triangles",                 dossier: "5qf-angles-triangles",          pret: true },
+    { titre: "Symétrie centrale et parallélogrammes", dossier: "5qf-symetrie-parallelogramme", pret: true },
+    { titre: "Aires et volumes",                    dossier: "5qf-aires-volumes",             pret: true }
   ]}
 ];

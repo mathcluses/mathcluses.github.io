@@ -19,7 +19,12 @@ var CHAPITRES_4E = [
     { titre: "Équations",                           dossier: "4qf-equations",                 pret: true },
     { titre: "Proportionnalité, pourcentages, vitesses", dossier: "4qf-proportionnalite",     pret: true }
   ]},
+  { domaine: "Données et probabilités", chapitres: [
+    { titre: "Statistiques et probabilités",        dossier: "4qf-stats-probas",              pret: true }
+  ]},
   { domaine: "Espace et géométrie", chapitres: [
-    { titre: "Théorème de Pythagore",               dossier: "4qf-pythagore",                 pret: true }
+    { titre: "Théorème de Pythagore",               dossier: "4qf-pythagore",                 pret: true },
+    { titre: "Translations et rotations",           dossier: "4qf-transformations",           pret: true },
+    { titre: "Pyramides, cônes, agrandissements",   dossier: "4qf-espace",                    pret: true }
   ]}
 ];

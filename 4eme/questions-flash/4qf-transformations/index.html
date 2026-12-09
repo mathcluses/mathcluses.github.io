@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4e · Questions flash : Translations et rotations</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 4e : TRANSLATIONS ET ROTATIONS
+  Programme du cycle 4 (4e) : image d'un point par une translation (quadrillage, repère),
+  rotation (centre, angle, sens), propriétés conservées, reconnaître la transformation.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function n(x){return O.nb(x)}
+  function c(x,y){return "("+n(x)+" ; "+n(y)+")"}
+  function rel(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
+  // quadrillage 8 × 8 : points marqués [x, y, nom, couleur], flèche optionnelle [x1,y1,x2,y2]
+  function grille(points,fleche){
+    var u=30,s='<svg class="fig" viewBox="-10 -14 '+(9*u+24)+' '+(9*u+24)+'" width="'+(9*u+24)+'" role="img" aria-label="quadrillage">';
+    for(var i=0;i<=8;i++){s+='<line x1="'+(u/2+i*u)+'" y1="'+(u/2)+'" x2="'+(u/2+i*u)+'" y2="'+(u/2+8*u)+'" stroke="#2c3760"/><line x1="'+(u/2)+'" y1="'+(u/2+i*u)+'" x2="'+(u/2+8*u)+'" y2="'+(u/2+i*u)+'" stroke="#2c3760"/>'}
+    function X(x){return u/2+x*u}function Y(y){return u/2+(8-y)*u}
+    if(fleche){var x1=X(fleche[0]),y1=Y(fleche[1]),x2=X(fleche[2]),y2=Y(fleche[3]),L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L;x1+=8*ux;y1+=8*uy;x2-=8*ux;y2-=8*uy}
+    if(fleche)s+='<defs><marker id="pf" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd166"/></marker></defs><line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#ffd166" stroke-width="2.5" marker-end="url(#pf)"/>';
+    points.forEach(function(p){s+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="4.5" fill="'+p[3]+'"/><text x="'+(X(p[0])+7)+'" y="'+(Y(p[1])-6)+'" font-weight="700" fill="'+p[3]+'">'+p[2]+'</text>'});
+    return s+'</svg>';
+  }
+  function dedans(p){return p[0]>=0&&p[0]<=8&&p[1]>=0&&p[1]<=8}
+
+  FLASH.chapitre({
+    niveau: "4e",
+    titre: "Translations et rotations",
+    image: '<span class="ill-dec">↗ ↻</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis transformations", medaille:["PERMIS","TRANSFOR.","↻"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu maîtrises translations et rotations.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Translations", nom: "Image par une translation", image: "A → B", types: [
+        { nom: "Sur un quadrillage",
+          gen: function(h){
+            var A,B,M,dx,dy;
+            do{A=[h.rnd(0,4),h.rnd(0,4)];dx=rel(h,-3,4);dy=rel(h,-3,4);B=[A[0]+dx,A[1]+dy];M=[h.rnd(1,7),h.rnd(1,7)]}
+            while(Math.abs(dx)+Math.abs(dy)<3||!dedans(B)||!dedans([M[0]+dx,M[1]+dy])||(M[0]===A[0]&&M[1]===A[1])||(M[0]===B[0]&&M[1]===B[1]));
+            var bon=[M[0]+dx,M[1]+dy];
+            var cand=[bon,[M[0]-dx,M[1]-dy],[M[0]+dy,M[1]+dx],[M[0]+dx,M[1]],[M[0],M[1]+dy],[M[0]+dx+1,M[1]+dy+1]].filter(dedans);
+            var vus={},pts=[];cand.forEach(function(p){var k=p.join();if(!vus[k]&&k!==A.join()&&k!==B.join()&&k!==M.join()){vus[k]=1;pts.push(p)}});
+            pts=O.melange(pts.slice(0,4));var L=["E","F","G","H"],r;
+            var marques=pts.map(function(p,i){if(p[0]===bon[0]&&p[1]===bon[1])r=L[i];return [p[0],p[1],L[i],"#7fe3ff"]});
+            return { q: "Quelle est l’image de M par la translation qui transforme A en B ?"+grille([[A[0],A[1],"A","#ffd166"],[B[0],B[1],"B","#ffd166"],[M[0],M[1],"M","#fff"]].concat(marques),[A[0],A[1],B[0],B[1]]),
+                     choix:L.slice(0,marques.length), r:r,
+                     correction: "De A à B : "+Math.abs(dx)+" carreau"+(Math.abs(dx)>1?"x":"")+(dx>0?" vers la droite":" vers la gauche")+" et "+Math.abs(dy)+(dy>0?" vers le haut":" vers le bas")+". On fait le même trajet depuis M." };
+          } },
+        { nom: "Dans un repère",
+          gen: function(h){
+            var dx=rel(h,-6,6),dy=rel(h,-6,6),x=rel(h,-5,5),y=rel(h,-5,5);
+            var l=[c(x+dx,y+dy),c(x-dx,y-dy),c(x+dy,y+dx),c(dx,dy),c(x*dx,y*dy)].filter(function(v,i,t){return t.indexOf(v)===i});
+            return { q: "La translation déplace chaque point de "+n(dx)+" en abscisse et de "+n(dy)+" en ordonnée. Quelle est l’image de M"+c(x,y)+" ?", choix:l, r:l[0],
+                     correction: "("+n(x)+" + "+(dx<0?"("+n(dx)+")":n(dx))+" ; "+n(y)+" + "+(dy<0?"("+n(dy)+")":n(dy))+") = "+l[0]+"." };
+          } }
+      ]},
+
+      { groupe: "Rotations", nom: "Angles de rotation", image: "90°", types: [
+        { nom: "Polygone régulier",
+          gen: function(h){
+            var p=h.choix([[3,"triangle équilatéral"],[4,"carré"],[5,"pentagone régulier"],[6,"hexagone régulier"],[8,"octogone régulier"]]);
+            return { q: "Quel est le plus petit angle d’une rotation de centre O (le centre du "+p[1]+") qui le laisse inchangé ?", r:360/p[0], pieges:[180/p[0],180,(p[0]-2)*180/p[0]].filter(function(x){return x!==360/p[0]}),
+                     correction: "Il y a "+p[0]+" sommets : 360 ÷ "+p[0]+" = "+(360/p[0])+"°." };
+          } },
+        { nom: "L’horloge",
+          gen: function(h){
+            var m=h.choix([5,10,15,20,30,45]);
+            return { q: "En "+m+" minutes, de quel angle tourne la grande aiguille d’une montre (en degrés) ?", r:6*m, pieges:[m,30*m>360?3*m:30*m,360/m].filter(function(x){return x!==6*m}),
+                     correction: "En 60 min, elle fait un tour : 360°. En 1 min : 6°. En "+m+" min : "+m+" × 6 = "+(6*m)+"°." };
+          } },
+        { nom: "Quart de tour dans un repère",
+          gen: function(h){
+            var x=rel(h,-6,6),y=rel(h,-6,6);
+            var l=[c(-y,x),c(y,-x),c(-x,-y),c(-x,y),c(y,x)].filter(function(v,i,t){return t.indexOf(v)===i});
+            return { q: "On fait tourner A"+c(x,y)+" d’un quart de tour (90°) dans le sens inverse des aiguilles d’une montre autour de l’origine. Quelles sont les coordonnées de son image ?", choix:l, r:l[0],
+                     correction: "Un quart de tour direct autour de O envoie (x ; y) sur (−y ; x) : "+l[0]+"." };
+          } }
+      ]},
+
+      { groupe: "Rotations", nom: "Reconnaître et propriétés", image: "= ?", types: [
+        { nom: "Quelle transformation ?",
+          gen: function(h){
+            var c2=h.choix([["fait glisser la figure sans la tourner, dans une direction, un sens et sur une longueur donnés","translation"],["fait tourner la figure autour d’un point, d’un certain angle","rotation"],
+              ["est un demi-tour autour d’un point","symétrie centrale"],["retourne la figure comme un pliage le long d’une droite","symétrie axiale"]]);
+            return { q: "Quelle transformation "+c2[0]+" ?", choix:["translation","rotation","symétrie centrale","symétrie axiale"], r:c2[1],
+                     correction: "C’est une "+c2[1]+"." };
+          } },
+        { nom: "Ce qui est conservé",
+          gen: function(h){
+            var t=h.choix(["une translation","une rotation"]),c2=h.choix([["les longueurs","oui"],["les angles","oui"],["les aires","oui"],["le parallélisme","oui"],["l’alignement","oui"]]);
+            return { q: t.charAt(0).toUpperCase()+t.slice(1)+" conserve-t-elle "+c2[0]+" ?", choix:["oui","non"], r:c2[1],
+                     correction: "Translations, rotations et symétries conservent longueurs, angles, aires, alignement et parallélisme : la figure image est superposable." };
+          } },
+        { nom: "Symétrie centrale = rotation",
+          gen: function(h){
+            return { q: "Une symétrie centrale de centre O, c’est la même chose qu’une rotation de centre O et d’angle…", r:180, pieges:[90,360,45],
+                     correction: "Une symétrie centrale est un demi-tour : une rotation de 180°." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>
