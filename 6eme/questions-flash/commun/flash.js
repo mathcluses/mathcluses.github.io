@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-09j";
+  var VERSION="2026-12-09k";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -523,23 +523,25 @@
     var opts=sections.map(function(s,i){return '<option value="'+i+'"'+(s.test?" selected":"")+'>'+esc(s.nom)+'</option>'}).join("");
     c.innerHTML='<div class="panneau"><button type="button" class="sec petit fermer">Fermer</button><p class="muted">Espace prof · '+esc(def.titre)+'</p><h2>Fiche à imprimer</h2>'+
       '<label class="prof-l">Partie <select id="fp-partie">'+opts+'</select></label>'+
-      '<label class="prof-l">Nombre de questions <select id="fp-nb">'+[8,10,12,14,16,20].map(function(n){return '<option'+(n===12?" selected":"")+'>'+n+'</option>'}).join("")+'</select></label>'+
+      '<fieldset class="prof-l"><legend>Format</legend>'+
+        '<label><input type="radio" name="fp-format" value="page" checked> une page A4 entière (remplie)</label>'+
+        '<label><input type="radio" name="fp-format" value="demi"> une demi-page, en 2 exemplaires à découper</label></fieldset>'+
       '<fieldset class="prof-l"><legend>Réponses</legend>'+
         '<label><input type="radio" name="fp-mode" value="qcm" checked> avec les propositions (l’élève entoure)</label>'+
         '<label><input type="radio" name="fp-mode" value="libre"> sans les propositions (l’élève écrit)</label></fieldset>'+
       '<label class="prof-l"><input type="checkbox" id="fp-corrige" checked> ajouter le corrigé (2<sup>e</sup> page)</label>'+
       '<p><button type="button" id="fp-go">Créer la fiche</button></p>'+
-      '<p class="muted petit-txt">La fiche s’ouvre dans un nouvel onglet. Là-bas : « Nouvelle série » pour en tirer une autre, « Imprimer ou enregistrer en PDF » quand elle te convient.</p>'+
+      '<p class="muted petit-txt">La fiche s’ouvre dans un nouvel onglet, où tu peux encore tout changer (partie, format, nombre de questions…) et tirer une nouvelle série avant d’imprimer.</p>'+
       '<p><button type="button" class="sec petit" id="fp-sortir">Verrouiller l’espace prof sur cet appareil</button></p></div>';
     c.querySelector("#fp-sortir").addEventListener("click",function(){try{localStorage.removeItem("flash-prof")}catch(_){}fermer()});
     c.querySelector("#fp-go").addEventListener("click",function(){
-      var s=sections[+c.querySelector("#fp-partie").value],n=+c.querySelector("#fp-nb").value;
-      var mode=c.querySelector('input[name="fp-mode"]:checked').value,corrige=c.querySelector("#fp-corrige").checked;
+      var r={partie:+c.querySelector("#fp-partie").value,nb:"auto",format:c.querySelector('input[name="fp-format"]:checked').value,
+             mode:c.querySelector('input[name="fp-mode"]:checked').value,corrige:c.querySelector("#fp-corrige").checked};
       var w=window.open("","_blank");
       if(!w){alert("Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour ce site.");return}
-      // la fiche appelle cette fonction (bouton « Nouvelle série ») pour se réécrire avec une autre série, mêmes réglages
-      window.FLASH_FICHE_REGEN=function(cible){cible.document.open();cible.document.write(fiche(def,s,n,mode,corrige));cible.document.close()};
-      window.FLASH_FICHE_REGEN(w);
+      // la fiche rappelle cette fonction (« Nouvelle série », ou un réglage changé) pour se réécrire
+      window.FLASH_FICHE_REGEN=function(cible,reglages){cible.document.open();cible.document.write(fiche(def,sections,reglages));cible.document.close()};
+      window.FLASH_FICHE_REGEN(w,r);
     });
   }
   // une série imprimable : comme lancer(), sans les questions à manipuler
@@ -555,40 +557,78 @@
     }
     return H.melange(res);
   }
-  function fiche(def,s,n,mode,corrige){
+  // Fiche A4. r = { partie, nb ("auto" ou un nombre), format ("page" ou "demi"), mode ("qcm" ou "libre"), corrige }
+  //  • « auto » : on tire plus de questions qu'il n'en faut, puis la fiche enlève les dernières jusqu'à remplir
+  //    exactement la page (ou la demi-page) ; le corrigé suit.
+  //  • « demi » : la demi-page est dupliquée en bas de la feuille, avec un trait de découpe et une marge blanche.
+  function fiche(def,sections,r){
+    var s=sections[r.partie]||sections[0],demi=r.format==="demi";
+    var n=r.nb==="auto"?(demi?16:32):+r.nb;
     var qs=serieImprimable(s,n);
     var titre=NIV+" · "+def.titre+(s.test?"":" · "+s.nom);
-    if(!qs.length)return '<p style="font-family:sans-serif">Cette partie ne contient que des questions à manipuler à l’écran : elle ne s’imprime pas.</p>';
     var corps=qs.map(function(q){
       var rep="";
       if(q.liste){                                  // calcul en étapes
         var fin=q.liste[q.liste.length-1];
-        rep=mode==="qcm"?'<div class="fp-choix">'+H.melange([fin.r].concat(H.melange(fin.faux).slice(0,3))).map(function(c){return '<span class="fp-c">'+c+'</span>'}).join("")+'</div>'
-                        :'<div class="fp-lignes">'+q.liste.filter(function(e){return e.avant!==""}).map(function(){return '<i>=</i>'}).join("")+'</div>';
-      }else rep=mode==="qcm"?'<div class="fp-choix">'+q.choix.map(function(c){return '<span class="fp-c">'+c+'</span>'}).join("")+'</div>'
-                            :'<div class="fp-ecrire">Réponse : ……………………</div>';
+        rep=r.mode==="qcm"?'<div class="fp-choix">'+H.melange([fin.r].concat(H.melange(fin.faux).slice(0,3))).map(function(c){return '<span class="fp-c">'+c+'</span>'}).join("")+'</div>'
+                          :'<div class="fp-lignes">'+q.liste.filter(function(e){return e.avant!==""}).map(function(){return '<i>=</i>'}).join("")+'</div>';
+      }else rep=r.mode==="qcm"?'<div class="fp-choix">'+q.choix.map(function(c){return '<span class="fp-c">'+c+'</span>'}).join("")+'</div>'
+                              :'<div class="fp-ecrire">Réponse : ……………………</div>';
       return '<li class="fp-q"><div class="fp-enonce">'+q.q+'</div>'+rep+'</li>';
     }).join("");
     var cor=qs.map(function(q){return '<li>'+(q.liste?q.correction:'<b>'+q.r+'</b>'+(q.autres?" ou "+q.autres.join(" ou "):""))+'</li>'}).join("");
+    function sel(id,valeurs,actuel){return '<select id="'+id+'">'+valeurs.map(function(v){return '<option value="'+v[0]+'"'+(String(v[0])===String(actuel)?" selected":"")+'>'+esc(v[1])+'</option>'}).join("")+'</select>'}
+    var barre='<div class="fp-barre">'+
+      '<label>Partie '+sel("r-partie",sections.map(function(x,i){return [i,x.nom]}),r.partie)+'</label>'+
+      '<label>Format '+sel("r-format",[["page","page A4 entière"],["demi","demi-page × 2 (à découper)"]],r.format)+'</label>'+
+      '<label>Questions '+sel("r-nb",[["auto","automatique (remplir)"]].concat([4,6,8,10,12,14,16,20].map(function(k){return [k,k]})),r.nb)+'</label>'+
+      '<label>Réponses '+sel("r-mode",[["qcm","avec propositions"],["libre","sans propositions"]],r.mode)+'</label>'+
+      '<label><input type="checkbox" id="r-corrige"'+(r.corrige?" checked":"")+'> corrigé</label>'+
+      '<span class="fp-boutons"><button type="button" class="fp-nouv" onclick="regen()">↻ Nouvelle série</button><button type="button" onclick="window.print()">Imprimer ou enregistrer en PDF</button></span>'+
+      '<span class="fp-info" id="fp-info"></span></div>';
+    if(!qs.length)return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title><style>'+STYLE_FICHE+'</style></head><body>'+barre+
+      '<p>Cette partie ne contient que des questions à manipuler à l’écran : elle ne s’imprime pas. Choisis une autre partie.</p>'+SCRIPT_FICHE(false,r.nb==="auto")+'</body></html>';
     return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title>'+
-      '<style>'+STYLE_FICHE+'</style></head><body>'+
-      // barre d'outils (écran seulement, pas imprimée)
-      '<div class="fp-barre"><button type="button" onclick="regen()">↻ Nouvelle série</button><button type="button" onclick="window.print()">Imprimer ou enregistrer en PDF</button>'+
-      '<span>'+(mode==="qcm"?"Avec propositions":"Sans propositions")+(corrige?" · corrigé en page 2":"")+'</span></div>'+
-      '<header class="fp-tete"><div><b>'+esc(titre)+'</b><span>Automatismes · '+qs.length+' questions'+(mode==="qcm"?" · entoure la bonne réponse":"")+'</span></div>'+
-      '<div class="fp-nom">Nom : ……………………………… Classe : ………… Date : …………</div></header>'+
-      '<ol class="fp-liste'+(qs.length>9?" deux":"")+'">'+corps+'</ol>'+
-      (corrige?'<section class="fp-corrige"><h2>Corrigé · '+esc(titre)+'</h2><ol>'+cor+'</ol></section>':'')+
-      '<script>function regen(){try{if(window.opener&&window.opener.FLASH_FICHE_REGEN){window.opener.FLASH_FICHE_REGEN(window);return}}catch(e){}'+
-      'alert("La page du chapitre a été fermée ou a changé : retourne sur le chapitre et refais « Créer la fiche ».")}<\/script></body></html>';
+      '<style>'+STYLE_FICHE+'</style></head><body class="'+(demi?"fp-mode-demi":"fp-mode-page")+'">'+barre+
+      '<div class="fp-copie"><header class="fp-tete"><div><b>'+esc(titre)+'</b><span>Automatismes · <i class="fp-nbq">'+qs.length+'</i> questions'+(r.mode==="qcm"?" · entoure la bonne réponse":"")+'</span></div>'+
+      '<div class="fp-nom">Nom : ……………………………'+(demi?'<br>':' ')+'Classe : ………… Date : …………</div></header>'+
+      '<ol class="fp-liste'+(qs.length>9||demi?" deux":"")+'">'+corps+'</ol></div>'+
+      (r.corrige?'<section class="fp-corrige"><h2>Corrigé · '+esc(titre)+'</h2><ol>'+cor+'</ol></section>':'')+
+      '<div id="fp-mm" style="position:absolute;visibility:hidden;height:100mm;width:1px"></div>'+
+      SCRIPT_FICHE(demi,r.nb==="auto")+'</body></html>';
+  }
+  // Script de la fiche : ajuste au format, puis gère les réglages (chaque changement redemande une série au chapitre)
+  function SCRIPT_FICHE(demi,auto){
+    return '<script>(function(){'+
+      'var DEMI='+demi+',AUTO='+auto+';'+
+      'var mmEl=document.getElementById("fp-mm"),info=document.getElementById("fp-info");'+
+      'if(mmEl){var mm=mmEl.offsetHeight/100,f=document.querySelector(".fp-copie"),ol=f.querySelector(".fp-liste"),cor=document.querySelector(".fp-corrige ol");'+
+        // hauteur utile : A4 (297 mm) − marges (2 × 11 mm) ; demi-page : (275 − 21 mm de découpe) ÷ 2
+        'var lim=(DEMI?126:270)*mm,enleve=0;'+
+        'while(f.getBoundingClientRect().height>lim&&ol.children.length>2){ol.lastElementChild.remove();if(cor)cor.lastElementChild.remove();enleve++}'+
+        'var n=ol.children.length;[].forEach.call(document.querySelectorAll(".fp-nbq"),function(e){e.textContent=n});'+
+        'if(DEMI){f.classList.add("fixe");var copie=f.cloneNode(true),coupe=document.createElement("div");coupe.className="fp-coupe";coupe.innerHTML="<span>✂ découper ici</span>";f.parentNode.insertBefore(coupe,f.nextSibling);f.parentNode.insertBefore(copie,coupe.nextSibling)}'+
+        'info.textContent=n+" questions"+(DEMI?" par demi-page":"")+(!AUTO&&enleve?" ("+enleve+" de moins que demandé, pour que tout tienne)":"");'+
+      '}'+
+      'window.regen=function(){var g=function(id){return document.getElementById(id)};'+
+        'var r={partie:+g("r-partie").value,format:g("r-format").value,nb:g("r-nb").value,mode:g("r-mode").value,corrige:g("r-corrige").checked};'+
+        'try{if(window.opener&&window.opener.FLASH_FICHE_REGEN){window.opener.FLASH_FICHE_REGEN(window,r);return}}catch(e){}'+
+        'alert("La page du chapitre a été fermée ou a changé : retourne sur le chapitre et refais « Créer la fiche ».")};'+
+      '[].forEach.call(document.querySelectorAll(".fp-barre select,.fp-barre input"),function(e){e.addEventListener("change",regen)});'+
+      '})()<\/script>';
   }
   var STYLE_FICHE='@page{size:A4;margin:11mm 12mm}*{box-sizing:border-box}'+
     'body{margin:0;font:10.5pt/1.35 "Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}'+
+    '.fp-copie{width:186mm}'+
     '.fp-tete{display:flex;justify-content:space-between;align-items:flex-end;gap:1em;border-bottom:2px solid #111;padding-bottom:.35em;margin-bottom:.6em}'+
-    '.fp-tete b{font-size:13pt;display:block}.fp-tete span{color:#444;font-size:9pt}.fp-nom{font-size:9.5pt;white-space:nowrap}'+
+    '.fp-tete b{font-size:13pt;display:block}.fp-tete span{color:#444;font-size:9pt}.fp-tete i{font-style:normal}.fp-nom{font-size:9.5pt;white-space:nowrap;text-align:right;line-height:1.6}'+
     '.fp-liste{margin:0;padding-left:1.6em}.fp-liste.deux{columns:2;column-gap:1.6em}'+
     '.fp-q{break-inside:avoid;margin:0 0 .55em;padding-bottom:.45em;border-bottom:1px dashed #bbb}'+
     '.fp-enonce{font-weight:600}.fp-enonce svg{display:block;max-width:100%;height:auto;max-height:34mm;margin:.2em 0}'+
+    '.fp-mode-demi .fp-enonce svg{max-height:26mm}.fp-mode-demi .fp-copie.fixe{height:126mm;overflow:hidden}'+
+    '.fp-coupe{height:21mm;display:flex;align-items:center;justify-content:center;position:relative}'+
+    '.fp-coupe:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed #888}'+
+    '.fp-coupe span{position:relative;background:#fff;padding:0 .8em;color:#666;font-size:9pt}'+
     '.fp-choix{display:flex;flex-wrap:wrap;gap:.3em 1em;margin-top:.3em}.fp-choix>.fp-c{display:inline-flex;align-items:center;gap:.35em}'+
     '.fp-choix>.fp-c:before{content:"";width:.75em;height:.75em;border:1.3px solid #333;border-radius:50%;flex:none}'+
     '.fp-ecrire{margin-top:.35em;color:#444}.fp-lignes i{display:block;font-style:normal;border-bottom:1px dotted #888;height:1.9em;padding-top:.6em;color:#666}'+
@@ -598,10 +638,12 @@
     '.nw{white-space:nowrap}.fig .plein{fill:#bbb;stroke:#111;stroke-width:1.5}.fig .vide{fill:#fff;stroke:#111;stroke-width:1.5}'+
     '.fig .trait{stroke:#111;stroke-width:1.5;fill:none}.fig .point{fill:#111}svg text{fill:#111}'+
     '.fp-corrige{break-before:page}.fp-corrige h2{font-size:12pt;border-bottom:2px solid #111;padding-bottom:.3em}.fp-corrige ol{columns:2;column-gap:1.6em;font-size:9.5pt}.fp-corrige li{break-inside:avoid;margin-bottom:.35em}'+
-    '@media screen{body{max-width:190mm;margin:1em auto;padding:0 1em}}'+
-    '.fp-barre{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:.6em;background:#eef0ff;border:1px solid #c9cdf5;border-radius:10px;padding:.6em .8em;margin-bottom:1em}'+
+    '@media screen{body{width:194mm;margin:1em auto;padding:0 4mm}.fp-copie{box-shadow:0 0 0 1px #e4e4ee}.fp-corrige{margin-top:2em}}'+
+    '.fp-barre{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:.5em .9em;background:#eef0ff;border:1px solid #c9cdf5;border-radius:10px;padding:.6em .8em;margin-bottom:1em;font-size:10pt}'+
+    '.fp-barre select{font:inherit;padding:.2em;margin-left:.2em}'+
+    '.fp-boutons{display:flex;gap:.5em;margin-left:auto}'+
     '.fp-barre button{font:inherit;font-weight:700;padding:.5em 1em;border-radius:8px;border:1px solid #5b5bd6;background:#5b5bd6;color:#fff;cursor:pointer}'+
-    '.fp-barre button:first-child{background:#fff;color:#3b3bb0}.fp-barre span{color:#555;font-size:9.5pt}'+
+    '.fp-barre .fp-nouv{background:#fff;color:#3b3bb0}.fp-info{width:100%;color:#555;font-size:9pt}'+
     '@media print{.fp-barre{display:none}}';
 
   // def.sections : [{ nom, image, types:[…] }, …]  (ou def.types seul pour un chapitre sans parties)
