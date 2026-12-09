@@ -9,6 +9,10 @@
 //  Pour changer l'ordre ou les domaines, il suffit de déplacer les lignes.
 // ============================================================================
 var CHAPITRES_6E = [
+  // Grands tests de fin d'année : ils reprennent les questions des chapitres (voir commun/test-niveau.js)
+  { domaine: "Tests de fin d’année", chapitres: [
+    { titre: "Test calcul numérique",               dossier: "6qf-test-calcul",               pret: true }
+  ]},
   { domaine: "Nombres et calculs", chapitres: [
     { titre: "Nombres entiers",                     dossier: "6qf-nombres-entiers",           pret: true },
     { titre: "Nombres décimaux",                    dossier: "6qf-nombres-decimaux",          pret: true },

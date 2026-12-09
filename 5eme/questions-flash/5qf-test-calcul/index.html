@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5e · Test calcul numérique</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  GRAND TEST DE FIN DE 5e : CALCUL NUMÉRIQUE
+  Les questions viennent directement des chapitres de calcul de 5e (voir commun/test-niveau.js) :
+  pour ajouter ou retirer un chapitre, modifier la liste « chapitres » ci-dessous.
+  Le test fait 40 questions, chaque chapitre a la même part. Titre : « Expert du calcul 5e ».
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/test-niveau.js"></script>
+<script>
+FLASH.testNiveau({
+  niveau: "5e",
+  titre: "Test calcul numérique",
+  image: '<span class="ill-dec">−3+5</span>',
+  nomTest: "Le grand test : tout le calcul de 5e",
+  nbTest: 40,
+  chapitres: [
+    { dossier: "../5qf-priorites" },
+    { dossier: "../5qf-relatifs" },
+    { dossier: "../5qf-fractions" },
+    { dossier: "../5qf-proportionnalite" },
+    { dossier: "../5qf-arithmetique" },
+    { dossier: "../5qf-litteral", parties: ["Calculer une expression","Réduire une somme","Développer et factoriser","Équations en une étape","Équations en deux étapes"] }
+  ],
+  titres: [{ nom:"Expert du calcul 5e", medaille:["EXPERT","CALCUL 5e","5e"],
+    serie:{partie:"Le grand test : tout le calcul de 5e",fois:1,minimum:34},
+    condition:"Réussis le grand test de 40 questions :", bravo:"Tu maîtrises tout le calcul de 5e.", tampon:"Validé" }]
+});
+</script>
+</body>
+</html>

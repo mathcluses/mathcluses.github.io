@@ -7,8 +7,16 @@
 //  Le moteur et les styles sont ceux de la 6e : 6eme/questions-flash/commun/.
 // ============================================================================
 var CHAPITRES_5E = [
+  { domaine: "Tests de fin d’année", chapitres: [
+    { titre: "Test calcul numérique",               dossier: "5qf-test-calcul",               pret: true }
+  ]},
   { domaine: "Nombres et calculs", chapitres: [
-    { titre: "Fractions",                           dossier: "5qf-fractions",                 pret: true }
+    { titre: "Priorités et calcul mental",          dossier: "5qf-priorites",                 pret: true },
+    { titre: "Nombres relatifs",                    dossier: "5qf-relatifs",                  pret: true },
+    { titre: "Fractions",                           dossier: "5qf-fractions",                 pret: true },
+    { titre: "Proportionnalité",                    dossier: "5qf-proportionnalite",          pret: true },
+    { titre: "Arithmétique",                        dossier: "5qf-arithmetique",              pret: true },
+    { titre: "Calcul littéral et équations",        dossier: "5qf-litteral",                  pret: true }
   ]},
   { domaine: "Exerciseurs", chapitres: [
     { titre: "Exerciseur : additions et soustractions de relatifs", url: "../../5eme/exerciseurs/5exo-relatifs-additions-soustractions/index.html", pret: true, note: "Exerciseur (réponses à taper)" }

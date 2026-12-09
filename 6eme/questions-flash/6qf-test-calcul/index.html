@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>6e · Test calcul numérique</title>
+<link rel="stylesheet" href="../commun/flash.css">
+</head>
+<body>
+<!--
+  GRAND TEST DE FIN DE 6e : CALCUL NUMÉRIQUE
+  Les questions viennent directement des chapitres de calcul de 6e (voir commun/test-niveau.js) :
+  pour ajouter ou retirer un chapitre, modifier la liste « chapitres » ci-dessous.
+  Le test fait 40 questions, chaque chapitre a la même part. Titre : « Expert du calcul 6e ».
+-->
+<main id="flash"></main>
+<script src="../commun/flash.js"></script>
+<script src="../commun/test-niveau.js"></script>
+<script>
+FLASH.testNiveau({
+  niveau: "6e",
+  titre: "Test calcul numérique",
+  image: '<span class="ill-dec">1+1</span>',
+  nomTest: "Le grand test : tout le calcul de 6e",
+  nbTest: 40,
+  chapitres: [
+    { dossier: "../6qf-nombres-entiers" },
+    { dossier: "../6qf-nombres-decimaux" },
+    { dossier: "../6qf-comparer-ranger" },
+    { dossier: "../6qf-addition-soustraction" },
+    { dossier: "../6qf-multiplication-division" },
+    { dossier: "../6qf-multiples-diviseurs" },
+    { dossier: "../6qf-fractions" },
+    { dossier: "../6qf-proportionnalite" },
+    { dossier: "../6qf-pourcentages" }
+  ],
+  titres: [{ nom:"Expert du calcul 6e", medaille:["EXPERT","CALCUL 6e","6e"],
+    serie:{partie:"Le grand test : tout le calcul de 6e",fois:1,minimum:34},
+    condition:"Réussis le grand test de 40 questions :", bravo:"Tu maîtrises tout le calcul de 6e.", tampon:"Validé" }]
+});
+</script>
+</body>
+</html>

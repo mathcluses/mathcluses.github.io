@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5e · Questions flash : Calcul littéral et équations</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 5e : CALCUL LITTÉRAL ET ÉQUATIONS (chapitre 8 « Calcul littéral » et « équation, factorisation simple »)
+  Programme du cycle 4 (5e) : utiliser une lettre, conventions d'écriture (3a, a², ab), calculer une expression
+  pour une valeur, tester une égalité, réduire une somme simple, développer et factoriser k(a + b),
+  résoudre une équation simple (en étapes). Outils : commun/algebre.js.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script src="../../../6eme/questions-flash/commun/algebre.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils, A=ALG, R=FRAC;
+  var L=["x","a","n","y","t"];
+  function n(x){return O.nb(x)}
+  function rel(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
+  // choix d'expressions : la bonne d'abord, puis des fausses (différentes), mélangées par le moteur
+  function choixExpr(bonne,fausses){var l=[bonne];fausses.forEach(function(f){if(l.indexOf(f)<0)l.push(f)});return l}
+
+  FLASH.chapitre({
+    niveau: "5e",
+    titre: "Calcul littéral et équations",
+    image: '<span class="ill-dec">3x+2</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis calcul littéral 5e", medaille:["PERMIS","LITTÉRAL 5e","x"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu sais calculer avec des lettres.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Écrire avec des lettres", nom: "Conventions d’écriture", image: "3a", types: [
+        { nom: "Supprimer le signe ×",
+          gen: function(h){
+            var v=h.choix(L),k=h.rnd(2,9),c=h.choix([0,1,2,3]);
+            var q=[k+" × "+v,v+" × "+k,v+" × "+v,k+" × "+v+" × "+v][c];
+            var r=[k+v,k+v,v+"²",k+v+"²"][c];
+            var choix=choixExpr(r,[k+v,v+k,v+"²",k+v+"²",(2*k)+v,v+"<sup>"+k+"</sup>","2"+v,k+"+"+v]);
+            return { q: "Écris plus simplement : "+q, choix:choix.slice(0,6), r:r,
+                     correction: q+" = "+r+(c===2?" (« "+v+" au carré »)":c===1?" (le nombre s’écrit devant la lettre)":"")+"." };
+          } },
+        { nom: "Remettre le signe ×",
+          gen: function(h){
+            var v=h.choix(L),k=h.rnd(2,9),w=h.choix(["b","c","y"]);
+            var c=h.choix([[k+v,k+" × "+v],[v+"²",v+" × "+v],[k+v+w,k+" × "+v+" × "+w],[v+"³",v+" × "+v+" × "+v]]);
+            var choix=choixExpr(c[1],[k+" + "+v,"2 × "+v,v+" + "+v,k+" × "+v+" + "+w,"3 × "+v,v+" × "+k+" × "+k]);
+            return { q: c[0]+" signifie…", choix:choix.slice(0,5), r:c[1], large:true, correction: c[0]+" = "+c[1]+"." };
+          } },
+        { nom: "Traduire une phrase",
+          gen: function(h){
+            var v=h.choix(L),k=h.rnd(2,9);
+            var c=h.choix([["le double de "+v,"2"+v],["le triple de "+v,"3"+v],["le carré de "+v,v+"²"],["la somme de "+v+" et de "+k,v+" + "+k],
+                           ["le produit de "+v+" par "+k,k+v],[v+" diminué de "+k,v+" − "+k],["la moitié de "+v,v+" ÷ 2"]]);
+            var choix=choixExpr(c[1],["2"+v,v+"²","3"+v,v+" + "+k,k+v,v+" − "+k,v+" ÷ 2",v+" + 2"]);
+            return { q: "Comment écrire « "+c[0]+" » ?", choix:choix, r:c[1], correction: c[0]+" : "+c[1]+"." };
+          } }
+      ]},
+
+      { groupe: "Écrire avec des lettres", nom: "Calculer une expression", image: "x = 4", types: [
+        { nom: "Expression a x + b",
+          gen: function(h){
+            var v=h.choix(L),a=h.rnd(2,9),b=h.rnd(1,15),x=h.rnd(1,10),s=h.choix([1,-1]);
+            if(s<0&&a*x<=b)s=1;
+            return { q: "Calcule "+a+v+(s>0?" + ":" − ")+b+" pour "+v+" = "+x+".", r:a*x+s*b, pieges:[a*10+x+s*b,(a+x)+s*b,a*(x+s*b)],
+                     correction: a+" × "+x+(s>0?" + ":" − ")+b+" = "+(a*x)+(s>0?" + ":" − ")+b+" = "+(a*x+s*b)+"." };
+          } },
+        { nom: "Avec un carré",
+          gen: function(h){
+            var v=h.choix(L),x=h.rnd(2,9),b=h.rnd(1,9),k=h.choix([1,2,3]);
+            var e=(k>1?k:"")+v+"² + "+b;
+            return { q: "Calcule "+e+" pour "+v+" = "+x+".", r:k*x*x+b, pieges:[k*2*x+b,(k*x)*(k*x)+b,k*x+b],
+                     correction: (k>1?k+" × ":"")+x+" × "+x+" + "+b+" = "+(k*x*x)+" + "+b+" = "+(k*x*x+b)+" ("+v+"² = "+v+" × "+v+", pas 2 × "+v+")." };
+          } },
+        { nom: "Avec deux lettres",
+          gen: function(h){
+            var a=h.rnd(1,9),b=h.rnd(1,9),k=h.rnd(2,6),forme=h.choix([0,1,2]);
+            var e=["a + b","ab",k+"a − b"][forme],v=[a+b,a*b,k*a-b][forme];
+            if(v<0)return this.gen(h);
+            return { q: "Calcule "+e+" pour a = "+a+" et b = "+b+".", r:v, pieges:[a+b+k,Number(String(a)+String(b)),k*(a-b)>0?k*(a-b):a+b+1],
+                     correction: ["a + b = "+a+" + "+b,"ab = "+a+" × "+b,k+"a − b = "+k+" × "+a+" − "+b][forme]+" = "+v+"." };
+          } },
+        { nom: "Tester une égalité",
+          gen: function(h){
+            var v=h.choix(L),a=h.rnd(2,6),b=h.rnd(1,9),c=h.rnd(1,4),x=h.rnd(1,8),d=(a-c)*x+b;
+            var ok=h.choix([true,false]),test=ok?x:x+h.choix([1,2,-1]);
+            if(test<0)test=x+1;
+            var g=a*test+b,dr=c*test+d-(ok?0:0);
+            dr=c*test+(a-c)*x+b;
+            return { q: "L’égalité "+a+v+" + "+b+" = "+(c>1?c:"")+v+" + "+((a-c)*x+b)+" est-elle vraie pour "+v+" = "+test+" ?", choix:["oui","non"], r:g===dr?"oui":"non",
+                     correction: "À gauche : "+a+" × "+test+" + "+b+" = "+g+". À droite : "+(c>1?c+" × ":"")+test+" + "+((a-c)*x+b)+" = "+dr+". "+(g===dr?"Les deux côtés sont égaux.":"Les deux côtés sont différents.") };
+          } }
+      ]},
+
+      { groupe: "Transformer une expression", nom: "Réduire une somme", image: "3x+5x", types: [
+        { nom: "Termes de même nature",
+          gen: function(h){
+            var v=h.choix(L),a=h.rnd(1,12),b=h.rnd(1,12),s=h.choix([1,-1]);
+            if(s<0&&b>=a){var t=a;a=b+1;b=t}
+            var r=A.lin(a+s*b,0,v);
+            var choix=choixExpr(r,[A.lin(a*b,0,v),(a+s*b)+v+"²",A.lin(a+s*b+1,0,v),String(a+s*b),A.lin(a-s*b,0,v)]);
+            return { q: "Réduis : "+A.lin(a,0,v)+(s>0?" + ":" − ")+A.lin(b,0,v), choix:choix, r:r,
+                     correction: a+" "+v+(s>0?" + ":" − ")+b+" "+v+" = ("+a+(s>0?" + ":" − ")+b+") "+v+" = "+r+"." };
+          } },
+        { nom: "Avec des nombres et des lettres",
+          gen: function(h){
+            var v=h.choix(L),a=h.rnd(1,9),b=h.rnd(1,9),c=h.rnd(1,9),d=h.rnd(1,9);
+            var r=A.lin(a+c,b+d,v);
+            var choix=choixExpr(r,[(a+b+c+d)+v,A.lin(a+b,c+d,v),A.lin(a+c+b+d,0,v),A.lin(a*c,b+d,v),A.lin(a+c,b*d,v)]);
+            return { q: "Réduis : "+A.lin(a,b,v)+" + "+A.lin(c,d,v), choix:choix, r:r,
+                     correction: "Les "+v+" ensemble : "+a+v+" + "+c+v+" = "+A.lin(a+c,0,v)+" ; les nombres ensemble : "+b+" + "+d+" = "+(b+d)+". Donc "+r+"." };
+          } },
+        { nom: "Produit simple",
+          gen: function(h){
+            var v=h.choix(L),a=h.rnd(2,9),b=h.rnd(2,9);
+            var r=(a*b)+v;
+            var choix=choixExpr(r,[(a+b)+v,(a*b)+v+"²",a+""+b+v,(a+b)+v+"²"]);
+            return { q: "Réduis : "+a+" × "+b+v, choix:choix, r:r, correction: a+" × "+b+" × "+v+" = "+(a*b)+v+"." };
+          } },
+        { nom: "x × x",
+          gen: function(h){
+            var v=h.choix(L),a=h.rnd(1,7),b=h.rnd(1,7);
+            var e=(a>1?a:"")+v+" × "+(b>1?b:"")+v,r=(a*b>1?a*b:"")+v+"²";
+            var choix=choixExpr(r,[(a*b)+v,(a+b)+v,(a+b)+v+"²",(2*a*b)+v,r.replace("²","")+"2"]);
+            return { q: "Réduis : "+e, choix:choix, r:r, correction: e+" = "+a+" × "+b+" × "+v+" × "+v+" = "+r+"." };
+          } }
+      ]},
+
+      { groupe: "Transformer une expression", nom: "Développer et factoriser", image: "3(x + 2)", types: [
+        { nom: "Développer k(a + b)",
+          gen: function(h){
+            var v=h.choix(L),k=h.rnd(2,9),a=h.rnd(1,5),b=h.rnd(1,12),s=h.choix([1,-1]);
+            var e=k+"("+A.lin(a,s*b,v)+")",r=A.lin(k*a,k*s*b,v);
+            var choix=choixExpr(r,[A.lin(k*a,s*b,v),A.lin(a,k*s*b,v),A.lin(k*a,-k*s*b,v),A.lin(k+a,k+s*b,v),(k*a+k*s*b)+v]);
+            return { q: "Développe : "+e, choix:choix, r:r,
+                     correction: "On distribue "+k+" à chaque terme : "+k+" × "+A.lin(a,0,v)+(s>0?" + ":" − ")+k+" × "+b+" = "+r+"." };
+          } },
+        { nom: "Factoriser ka + kb",
+          gen: function(h){
+            var v=h.choix(L),k=h.rnd(2,9),b=h.rnd(1,9),s=h.choix([1,-1]);
+            var e=A.lin(k,k*s*b,v),r=k+"("+A.lin(1,s*b,v)+")";
+            var choix=choixExpr(r,[k+"("+A.lin(1,k*s*b,v)+")",k+"("+A.lin(1,-s*b,v)+")",(k*b)+"("+A.lin(1,s,v)+")",k+"("+A.lin(k,s*b,v)+")"]);
+            return { q: "Factorise : "+e, choix:choix, r:r, large:true,
+                     correction: k+" est un facteur commun : "+e+" = "+k+" × "+v+(s>0?" + ":" − ")+k+" × "+b+" = "+r+"." };
+          } },
+        { nom: "Calculer avec la distributivité",
+          gen: function(h){
+            var k=h.rnd(3,9),a=h.rnd(10,99);
+            return { q: k+" × "+(a+1)+" − "+k+" × "+a+" = ?", r:k, pieges:[k*a,1],
+                     correction: k+" × ("+(a+1)+" − "+a+") = "+k+" × 1 = "+k+"." };
+          } }
+      ]},
+
+      { groupe: "Équations", nom: "Équations en une étape", image: "x+7=12", types: [
+        { nom: "x + a = b",
+          gen: function(h){
+            var v=h.choix(L),a=rel(h,-15,15),x=rel(h,-12,15);
+            return { q: "Résous : "+A.lin(1,a,v)+" = "+n(x+a), r:x, pieges:[x+2*a,-x,(x+a)+a],
+                     correction: (a>0?"On enlève "+a:"On ajoute "+(-a))+" des deux côtés : "+v+" = "+n(x+a)+(a>0?" − "+a:" + "+(-a))+" = "+n(x)+"." };
+          } },
+        { nom: "a x = b",
+          gen: function(h){
+            var v=h.choix(L),a=h.rnd(2,9),x=h.rnd(1,12);
+            return { q: "Résous : "+a+v+" = "+(a*x), r:x, pieges:[a*x-a,a*x*a,a*x+a],
+                     correction: "On divise les deux côtés par "+a+" : "+v+" = "+(a*x)+" ÷ "+a+" = "+x+"." };
+          } },
+        { nom: "Le nombre est-il solution ?",
+          gen: function(h){
+            var v=h.choix(L),a=h.rnd(2,6),b=h.rnd(1,12),x=h.rnd(1,8),t=h.choix([x,x,x+1,x-1]);
+            if(t<0)t=x;
+            return { q: v+" = "+t+" est-il solution de "+a+v+" + "+b+" = "+(a*x+b)+" ?", choix:["oui","non"], r:t===x?"oui":"non",
+                     correction: a+" × "+t+" + "+b+" = "+(a*t+b)+(t===x?" : c’est bien égal à "+(a*x+b)+".":" ≠ "+(a*x+b)+".") };
+          } }
+      ]},
+
+      { groupe: "Équations", nom: "Équations en deux étapes", affiche: "Équations · en étapes", nb: 8, image: "2x+3=11", types: [
+        { nom: "a x + b = c",
+          gen: function(h){
+            var v=h.choix(["x","x","a","n"]),a=h.rnd(2,9),b=rel(h,-15,15),x=h.rnd(1,10),c=a*x+b;
+            return R.question(A.eq(a,b,0,c,v),A.etapesEquation(a,b,0,c,v),"Résous :");
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

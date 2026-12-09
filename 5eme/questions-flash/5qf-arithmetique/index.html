@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5e · Questions flash : Arithmétique</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 5e : ARITHMÉTIQUE (chapitre 9 « Arithmétique »)
+  Programme du cycle 4 (5e) : multiples et diviseurs, critères de divisibilité (2, 3, 5, 9, 10),
+  division euclidienne, nombres premiers (reconnaître ceux inférieurs à 100), puissances de 10 simples.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function premier(n){if(n<2)return false;for(var d=2;d*d<=n;d++)if(n%d===0)return false;return true}
+  function diviseurs(n){var l=[];for(var d=1;d<=n;d++)if(n%d===0)l.push(d);return l}
+  var CRIT={2:"son chiffre des unités est 0, 2, 4, 6 ou 8",3:"la somme de ses chiffres est dans la table de 3",
+            5:"son chiffre des unités est 0 ou 5",9:"la somme de ses chiffres est dans la table de 9",10:"son chiffre des unités est 0",4:"le nombre formé par ses deux derniers chiffres est dans la table de 4"};
+  function sommeChiffres(n){return String(n).split("").reduce(function(a,b){return a+ +b},0)}
+
+  FLASH.chapitre({
+    niveau: "5e",
+    titre: "Arithmétique",
+    image: '<span class="ill-dec">2·3·5·7</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis arithmétique 5e", medaille:["PERMIS","ARITHMÉTIQUE","÷"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:17},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu maîtrises multiples, diviseurs et nombres premiers.", tampon:"Validé" }],
+    sections: [
+
+      { nom: "Multiples et diviseurs", image: "7 × 8 = 56", types: [
+        { nom: "Est-ce un multiple ?",
+          gen: function(h){
+            var d=h.rnd(3,12),ok=h.choix([true,false]),n=d*h.rnd(3,15)+(ok?0:h.rnd(1,d-1));
+            return { q: n+" est-il un multiple de "+d+" ?", choix:["oui","non"], r:n%d===0?"oui":"non",
+                     correction: n%d===0?n+" = "+d+" × "+(n/d)+" : oui.":n+" = "+d+" × "+Math.floor(n/d)+" + "+(n%d)+" : il reste "+(n%d)+", non." };
+          } },
+        { nom: "Trouver un diviseur",
+          gen: function(h){
+            var n=h.choix([12,18,20,24,28,30,36,40,42,45,48,56,60,63,72]),ds=diviseurs(n).filter(function(x){return x>1&&x<n});
+            var bon=h.choix(ds),faux=[];for(var x=2;x<n&&faux.length<5;x++)if(n%x&&faux.indexOf(x)<0&&Math.abs(x-bon)<12)faux.push(x);
+            var choix=[bon].concat(O.melange(faux).slice(0,3));
+            return { q: "Lequel de ces nombres est un diviseur de "+n+" ?", choix:choix, r:bon,
+                     correction: n+" = "+bon+" × "+(n/bon)+" : "+bon+" divise "+n+"." };
+          } },
+        { nom: "Combien de diviseurs ?",
+          gen: function(h){
+            var n=h.choix([6,8,10,12,15,16,18,20,21,24,28,30,36]),ds=diviseurs(n);
+            return { q: "Combien "+n+" a-t-il de diviseurs ?", r:ds.length, pieges:[ds.length-2,ds.length-1,ds.length+1],
+                     correction: "Les diviseurs de "+n+" : "+ds.join(", ")+" ("+ds.length+" diviseurs, sans oublier 1 et "+n+")." };
+          } }
+      ]},
+
+      { nom: "Critères de divisibilité", image: "÷3 ÷9", types: [
+        { nom: "Divisible par 2, 5 ou 10",
+          gen: function(h){
+            var d=h.choix([2,5,10]),n=h.rnd(100,9999);
+            return { q: n+" est-il divisible par "+d+" ?", choix:["oui","non"], r:n%d===0?"oui":"non",
+                     correction: "Un nombre est divisible par "+d+" si "+CRIT[d]+". "+(n%d===0?"Oui.":"Non.") };
+          } },
+        { nom: "Divisible par 3 ou 9",
+          gen: function(h){
+            var d=h.choix([3,9]),n=h.choix([d*h.rnd(12,1100),h.rnd(100,9999)]);
+            var s=sommeChiffres(n);
+            return { q: n+" est-il divisible par "+d+" ?", choix:["oui","non"], r:n%d===0?"oui":"non",
+                     correction: "Somme des chiffres : "+String(n).split("").join(" + ")+" = "+s+". "+(s%d===0?s+" est dans la table de "+d+" : oui.":s+" n’est pas dans la table de "+d+" : non.") };
+          } },
+        { nom: "Par quel nombre ?",
+          gen: function(h){
+            var ds=[2,3,5,9,10],n;
+            do{n=h.rnd(100,999)}while(ds.filter(function(d){return n%d===0}).length!==1);
+            var d=ds.filter(function(x){return n%x===0})[0];
+            return { q: n+" est divisible par un seul de ces nombres. Lequel ?", choix:ds, r:d,
+                     correction: n+" est divisible par "+d+" car "+CRIT[d]+"." };
+          } }
+      ]},
+
+      { nom: "Division euclidienne", image: "47 ÷ 6", types: [
+        { nom: "Quotient",
+          gen: function(h){
+            var d=h.rnd(3,12),q=h.rnd(3,25),r=h.rnd(0,d-1),n=d*q+r;
+            return { q: "Quel est le quotient de la division euclidienne de "+n+" par "+d+" ?", r:q, pieges:[q+1,q-1,r],
+                     correction: n+" = "+d+" × "+q+" + "+r+" (avec "+r+" &lt; "+d+") : le quotient est "+q+"." };
+          } },
+        { nom: "Reste",
+          gen: function(h){
+            var d=h.rnd(3,12),q=h.rnd(3,25),r=h.rnd(0,d-1),n=d*q+r;
+            return { q: "Quel est le reste de la division euclidienne de "+n+" par "+d+" ?", r:r, pieges:[q,d-r,r+d].filter(function(x){return x!==r}),
+                     correction: n+" = "+d+" × "+q+" + "+r+" : le reste est "+r+"." };
+          } },
+        { nom: "Égalité juste",
+          gen: function(h){
+            var d=h.rnd(3,9),q=h.rnd(4,15),r=h.rnd(0,d-1),n=d*q+r;
+            var choix=[n+" = "+d+" × "+q+" + "+r,n+" = "+d+" × "+(q-1)+" + "+(r+d),n+" = "+q+" × "+d+" − "+(d-r),n+" = "+d+" × "+(q+1)+" + "+r];
+            return { q: "Quelle égalité est la division euclidienne de "+n+" par "+d+" ?", choix:choix, r:choix[0], large:true,
+                     correction: "Le reste doit être plus petit que "+d+" : "+choix[0]+"." };
+          } }
+      ]},
+
+      { nom: "Nombres premiers", image: "2, 3, 5, 7", types: [
+        { nom: "Est-il premier ?",
+          gen: function(h){
+            var n=h.choix([h.choix([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97]),h.choix([9,15,21,27,33,39,49,51,57,63,69,77,81,87,91,93,1])]);
+            var d=null;for(var x=2;x*x<=n;x++)if(n%x===0){d=x;break}
+            return { q: n+" est-il un nombre premier ?", choix:["oui","non"], r:premier(n)?"oui":"non",
+                     correction: n===1?"1 n’est pas premier : il n’a qu’un seul diviseur.":premier(n)?n+" n’a que deux diviseurs : 1 et lui-même.":n+" = "+d+" × "+(n/d)+" : il a d’autres diviseurs que 1 et lui-même." };
+          } },
+        { nom: "Le nombre premier de la liste",
+          gen: function(h){
+            var p=h.choix([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53]),l=[p];
+            while(l.length<4){var c=h.choix([4,6,8,9,10,12,14,15,16,18,21,22,25,27,33,35,39,49,51,57]);if(l.indexOf(c)<0)l.push(c)}
+            return { q: "Lequel de ces nombres est premier ?", choix:l, r:p,
+                     correction: p+" n’a que deux diviseurs : 1 et "+p+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

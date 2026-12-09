@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5e · Questions flash : Priorités et calcul mental</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 5e : PRIORITÉS OPÉRATOIRES ET CALCUL MENTAL (chapitre 1 « Règles de calcul »)
+  Programme du cycle 4 (5e) : enchaîner des opérations en respectant les priorités, avec ou sans parenthèses ;
+  calcul mental et astuces (distributivité, regroupements) ; ordres de grandeur.
+  Les calculs longs se font EN ÉTAPES (une ligne à choisir parmi 4 à chaque étape).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils, R=FRAC;
+  function nb(x){return O.nb(x)}
+  // une étape de calcul « = expression » ; bon = [texte, valeur] ; faux = [[texte, valeur], …]
+  function et(consigne,bon,faux,aide){return R.etape(consigne,bon,faux,aide)}
+
+  FLASH.chapitre({
+    niveau: "5e",
+    titre: "Priorités et calcul mental",
+    image: '<span class="ill-dec">2+3×4</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis priorités", medaille:["PERMIS","PRIORITÉS","×÷"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:17},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu connais les priorités opératoires.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Priorités opératoires", nom: "Sans parenthèses", image: "2+3×4", types: [
+        { nom: "a + b × c",
+          gen: function(h){
+            var a=h.rnd(2,20),b=h.rnd(2,9),c=h.rnd(2,9),devant=h.choix([true,false]);
+            var q=devant?a+" + "+b+" × "+c:b+" × "+c+" + "+a;
+            return { q: q+" = ?", r:a+b*c, pieges:[(a+b)*c,a*b+c],
+                     correction: "La multiplication d’abord : "+b+" × "+c+" = "+(b*c)+", puis "+(b*c)+" + "+a+" = "+(a+b*c)+"." };
+          } },
+        { nom: "a − b × c",
+          gen: function(h){
+            var b=h.rnd(2,9),c=h.rnd(2,9),a=b*c+h.rnd(1,30);
+            return { q: a+" − "+b+" × "+c+" = ?", r:a-b*c, pieges:[(a-b)*c,a-b+c],
+                     correction: b+" × "+c+" = "+(b*c)+" d’abord, puis "+a+" − "+(b*c)+" = "+(a-b*c)+"." };
+          } },
+        { nom: "a + b ÷ c",
+          gen: function(h){
+            var c=h.rnd(2,9),q=h.rnd(2,12),b=c*q,a=h.rnd(1,30);
+            return { q: a+" + "+b+" ÷ "+c+" = ?", r:a+q, pieges:[(a+b)/c%1===0?(a+b)/c:a+b-c,a+b+c],
+                     correction: "La division d’abord : "+b+" ÷ "+c+" = "+q+", puis "+a+" + "+q+" = "+(a+q)+"." };
+          } },
+        { nom: "a × b + c × d",
+          gen: function(h){
+            var a=h.rnd(2,9),b=h.rnd(2,9),c=h.rnd(2,9),d=h.rnd(2,9);
+            return { q: a+" × "+b+" + "+c+" × "+d+" = ?", r:a*b+c*d, pieges:[(a*b+c)*d,a*(b+c)*d],
+                     correction: a+" × "+b+" = "+(a*b)+" et "+c+" × "+d+" = "+(c*d)+", puis "+(a*b)+" + "+(c*d)+" = "+(a*b+c*d)+"." };
+          } },
+        { nom: "De gauche à droite",
+          gen: function(h){
+            var a=h.rnd(20,60),b=h.rnd(2,15),c=h.rnd(2,15);
+            if(h.choix([true,false]))return { q: a+" − "+b+" + "+c+" = ?", r:a-b+c, pieges:[a-(b+c)],
+                     correction: "Additions et soustractions de gauche à droite : "+a+" − "+b+" = "+(a-b)+", puis + "+c+" = "+(a-b+c)+"." };
+            var q2=h.rnd(2,6),d=h.rnd(2,5),x=q2*d*h.rnd(2,4);
+            return { q: x+" ÷ "+q2+" × "+d+" = ?", r:x/q2*d, pieges:[x/(q2*d)],
+                     correction: "Multiplications et divisions de gauche à droite : "+x+" ÷ "+q2+" = "+(x/q2)+", puis × "+d+" = "+(x/q2*d)+"." };
+          } }
+      ]},
+
+      { groupe: "Priorités opératoires", nom: "Avec parenthèses", image: "(2+3)×4", types: [
+        { nom: "(a + b) × c",
+          gen: function(h){
+            var a=h.rnd(2,15),b=h.rnd(2,15),c=h.rnd(2,9),devant=h.choix([true,false]);
+            return { q: (devant?"("+a+" + "+b+") × "+c:c+" × ("+a+" + "+b+")")+" = ?", r:(a+b)*c, pieges:[a+b*c,devant?a+b*c:c*a+b],
+                     correction: "Les parenthèses d’abord : "+a+" + "+b+" = "+(a+b)+", puis × "+c+" = "+((a+b)*c)+"." };
+          } },
+        { nom: "a − (b + c)",
+          gen: function(h){
+            var b=h.rnd(2,20),c=h.rnd(2,20),a=b+c+h.rnd(1,30);
+            return { q: a+" − ("+b+" + "+c+") = ?", r:a-b-c, pieges:[a-b+c],
+                     correction: b+" + "+c+" = "+(b+c)+", puis "+a+" − "+(b+c)+" = "+(a-b-c)+"." };
+          } },
+        { nom: "Avec une fraction",
+          gen: function(h){
+            var c=h.rnd(2,9),q=h.rnd(2,9),s=c*q,a=h.rnd(1,s-1),b=s-a;
+            return { q: "Calcule "+O.frac(a+" + "+b,c)+" = ?", r:q, pieges:[a+b/c%1===0?a+b/c:a+b,a/c%1===0?a/c+b:s+c],
+                     correction: "Le trait de fraction joue le rôle de parenthèses : ("+a+" + "+b+") ÷ "+c+" = "+s+" ÷ "+c+" = "+q+"." };
+          } },
+        { nom: "Où placer les parenthèses ?",
+          gen: function(h){
+            var a=h.rnd(2,9),b=h.rnd(2,9),c=h.rnd(2,9);
+            var choix=[a+" + "+b+" × "+c,"("+a+" + "+b+") × "+c,a+" + ("+b+" × "+c+")",a+" × "+b+" + "+c,a+" × ("+b+" + "+c+")"];
+            var cible=(a+b)*c;
+            return { q: "Quel calcul donne "+cible+" ?", choix:choix.filter(function(x,i){return choix.indexOf(x)===i}), r:"("+a+" + "+b+") × "+c, large:true,
+                     correction: "("+a+" + "+b+") × "+c+" = "+(a+b)+" × "+c+" = "+cible+"." };
+          } }
+      ]},
+
+      { groupe: "Priorités opératoires", nom: "Calculs longs (en étapes)", affiche: "Calculs longs · en étapes", nb: 8, image: "4×(5−2)", types: [
+        { nom: "a + b × (c − d)",
+          gen: function(h){
+            var a=h.rnd(2,20),b=h.rnd(2,9),d=h.rnd(1,9),c=d+h.rnd(2,8),p=c-d,v=a+b*p;
+            var e=[
+              et("Les parenthèses d’abord",[a+" + "+b+" × "+p,v],[[(a+b)+" × "+(c-d),(a+b)*p],[a+" + "+b+" × "+(c+d),a+b*(c+d)],[(a+b*c)+" − "+d,a+b*c-d],[a+" + "+b+" × "+(p+1),a+b*(p+1)],[a+" + "+b+" × "+(p-1),a+b*(p-1)],[a+" + "+(b+1)+" × "+p,a+(b+1)*p]],
+                 c+" − "+d+" = "+p+"."),
+              et("Puis la multiplication",[a+" + "+(b*p),v],[[(a+b)+" × "+p,(a+b)*p],[a+" + "+(b+p),a+b+p],[a+" + "+(b*p+1),a+b*p+1],[a+" × "+(b*p),a*b*p],[a+" + "+(b*p-1),a+b*p-1]],b+" × "+p+" = "+(b*p)+"."),
+              et("On termine",[nb(v),v],[[nb((a+b)*p),(a+b)*p],[nb(v+1),v+1],[nb(v-1),v-1],[nb(v+10),v+10]],a+" + "+(b*p)+" = "+v+".")];
+            return R.question(a+" + "+b+" × ("+c+" − "+d+")",e);
+          } },
+        { nom: "(a + b) × c − d × e",
+          gen: function(h){
+            var a=h.rnd(1,9),b=h.rnd(1,9),c=h.rnd(2,6),d=h.rnd(2,6),e2=h.rnd(2,6),P=(a+b)*c;
+            if(P<=d*e2)return this.gen(h);
+            var v=P-d*e2;
+            var e=[
+              et("Les parenthèses d’abord",[(a+b)+" × "+c+" − "+d+" × "+e2,v],[[a+" + "+(b*c)+" − "+d+" × "+e2,a+b*c-d*e2],[(a+b)+" × "+(c-d)+" × "+e2,(a+b)*(c-d)*e2],[(a+b+1)+" × "+c+" − "+d+" × "+e2,(a+b+1)*c-d*e2],[(a+b-1)+" × "+c+" − "+d+" × "+e2,(a+b-1)*c-d*e2],[(a*b)+" × "+c+" − "+d+" × "+e2,a*b*c-d*e2]],
+                 a+" + "+b+" = "+(a+b)+"."),
+              et("Les deux multiplications",[P+" − "+(d*e2),v],[[(P-d)+" × "+e2,(P-d)*e2],[P+" − "+(d+e2),P-d-e2],[(P+1)+" − "+(d*e2),P+1-d*e2],[P+" + "+(d*e2),P+d*e2],[P+" − "+(d*e2+1),P-d*e2-1]],
+                 (a+b)+" × "+c+" = "+P+" et "+d+" × "+e2+" = "+(d*e2)+"."),
+              et("On termine",[nb(v),v],[[nb((P-d)*e2),(P-d)*e2],[nb(v+1),v+1],[nb(v-1),v-1],[nb(P+d*e2),P+d*e2]],P+" − "+(d*e2)+" = "+v+".")];
+            return R.question("("+a+" + "+b+") × "+c+" − "+d+" × "+e2,e);
+          } }
+      ]},
+
+      { groupe: "Calcul mental", nom: "Astuces de calcul", image: "25 × 4", types: [
+        { nom: "Multiplier par 9, 11, 99, 101",
+          gen: function(h){
+            var n=h.rnd(12,89),k=h.choix([9,11,99,101]),base=k===9||k===11?10:100,dif=k-base;
+            return { q: n+" × "+k+" = ?", r:n*k, pieges:[n*base,n*k+n,n*k-n],
+                     correction: n+" × "+k+" = "+n+" × "+base+(dif>0?" + ":" − ")+n+" = "+(n*base)+(dif>0?" + ":" − ")+n+" = "+nb(n*k)+"." };
+          } },
+        { nom: "Regrouper astucieusement",
+          gen: function(h){
+            var p=h.choix([[25,4],[50,2],[5,2],[20,5],[125,8]]),n=h.rnd(2,19),ordre=h.choix([0,1,2]);
+            var t=[p[0]+" × "+n+" × "+p[1],p[0]+" × "+p[1]+" × "+n,n+" × "+p[0]+" × "+p[1]][ordre];
+            return { q: t+" = ?", r:p[0]*p[1]*n, pieges:[p[0]*n+p[1],p[0]*p[1]+n],
+                     correction: p[0]+" × "+p[1]+" = "+(p[0]*p[1])+", puis × "+n+" = "+nb(p[0]*p[1]*n)+"." };
+          } },
+        { nom: "Sommes astucieuses",
+          gen: function(h){
+            var a=h.rnd(11,89),b=100-a,c=h.rnd(11,89);
+            return { q: a+" + "+c+" + "+b+" = ?", r:a+b+c, pieges:[a+b+c+10,a+b+c-10],
+                     correction: a+" + "+b+" = 100, puis 100 + "+c+" = "+(100+c)+"." };
+          } },
+        { nom: "Distributivité : k × a + k × b",
+          gen: function(h){
+            var k=h.rnd(3,19),a=h.rnd(11,89),b=100-a;
+            return { q: k+" × "+a+" + "+k+" × "+b+" = ?", r:k*100, pieges:[k*a+b,k+100],
+                     correction: k+" × "+a+" + "+k+" × "+b+" = "+k+" × ("+a+" + "+b+") = "+k+" × 100 = "+(k*100)+"." };
+          } }
+      ]},
+
+      { groupe: "Calcul mental", nom: "Ordres de grandeur", image: "≈", types: [
+        { nom: "Ordre de grandeur d’un produit",
+          gen: function(h){
+            var a=h.rnd(2,9)*10+h.choix([-2,-1,1,2]),b=h.rnd(2,9)*10+h.choix([-2,-1,1,2]),ar=Math.round(a/10)*10,br=Math.round(b/10)*10;
+            var bon=ar*br;
+            return { q: "Un ordre de grandeur de "+a+" × "+b+" est…", r:bon, pieges:[bon*10,bon/10,ar+br],
+                     correction: a+" ≈ "+ar+" et "+b+" ≈ "+br+", donc "+a+" × "+b+" ≈ "+ar+" × "+br+" = "+nb(bon)+"." };
+          } },
+        { nom: "Ordre de grandeur d’une somme",
+          gen: function(h){
+            var a=h.rnd(1,9)*100+h.rnd(-20,20),b=h.rnd(1,9)*100+h.rnd(-20,20),ar=Math.round(a/100)*100,br=Math.round(b/100)*100;
+            return { q: "Un ordre de grandeur de "+a+" + "+b+" est…", r:ar+br, pieges:[(ar+br)*10,ar*br/100],
+                     correction: a+" ≈ "+ar+" et "+b+" ≈ "+br+", donc la somme ≈ "+(ar+br)+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

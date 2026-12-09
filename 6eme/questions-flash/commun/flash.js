@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-09a";
+  var VERSION="2026-12-09b";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -265,9 +265,11 @@
 
   function propositionsNombre(q,v){
     var dp=nbDecimales(v),u=Math.pow(10,-dp);
-    var autour=[v*10,v/10,v+u,v-u,v+2*u,v-2*u,v*100,v/100,v+1,v-1,v+10*u,v-10*u,2*v,v+3*u,v-3*u,v+5*u];
+    // nombres négatifs (5e, 4e) : permis dès que la réponse ou un piège est négatif, ou avec q.relatifs
+    var negatifs=q.relatifs||v<0||(q.pieges||[]).some(function(x){return x<0});
+    var autour=[v*10,v/10,v+u,v-u,v+2*u,v-2*u,v*100,v/100,v+1,v-1,v+10*u,v-10*u,2*v,v+3*u,v-3*u,v+5*u].concat(negatifs?[-v,-v+u,-v-u]:[]);
     var fausses=garder((q.pieges||[]).concat(H.melange(autour)),function(x){return Math.round(x*1e6)},v,function(x){
-      return x>=0&&nbDecimales(x)<=dp+2&&(dp>0||Math.round(x)===x);
+      return (negatifs||x>=0)&&nbDecimales(x)<=dp+2&&(dp>0||Math.round(x)===x);
     });
     var liste=[v].concat(fausses.slice(0,H.rnd(6,8)-1)).sort(function(a,b){return a-b});
     q.choix=liste.map(H.nb);q.r=H.nb(v);
@@ -547,7 +549,7 @@
       var q,essais=0;
       do{q=t.gen(H);essais++}while(essais<10&&res.some(function(p){return p.q===q.q}));
       if(q.widget&&!q.liste){t.imprimable=false;continue}   // à manipuler : ne s'imprime pas
-      preparer(q);q.section=t.section;res.push(q);
+      preparer(q);q.section=q.section||t.section;res.push(q);
     }
     return H.melange(res);
   }
@@ -600,6 +602,8 @@
   // def.image : illustration du chapitre (bandeau, et bouton « Autre partie » de l'écran de fin)
   // def.titres : titres à débloquer (voir TITRES plus bas), par exemple le « Permis rapporteur » du chapitre Angles  // def.nbQuestions : questions par partie (10 par défaut) ; def.nbTest : questions du test (20 par défaut)
   function chapitre(def){
+    // Les grands tests de niveau (commun/test-niveau.js) lisent les questions des chapitres sans les afficher
+    if(window.FLASH_COLLECTE){window.FLASH_COLLECTE.push(def);return}
     NIV=def.niveau||"6e";PREFIXE="flash"+parseInt(NIV,10);
     var main=$("flash");main.innerHTML=GABARIT.replace(/\{N\}/g,NIV).replace(/\{CAT\}/g,catalogue());
     document.title=NIV+" · Questions flash : "+def.titre;
@@ -836,7 +840,7 @@
     function nouvelleSerie(i){lancer(sections[i])}
     function lancer(s){
       cour=s;
-      var n=Math.min(25,s.test?(def.nbTest||20):(s.nb||def.nbQuestions||10)),liste=[];   // s.nb : nombre propre à une partie
+      var n=Math.min(s.commeTest&&s.nb>25?s.nb:25,s.test?(def.nbTest||20):(s.nb||def.nbQuestions||10)),liste=[];   // s.nb : nombre propre à une partie
       var types=H.melange(s.types);                 // au test, chaque série tombe sur des types différents
       for(var j=0;j<n;j++)liste.push(types[j%types.length]);
       liste=H.melange(liste);
@@ -845,7 +849,7 @@
         var q,essais=0;
         do{q=t.gen(H);essais++}while(essais<10&&serie.some(function(p){return p.q===q.q}));  // pas deux fois la même question
         preparer(q);
-        q.type=t.nom;q.section=t.section;serie.push(q);
+        q.type=t.nom;q.section=q.section||t.section;serie.push(q);
       });
       k=0;rep=[];
       $("accueil").className="hide";$("fin").className="hide";$("carte").className="card";
@@ -954,7 +958,7 @@
       $("curseur").style.left=(100*p)+"%";
       // Au test : niveau de chaque partie du chapitre, pour savoir quoi retravailler
       var bil=$("bilan");bil.innerHTML=messageTest||"";
-      if(cour.test){
+      if(cour.test||cour.commeTest){
         var par={};
         rep.forEach(function(r){var s=r.q.section;par[s]=par[s]||{ok:0,n:0};par[s].n++;if(r.ok)par[s].ok++});
         var ul=document.createElement("ul");ul.className="bilan";

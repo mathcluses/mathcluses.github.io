@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5e · Questions flash : Proportionnalité</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 5e : PROPORTIONNALITÉ (chapitre 5 « Proportionnalité »)
+  Programme du cycle 4 (5e) : reconnaître une situation de proportionnalité, calculer une 4e proportionnelle,
+  coefficient de proportionnalité, appliquer un pourcentage, échelles, ratio.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function nb(x){return O.nb(x)}
+  var OBJ=[["cahiers","€"],["kg de pommes","€"],["L d’essence","€"],["baguettes","€"],["places de cinéma","€"]];
+  function tableau(l1,l2){
+    return '<table class="tab-prop"><tr>'+l1.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr><tr>'+l2.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr></table>';
+  }
+
+  FLASH.chapitre({
+    niveau: "5e",
+    titre: "Proportionnalité",
+    image: '<span class="ill-dec">×k</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis proportionnalité 5e", medaille:["PERMIS","PROPORTION 5e","%"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:17},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu maîtrises la proportionnalité.", tampon:"Validé" }],
+    sections: [
+
+      { nom: "Quatrième proportionnelle", image: "3 → 6", types: [
+        { nom: "Prix proportionnel",
+          gen: function(h){
+            var o=h.choix(OBJ),pu=h.choix([0.5,1.2,1.5,2,2.5,3,4,0.8]),a=h.rnd(2,6),b;do{b=h.rnd(2,12)}while(b===a);
+            var pa=Math.round(a*pu*100)/100,pb=Math.round(b*pu*100)/100;
+            return { q: a+" "+o[0]+" coûtent "+nb(pa)+" €. Combien coûtent "+b+" "+o[0]+" ?", r:pb, pieges:[pa+b-a,pb+pu],
+                     correction: "1 "+o[0].replace(/s\b/,"")+" coûte "+nb(pa)+" ÷ "+a+" = "+nb(pu)+" €, donc "+b+" coûtent "+b+" × "+nb(pu)+" = "+nb(pb)+" €." };
+          } },
+        { nom: "Compléter un tableau",
+          gen: function(h){
+            var k=h.choix([2,3,4,5,1.5,2.5,0.5]),a=h.rnd(2,9),b,c;do{b=h.rnd(2,12);c=h.rnd(2,15)}while(b===a||c===a||c===b);
+            var t=tableau([a,b,c],[nb(a*k),nb(b*k),"?"]);
+            return { q: "Ce tableau est un tableau de proportionnalité. Que vaut ? "+t, r:c*k, pieges:[c+a*k-a,c*k+k],
+                     correction: "On passe de la 1re ligne à la 2e en multipliant par "+nb(k)+" : "+c+" × "+nb(k)+" = "+nb(c*k)+"." };
+          } },
+        { nom: "Passage par l’unité",
+          gen: function(h){
+            var u=h.rnd(2,9),n=h.rnd(3,8),m=h.rnd(2,12),q=h.choix(["minutes","litres","km"]);
+            return { q: "En "+n+" heures, une machine produit "+(u*n)+" pièces. Combien en produit-elle en "+m+" heures ?", r:u*m, pieges:[u*n+m-n,u*n*m],
+                     correction: "En 1 heure : "+(u*n)+" ÷ "+n+" = "+u+" pièces. En "+m+" heures : "+m+" × "+u+" = "+(u*m)+"." };
+          } }
+      ]},
+
+      { nom: "Est-ce proportionnel ?", image: "?", types: [
+        { nom: "Tableau proportionnel ?",
+          gen: function(h){
+            var k=h.rnd(2,6),a=h.rnd(1,5),b=a+h.rnd(1,4),c=b+h.rnd(1,4),ok=h.choix([true,false]);
+            var l2=[a*k,b*k,c*k+(ok?0:h.choix([1,-1,2]))];
+            return { q: "Ce tableau est-il un tableau de proportionnalité ?"+tableau([a,b,c],l2), choix:["oui","non"], r:ok?"oui":"non",
+                     correction: ok?"On multiplie toujours par "+k+" : oui.":a+" × "+k+" = "+(a*k)+" mais "+c+" × "+k+" = "+(c*k)+" ≠ "+l2[2]+" : non." };
+          } },
+        { nom: "Situation proportionnelle ?",
+          gen: function(h){
+            var c=h.choix([["Le prix payé et le nombre de baguettes achetées",1],["La taille d’un enfant et son âge",0],["Le périmètre d’un carré et la longueur de son côté",1],
+                           ["L’aire d’un carré et la longueur de son côté",0],["La distance parcourue à vitesse constante et la durée",1],["La pointure et la taille d’une personne",0],
+                           ["La masse de farine et le nombre de gâteaux identiques",1],["Le prix d’un taxi (avec prise en charge) et la distance",0]]);
+            return { q: c[0]+" : est-ce une situation de proportionnalité ?", choix:["oui","non"], r:c[1]?"oui":"non",
+                     correction: c[1]?"Si l’un double, l’autre double aussi : oui.":"Si l’un double, l’autre ne double pas : non." };
+          } }
+      ]},
+
+      { nom: "Pourcentages", image: "20 % de 50", types: [
+        { nom: "Appliquer un pourcentage",
+          gen: function(h){
+            var p=h.choix([10,20,25,50,75,5,15,30,40]),q=h.choix([20,40,60,80,120,200,300,500]);
+            return { q: p+" % de "+q+" = ?", r:p*q/100, pieges:[p*q/10,q-p*q/100,p+q/100],
+                     correction: p+" % de "+q+" = "+O.frac(p,100)+" × "+q+" = "+nb(p*q/100)+"." };
+          } },
+        { nom: "Quel pourcentage ?",
+          gen: function(h){
+            var t=h.choix([20,25,40,50,200]),p=h.choix([10,20,25,50,75,30,40,60,80]),x=p*t/100;
+            if(x%1)return this.gen(h);
+            return { q: "Dans une classe de "+t+" élèves, "+x+" sont demi-pensionnaires. Quel pourcentage cela représente-t-il ?", r:p, pieges:[x,100-p],
+                     correction: O.frac(x,t)+" = "+O.frac(p,100)+" = "+p+" %." };
+          } },
+        { nom: "Réduction",
+          gen: function(h){
+            var p=h.choix([10,20,25,50]),q=h.choix([20,40,60,80,100,120,150,200]);
+            return { q: "Un article coûte "+q+" €. Il est soldé à −"+p+" %. Quel est son nouveau prix ?", r:q-p*q/100, pieges:[p*q/100,q-p],
+                     correction: "Réduction : "+p+" % de "+q+" = "+nb(p*q/100)+" €. Nouveau prix : "+q+" − "+nb(p*q/100)+" = "+nb(q-p*q/100)+" €." };
+          } }
+      ]},
+
+      { nom: "Échelles et ratios", image: "1 : 100", types: [
+        { nom: "Échelle d’un plan",
+          gen: function(h){
+            var e=h.choix([100,200,500,1000]),c=h.rnd(2,15),reel=c*e/100;
+            return { q: "Sur un plan à l’échelle 1/"+e+", une longueur mesure "+c+" cm. Quelle est la longueur réelle en mètres ?", r:reel, pieges:[c*e,reel*10,reel/10],
+                     correction: c+" cm × "+e+" = "+(c*e)+" cm = "+nb(reel)+" m." };
+          } },
+        { nom: "Partager selon un ratio",
+          gen: function(h){
+            var a=h.rnd(1,4),b=h.rnd(1,5),u=h.choix([3,4,5,6,10]),t=(a+b)*u;
+            if(a===b)b++;t=(a+b)*u;
+            return { q: "On partage "+t+" bonbons entre Léa et Sami selon le ratio "+a+" : "+b+". Combien Léa en reçoit-elle ?", r:a*u, pieges:[b*u,t/2,t/a],
+                     correction: "Il y a "+a+" + "+b+" = "+(a+b)+" parts, une part vaut "+t+" ÷ "+(a+b)+" = "+u+". Léa : "+a+" × "+u+" = "+(a*u)+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+<style>.tab-prop{border-collapse:collapse;margin:.5rem 0;font-size:1.2rem}.tab-prop td{border:1px solid var(--line,#888);padding:.25rem .7rem;text-align:center}</style>
+</body>
+</html>
