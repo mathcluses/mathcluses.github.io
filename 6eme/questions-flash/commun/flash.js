@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-09b";
+  var VERSION="2026-12-09c";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -403,7 +403,7 @@
     '<header class="bandeau"><div><span class="sur">Questions flash · {N}</span><h1 id="titre"></h1></div><span class="ill-chap" id="illchap" aria-hidden="true"></span></header>'+
     // Choix de la partie : un bouton = une série qui démarre tout de suite
     // (les titres à débloquer, par exemple le Permis rapporteur, sont en haut : c'est là qu'on lance leur test)
-    '<section id="accueil"><div class="titres hide" id="titres"></div><p class="muted" id="intro"></p><div class="parties" id="parties"></div>'+
+    '<section id="accueil"><div class="titres hide" id="titres"></div><p class="muted" id="intro"></p><div class="parties" id="parties"></div><div class="liens-chap hide" id="liensChap"></div>'+
       // Espace prof : fiche d'automatismes à imprimer (protégée par un mot de passe, voir ESPACE PROF plus bas)
       '<p class="espace-prof"><button type="button" class="sec petit" id="prof">Espace prof · fiche à imprimer</button></p></section>'+
     // Question (toucher la carte après une réponse fait passer plus vite à la suivante)
@@ -995,6 +995,12 @@
     });
 
     $("prof").addEventListener("click",function(){espaceProf(def,sections)});
+    // def.liens : autres pages pour s'entraîner sur le même thème (par exemple l'exerciseur du collègue)
+    if(def.liens&&def.liens.length){
+      $("liensChap").className="liens-chap";
+      $("liensChap").innerHTML='<p class="muted">Pour aller plus loin :</p>'+def.liens.map(function(l){
+        return '<a class="lien-chap" href="'+l.url+'"><b>'+l.titre+'</b>'+(l.note?'<span>'+l.note+'</span>':'')+'</a>'}).join("");
+    }
     if(sections.length===1)$("autre").className="tuile hide";   // pas d'autre partie à choisir
     function accueil(){clearTimeout(attente);attente=null;majEtats();main.className="";document.body.classList.remove("en-serie");$("versParties").className="hide vers-parties";$("carte").className="card hide";$("fin").className="hide";$("accueil").className="";window.scrollTo(0,0)}
     $("versParties").addEventListener("click",function(e){e.preventDefault();e.stopPropagation();accueil()});

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4e · Questions flash : Nombres relatifs</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 4e : NOMBRES RELATIFS (multiplier, diviser, enchaîner)
+  Programme du cycle 4 (4e) : règle des signes pour le produit et le quotient, produit de plusieurs facteurs,
+  carré d'un nombre négatif, calculs avec priorités mêlant les quatre opérations (en étapes).
+  Les additions et soustractions (5e) sont rappelées dans une partie « Rappels ».
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils, R=FRAC;
+  function n(x){return O.nb(x)}
+  function p(x){return x<0?"("+n(x)+")":n(x)}
+  function rel(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
+  function signe(x){return x<0?"négatif":"positif"}
+
+  FLASH.chapitre({
+    niveau: "4e",
+    titre: "Nombres relatifs",
+    image: '<span class="ill-dec">(−3)×(−4)</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis relatifs 4e", medaille:["PERMIS","RELATIFS 4e","±"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:17},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu maîtrises les quatre opérations sur les relatifs.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Rappels de 5e", nom: "Additionner, soustraire", image: "−7+3", types: [
+        { nom: "Somme",
+          gen: function(h){
+            var a=rel(h,-20,20),b=rel(h,-20,20);
+            return { q: n(a)+" + "+p(b)+" = ?", r:a+b, pieges:[a-b,-(a+b)], correction: n(a)+" + "+p(b)+" = "+n(a+b)+"." };
+          } },
+        { nom: "Différence",
+          gen: function(h){
+            var a=rel(h,-20,20),b=rel(h,-20,20);
+            return { q: n(a)+" − "+p(b)+" = ?", r:a-b, pieges:[a+b,b-a],
+                     correction: "Soustraire "+p(b)+", c’est ajouter "+p(-b)+" : "+n(a)+" + "+p(-b)+" = "+n(a-b)+"." };
+          } }
+      ]},
+
+      { groupe: "Multiplier, diviser", nom: "Règle des signes", image: "− × − = +", types: [
+        { nom: "Signe d’un produit",
+          gen: function(h){
+            var k=h.rnd(2,5),l=[],neg=0;
+            for(var i=0;i<k;i++){var x=rel(h,-9,9);if(x<0)neg++;l.push(x)}
+            var prod=l.reduce(function(a,b){return a*b});
+            return { q: "Quel est le signe de "+l.map(p).join(" × ")+" ?", choix:["positif","négatif"], r:signe(prod),
+                     correction: "Il y a "+neg+" facteur"+(neg>1?"s":"")+" négatif"+(neg>1?"s":"")+" : "+(neg%2?"un nombre impair, le produit est négatif.":"un nombre pair, le produit est positif.") };
+          } },
+        { nom: "Signe d’un quotient",
+          gen: function(h){
+            var a=rel(h,-50,50),b=rel(h,-9,9);
+            return { q: "Quel est le signe de "+H(a,b)+" ?", choix:["positif","négatif"], r:signe(a*b),
+                     correction: (a*b>0?"Même signe":"Signes contraires")+" : le quotient est "+signe(a*b)+"." };
+          } }
+      ]},
+
+      { groupe: "Multiplier, diviser", nom: "Produits et quotients", image: "(−6)×4", types: [
+        { nom: "Produit de deux relatifs",
+          gen: function(h){
+            var a=rel(h,-12,12),b=rel(h,-12,12);
+            return { q: p(a)+" × "+p(b)+" = ?", r:a*b, pieges:[-a*b,a+b],
+                     correction: (a*b>0?"Même signe : positif":"Signes contraires : négatif")+". "+Math.abs(a)+" × "+Math.abs(b)+" = "+Math.abs(a*b)+", donc "+n(a*b)+"." };
+          } },
+        { nom: "Quotient de deux relatifs",
+          gen: function(h){
+            var b=rel(h,-9,9),q=rel(h,-12,12),a=b*q;
+            return { q: p(a)+" ÷ "+p(b)+" = ?", r:q, pieges:[-q,a-b],
+                     correction: (q>0?"Même signe : positif":"Signes contraires : négatif")+". "+Math.abs(a)+" ÷ "+Math.abs(b)+" = "+Math.abs(q)+", donc "+n(q)+"." };
+          } },
+        { nom: "Produit de plusieurs facteurs",
+          gen: function(h){
+            var l=[rel(h,-5,5),rel(h,-5,5),rel(h,-5,5)];if(h.choix([true,false]))l.push(rel(h,-3,3));
+            var v=l.reduce(function(a,b){return a*b}),neg=l.filter(function(x){return x<0}).length;
+            return { q: l.map(p).join(" × ")+" = ?", r:v, pieges:[-v,l.reduce(function(a,b){return a+b})],
+                     correction: neg+" facteur"+(neg>1?"s":"")+" négatif"+(neg>1?"s":"")+" : le résultat est "+signe(v)+". "+l.map(Math.abs).join(" × ")+" = "+Math.abs(v)+", donc "+n(v)+"." };
+          } },
+        { nom: "Décimaux",
+          gen: function(h){
+            var a=rel(h,-9,9)/10*h.choix([1,10]),b=rel(h,-9,9),v=Math.round(a*b*100)/100;
+            return { q: p(a)+" × "+p(b)+" = ?", r:v, pieges:[-v,Math.round(v*10*100)/100],
+                     correction: p(a)+" × "+p(b)+" = "+n(v)+" ("+(v>0?"même signe":"signes contraires")+")." };
+          } }
+      ]},
+
+      { groupe: "Multiplier, diviser", nom: "Carrés et puissances", image: "(−3)²", types: [
+        { nom: "Carré d’un négatif",
+          gen: function(h){
+            var a=h.rnd(2,12),par=h.choix([true,false]);
+            var q=par?"("+n(-a)+")²":"−"+a+"²",v=par?a*a:-a*a;
+            return { q: q+" = ?", r:v, pieges:[-v,par?-2*a:2*a,par?2*a:-2*a].filter(function(x){return x!==v}),
+                     correction: par?"("+n(-a)+")² = ("+n(-a)+") × ("+n(-a)+") = "+(a*a)+".":"Sans parenthèses, le carré ne porte que sur "+a+" : −"+a+"² = −("+a+" × "+a+") = "+n(-a*a)+"." };
+          } },
+        { nom: "Cube d’un négatif",
+          gen: function(h){
+            var a=h.rnd(1,5);
+            return { q: "("+n(-a)+")³ = ?", r:-a*a*a, pieges:[a*a*a,-3*a],
+                     correction: "("+n(-a)+") × ("+n(-a)+") × ("+n(-a)+") : trois facteurs négatifs, le résultat est négatif : "+n(-a*a*a)+"." };
+          } }
+      ]},
+
+      { groupe: "Enchaîner les opérations", nom: "Calculs avec priorités (en étapes)", affiche: "Priorités · en étapes", nb: 8, image: "−3+4×(−2)", types: [
+        { nom: "a + b × c",
+          gen: function(h){
+            var a=rel(h,-15,15),b=rel(h,-9,9),c=rel(h,-9,9);if(Math.abs(c)===1)c*=h.rnd(2,6);var pr=b*c,v=a+pr;
+            var et=[
+              R.etape("La multiplication d’abord",[n(a)+" + "+p(pr),v],[[n(a+b)+" × "+p(c),(a+b)*c],[n(a)+" + "+p(-pr),a-pr],[n(a)+" + "+p(b+c),a+b+c],[n(a)+" + "+p(pr+1),a+pr+1],[n(a)+" + "+p(pr-1),a+pr-1],[n(a)+" × "+p(pr),a*pr]],
+                p(b)+" × "+p(c)+" = "+n(pr)+"."),
+              R.etape("On termine",[n(v),v],[[n(a-pr),a-pr],[n(-v),-v],[n(v+1),v+1],[n(v-1),v-1],[n((a+b)*c),(a+b)*c]],n(a)+" + "+p(pr)+" = "+n(v)+".")];
+            return R.question(n(a)+" + "+p(b)+" × "+p(c),et);
+          } },
+        { nom: "a × (b − c) ÷ d",
+          gen: function(h){
+            var d=rel(h,-5,5),b=rel(h,-10,10),c=rel(h,-10,10),a=d*rel(h,-4,4),s=b-c;
+            if(s===0)return this.gen(h);
+            var v=a*s/d;
+            var et=[
+              R.etape("Les parenthèses d’abord",[p(a)+" × "+p(s)+" ÷ "+p(d),v],[[p(a)+" × "+p(b+c)+" ÷ "+p(d),a*(b+c)/d],[p(a)+" × "+p(c-b)+" ÷ "+p(d),-v],[p(a*b)+" − "+p(c)+" ÷ "+p(d),null],[p(a)+" × "+p(s+1)+" ÷ "+p(d),a*(s+1)/d]],
+                n(b)+" − "+p(c)+" = "+n(s)+"."),
+              R.etape("De gauche à droite",[p(a*s)+" ÷ "+p(d),v],[[p(-a*s)+" ÷ "+p(d),-v],[p(a)+" × "+p(s/d),null],[p(a+s)+" ÷ "+p(d),(a+s)/d],[p(a*s+1)+" ÷ "+p(d),(a*s+1)/d]],
+                p(a)+" × "+p(s)+" = "+n(a*s)+"."),
+              R.etape("On termine",[n(v),v],[[n(-v),-v],[n(v+1),v+1],[n(v-1),v-1],[n(a*s*d),a*s*d]],p(a*s)+" ÷ "+p(d)+" = "+n(v)+".")];
+            return R.question(p(a)+" × ("+n(b)+" − "+p(c)+") ÷ "+p(d),et);
+          } }
+      ]}
+    ]
+  });
+  function H(a,b){return O.frac(n(a),n(b))}
+})();
+</script>
+</body>
+</html>

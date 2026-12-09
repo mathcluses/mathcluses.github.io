@@ -7,10 +7,19 @@
 //  Le moteur et les styles sont ceux de la 6e : 6eme/questions-flash/commun/.
 // ============================================================================
 var CHAPITRES_4E = [
-  { domaine: "Nombres et calculs", chapitres: [
-    { titre: "Fractions et inverse",                dossier: "4qf-fractions",                 pret: true }
+  { domaine: "Tests de fin d’année", chapitres: [
+    { titre: "Test calcul numérique",               dossier: "4qf-test-calcul",               pret: true }
   ]},
-  { domaine: "Exerciseurs", chapitres: [
-    { titre: "Exerciseur : puissances et notation scientifique", url: "../../4eme/exerciseurs/4exo-puissances-notation-scientifique/index.html", pret: true, note: "Exerciseur (réponses à taper)" }
+  { domaine: "Nombres et calculs", chapitres: [
+    { titre: "Nombres relatifs",                    dossier: "4qf-relatifs",                  pret: true },
+    { titre: "Fractions et inverse",                dossier: "4qf-fractions",                 pret: true },
+    // Puissances : c'est l'exerciseur du collègue (pas de chapitre de questions flash en double)
+    { titre: "Puissances et notation scientifique", url: "../../4eme/exerciseurs/4exo-puissances-notation-scientifique/index.html", pret: true, note: "Exerciseur (réponses à taper)" },
+    { titre: "Calcul littéral",                     dossier: "4qf-litteral",                  pret: true },
+    { titre: "Équations",                           dossier: "4qf-equations",                 pret: true },
+    { titre: "Proportionnalité, pourcentages, vitesses", dossier: "4qf-proportionnalite",     pret: true }
+  ]},
+  { domaine: "Espace et géométrie", chapitres: [
+    { titre: "Théorème de Pythagore",               dossier: "4qf-pythagore",                 pret: true }
   ]}
 ];

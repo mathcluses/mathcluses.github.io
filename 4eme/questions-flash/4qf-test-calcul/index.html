@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4e · Test calcul numérique</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  GRAND TEST DE FIN DE 4e : CALCUL NUMÉRIQUE
+  Les questions viennent directement des chapitres de calcul de 4e (voir commun/test-niveau.js) :
+  pour ajouter ou retirer un chapitre, modifier la liste « chapitres » ci-dessous.
+  Le test fait 40 questions, chaque chapitre a la même part. Titre : « Expert du calcul 4e ».
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/test-niveau.js"></script>
+<script>
+FLASH.testNiveau({
+  niveau: "4e",
+  titre: "Test calcul numérique",
+  image: '<span class="ill-dec">(−3)²</span>',
+  nomTest: "Le grand test : tout le calcul de 4e",
+  nbTest: 40,
+  liens: [{ titre: "Exerciseur : puissances et notation scientifique", url: "../../exerciseurs/4exo-puissances-notation-scientifique/index.html", note: "Ici, tu tapes toi-même les réponses." }],
+  chapitres: [
+    { dossier: "../4qf-relatifs" },
+    { dossier: "../4qf-fractions" },
+    { dossier: "../4qf-litteral" },
+    { dossier: "../4qf-equations" },
+    { dossier: "../4qf-proportionnalite" }
+  ],
+  titres: [{ nom:"Expert du calcul 4e", medaille:["EXPERT","CALCUL 4e","4e"],
+    serie:{partie:"Le grand test : tout le calcul de 4e",fois:1,minimum:34},
+    condition:"Réussis le grand test de 40 questions :", bravo:"Tu maîtrises tout le calcul de 4e.", tampon:"Validé" }]
+});
+</script>
+</body>
+</html>

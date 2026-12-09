@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4e · Questions flash : Équations</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 4e : ÉQUATIONS
+  Programme du cycle 4 (4e) : tester si un nombre est solution, résoudre une équation du 1er degré
+  (a x + b = c, puis a x + b = c x + d) EN ÉTAPES, mettre un problème en équation.
+  Les étapes viennent de commun/algebre.js (ALG.etapesEquation).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script src="../../../6eme/questions-flash/commun/algebre.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils, A=ALG, R=FRAC;
+  function n(x){return O.nb(x)}
+  function p(x){return x<0?"("+n(x)+")":n(x)}
+  function rel(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
+
+  FLASH.chapitre({
+    niveau: "4e",
+    titre: "Équations",
+    image: '<span class="ill-dec">2x+3=11</span>',
+    nbQuestions: 8,
+    nbTest: 16,
+    titres: [{ nom:"Permis équations", medaille:["PERMIS","ÉQUATIONS","x = ?"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:13},
+      condition:"Réussis le test du chapitre (16 questions) 2 fois d’affilée :", bravo:"Tu sais résoudre une équation.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Comprendre", nom: "Est-ce une solution ?", image: "x = 3 ?", types: [
+        { nom: "Tester un nombre",
+          gen: function(h){
+            var a=rel(h,-6,6),b=rel(h,-9,9),c=rel(h,-6,6),x=rel(h,-5,5);
+            if(a===c)c++;
+            var d=(a-c)*x+b,t=h.choix([x,x,x+1,-x]);
+            var g=a*t+b,dr=c*t+d;
+            return { q: "x = "+n(t)+" est-il solution de "+A.eq(a,b,c,d)+" ?", choix:["oui","non"], r:g===dr?"oui":"non",
+                     correction: "À gauche : "+n(a)+" × "+p(t)+(b<0?" − "+(-b):" + "+b)+" = "+n(g)+". À droite : "+n(c)+" × "+p(t)+(d<0?" − "+(-d):" + "+d)+" = "+n(dr)+". "+(g===dr?"Égal : oui.":"Différent : non.") };
+          } },
+        { nom: "Quelle étape est juste ?",
+          gen: function(h){
+            var a=h.rnd(2,9),b=rel(h,-12,12),c=rel(h,-20,20);
+            var bon=A.lin(a,0)+" = "+n(c-b);
+            var l=[bon,A.lin(a,0)+" = "+n(c+b),A.lin(a+b,0)+" = "+n(c),"x = "+n(c-b-a)];
+            l=l.filter(function(v,i){return l.indexOf(v)===i});
+            return { q: "On veut résoudre "+A.eq(a,b,0,c)+". Quelle équation obtient-on en "+(b>0?"enlevant "+b:"ajoutant "+(-b))+" des deux côtés ?", choix:l, r:bon, large:true,
+                     correction: n(c)+(b>0?" − "+b:" + "+(-b))+" = "+n(c-b)+", donc "+bon+"." };
+          } }
+      ]},
+
+      { groupe: "Résoudre", nom: "Équations en une étape", image: "−4x = 12", types: [
+        { nom: "x + a = b",
+          gen: function(h){
+            var a=rel(h,-15,15),x=rel(h,-15,15);
+            return { q: "Résous : "+A.lin(1,a)+" = "+n(x+a), r:x, pieges:[x+2*a,-x],
+                     correction: "x = "+n(x+a)+(a>0?" − "+a:" + "+(-a))+" = "+n(x)+"." };
+          } },
+        { nom: "a x = b",
+          gen: function(h){
+            var a=rel(h,-9,9),x=rel(h,-10,10);if(a===1)a=2;
+            return { q: "Résous : "+A.lin(a,0)+" = "+n(a*x), r:x, pieges:[-x,a*x-a,a*a*x],
+                     correction: "On divise par "+p(a)+" : x = "+n(a*x)+" ÷ "+p(a)+" = "+n(x)+"." };
+          } },
+        { nom: "Solution fractionnaire",
+          gen: function(h){
+            var a=h.rnd(2,9),b;do{b=rel(h,-20,20)}while(b%a===0);
+            var f=R.red([b,a]),bon="x = "+R.ecr(f,true);
+            var l=[bon,"x = "+R.ecr(R.red([a,b]),true),"x = "+n(b-a),"x = "+R.ecr(R.red([-b,a]),true)];
+            l=l.filter(function(v,i){return l.indexOf(v)===i});
+            return { q: "Résous : "+A.lin(a,0)+" = "+n(b), choix:l, r:bon,
+                     correction: "x = "+O.frac(n(b),a)+(f[1]!==a?" = "+R.ecr(f,true):"")+" (on divise par "+a+", la solution peut être une fraction)." };
+          } }
+      ]},
+
+      { groupe: "Résoudre", nom: "a x + b = c (en étapes)", affiche: "ax + b = c · en étapes", nb: 6, image: "3x−5=7", types: [
+        { nom: "a x + b = c",
+          gen: function(h){
+            var a=rel(h,-9,9),b=rel(h,-15,15),x=rel(h,-8,10);if(a===1)a=3;
+            return R.question(A.eq(a,b,0,a*x+b),A.etapesEquation(a,b,0,a*x+b),"Résous :");
+          } }
+      ]},
+
+      { groupe: "Résoudre", nom: "x des deux côtés (en étapes)", affiche: "ax + b = cx + d · en étapes", nb: 6, image: "5x+1=2x+7", types: [
+        { nom: "a x + b = c x + d",
+          gen: function(h){
+            var a=h.rnd(2,9),c=rel(h,-6,8),b=rel(h,-12,12),x=rel(h,-6,8);
+            if(a===c||a-c===1)a=c+2+h.rnd(0,3);
+            var d=(a-c)*x+b;
+            return R.question(A.eq(a,b,c,d),A.etapesEquation(a,b,c,d),"Résous :");
+          } }
+      ]},
+
+      { groupe: "Problèmes", nom: "Mettre en équation", image: "?", types: [
+        { nom: "Nombre mystère",
+          gen: function(h){
+            var k=h.rnd(2,5),b=h.rnd(1,15),x=h.rnd(2,15),mot={2:"le double",3:"le triple",4:"le quadruple",5:"le quintuple"}[k];
+            var bon=k+"x + "+b+" = "+(k*x+b);
+            var l=[bon,"x + "+(k+b)+" = "+(k*x+b),k+"(x + "+b+") = "+(k*x+b),"x + "+b+" = "+k+" × "+(k*x+b)];
+            return { q: "J’ajoute "+b+" à "+mot+" d’un nombre x et j’obtiens "+(k*x+b)+". Quelle équation traduit cette phrase ?", choix:l, r:bon, large:true,
+                     correction: mot.charAt(0).toUpperCase()+mot.slice(1)+" de x : "+k+"x ; on ajoute "+b+" : "+bon+" (et x = "+x+")." };
+          } },
+        { nom: "Résoudre le problème",
+          gen: function(h){
+            var p1=h.rnd(2,6),x=h.rnd(3,12),f=h.rnd(2,15),t=p1*x+f;
+            return { q: "Un abonnement coûte "+f+" € plus "+p1+" € par séance. Inès a payé "+t+" €. Combien de séances a-t-elle faites ?", r:x, pieges:[Math.round(t/p1),x+1,t-f],
+                     correction: p1+"x + "+f+" = "+t+" ; "+p1+"x = "+(t-f)+" ; x = "+x+" séances." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

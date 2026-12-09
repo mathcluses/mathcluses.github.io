@@ -71,7 +71,7 @@
         },i:0
       };
       FLASH.chapitre({niveau:o.niveau,titre:o.titre,image:o.image,nbQuestions:o.nbQuestions||12,nbTest:o.nbTest||40,
-        titres:o.titres,testAuto:false,
+        titres:o.titres,testAuto:false,liens:o.liens,
         sections:[{nom:sections[0].nom,groupe:sections[0].groupe,commeTest:true,nb:o.nbTest||40,image:o.imageTest||o.image,types:[tourne]}].concat(parts)});
     }).catch(function(e){
       zone.innerHTML='<p class="card">Impossible de charger le test : '+String(e.message||e)+'.</p>';

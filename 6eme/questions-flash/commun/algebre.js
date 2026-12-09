@@ -40,14 +40,14 @@
       var A=a-c;
       et.push(R.etape((c>0?"On enlève "+lin(c,0,v):"On ajoute "+lin(-c,0,v))+" des deux côtés",[eq(A,b,0,d,v),sol],[
         [eq(a+c,b,0,d,v),solution(a+c,b,0,d)],[eq(A,b,0,d+c,v),solution(A,b,0,d+c)],[eq(a,b-c,0,d,v),solution(a,b-c,0,d)],
-        [eq(-A,b,0,d,v),solution(-A,b,0,d)],[eq(A,b,0,-d,v),solution(A,b,0,-d)]],
+        [eq(-A,b,0,d,v),solution(-A,b,0,d)],[eq(A,b,0,-d,v),solution(A,b,0,-d)],[eq(A+1||A+2,b,0,d,v),solution(A+1||A+2,b,0,d)],[eq(A,-b,0,d,v),solution(A,-b,0,d)]],
         "On veut les "+v+" d’un seul côté : "+lin(a,0,v)+(c>0?" − ":" + ")+lin(Math.abs(c),0,v)+" = "+lin(A,0,v)+".",{avant:"⇔"}));
       a=A;c=0;
     }
     if(b!==0){
       et.push(R.etape((b>0?"On enlève "+b:"On ajoute "+(-b))+" des deux côtés",[eq(a,0,0,d-b,v),sol],[
         [eq(a,0,0,d+b,v),solution(a,0,0,d+b)],[eq(a,0,0,b-d,v),solution(a,0,0,b-d)],[eq(a,0,0,d*b,v),solution(a,0,0,d*b)],
-        [eq(a-b,0,0,d,v),solution(a-b,0,0,d)],[eq(a,0,0,d-b+1,v),solution(a,0,0,d-b+1)]],
+        [eq(a-b,0,0,d,v),solution(a-b,0,0,d)],[eq(a,0,0,d-b+1,v),solution(a,0,0,d-b+1)],[eq(-a,0,0,d-b,v),solution(-a,0,0,d-b)],[eq(a,0,0,d-2*b,v),solution(a,0,0,d-2*b)],[eq(a,0,0,d-b-1,v),solution(a,0,0,d-b-1)]],
         (b>0?"On soustrait "+b:"On ajoute "+(-b))+" de chaque côté : "+n(d)+(b>0?" − "+b:" + "+(-b))+" = "+n(d-b)+".",{avant:"⇔"}));
       d=d-b;b=0;
     }

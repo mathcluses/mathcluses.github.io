@@ -13,12 +13,10 @@ var CHAPITRES_5E = [
   { domaine: "Nombres et calculs", chapitres: [
     { titre: "Priorités et calcul mental",          dossier: "5qf-priorites",                 pret: true },
     { titre: "Nombres relatifs",                    dossier: "5qf-relatifs",                  pret: true },
+    { titre: "Relatifs : additions et soustractions", url: "../../5eme/exerciseurs/5exo-relatifs-additions-soustractions/index.html", pret: true, note: "Exerciseur (réponses à taper)" },
     { titre: "Fractions",                           dossier: "5qf-fractions",                 pret: true },
     { titre: "Proportionnalité",                    dossier: "5qf-proportionnalite",          pret: true },
     { titre: "Arithmétique",                        dossier: "5qf-arithmetique",              pret: true },
     { titre: "Calcul littéral et équations",        dossier: "5qf-litteral",                  pret: true }
-  ]},
-  { domaine: "Exerciseurs", chapitres: [
-    { titre: "Exerciseur : additions et soustractions de relatifs", url: "../../5eme/exerciseurs/5exo-relatifs-additions-soustractions/index.html", pret: true, note: "Exerciseur (réponses à taper)" }
   ]}
 ];

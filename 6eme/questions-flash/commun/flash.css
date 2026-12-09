@@ -633,3 +633,9 @@ details.gb-gestes[open] summary::after{content:" ▴"}
 .prof-l select{font:inherit;margin-left:.4rem;padding:.3rem;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);max-width:100%}
 fieldset.prof-l label{display:block;margin:.25rem 0}
 fieldset.prof-l legend{padding:0;margin-bottom:.2rem}
+
+/* Liens « Pour aller plus loin » sous les parties (par exemple vers un exerciseur) */
+.liens-chap{margin-top:1rem}
+.lien-chap{display:flex;flex-direction:column;gap:.15rem;padding:.8rem 1rem;margin:.4rem 0;border-radius:14px;border:1px solid rgba(160,140,255,.45);background:rgba(30,24,70,.75);color:#fff;text-decoration:none}
+.lien-chap:hover{border-color:#c9b8ff}
+.lien-chap span{font-size:.85rem;opacity:.8}

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4e · Questions flash : Proportionnalité, pourcentages, vitesses</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 4e : PROPORTIONNALITÉ, POURCENTAGES ET VITESSES
+  Programme du cycle 4 (4e) : quatrième proportionnelle (produit en croix), appliquer un pourcentage
+  d'augmentation ou de réduction, vitesse moyenne (d = v × t), conversions d'unités de durée.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function nb(x){return O.nb(Math.round(x*1000)/1000)}
+  function tableau(l1,l2){
+    return '<table class="tab-prop"><tr>'+l1.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr><tr>'+l2.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr></table>';
+  }
+  function duree(min){var h=Math.floor(min/60),m=min%60;return (h?h+" h ":"")+(m?(m<10&&h?"0":"")+m+" min":"").trim()}
+
+  FLASH.chapitre({
+    niveau: "4e",
+    titre: "Proportionnalité, pourcentages, vitesses",
+    image: '<span class="ill-dec">km/h</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis proportionnalité 4e", medaille:["PERMIS","PROPORTION 4e","%"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu maîtrises proportionnalité, pourcentages et vitesses.", tampon:"Validé" }],
+    sections: [
+
+      { nom: "Produit en croix", image: "a×d = b×c", types: [
+        { nom: "Quatrième proportionnelle",
+          gen: function(h){
+            var a=h.rnd(2,9),b=h.rnd(2,9),k=h.choix([2,3,4,5,6]),c=a*k,x=b*k;
+            if(a===b)b++,x=b*k;
+            return { q: "Ce tableau est un tableau de proportionnalité. Que vaut x ?"+tableau([a,c],[b,"x"]), r:x, pieges:[c+b-a,a*c/b%1?c+b:a*c/b,b*c],
+                     correction: "Produit en croix : x = "+O.frac(b+" × "+c,a)+" = "+O.frac(b*c,a)+" = "+x+"." };
+          } },
+        { nom: "Quel calcul ?",
+          gen: function(h){
+            var a=h.rnd(2,9),b=h.rnd(2,9),c=h.rnd(11,40);if(a===b)b=a+1;
+            var bon=O.frac(b+" × "+c,a);
+            var l=[bon,O.frac(a+" × "+c,b),O.frac(a+" × "+b,c),a+" × "+b+" × "+c];
+            return { q: "Dans un tableau de proportionnalité, on a "+a+" → "+c+" et "+b+" → x. Quel calcul donne x ?", choix:l, r:bon, large:true,
+                     correction: "x = "+bon+" (produit en croix)." };
+          } }
+      ]},
+
+      { nom: "Pourcentages", image: "+20 %", types: [
+        { nom: "Augmentation",
+          gen: function(h){
+            var p=h.choix([10,20,25,50,5,30]),q=h.choix([20,40,60,80,100,120,200,300]);
+            return { q: "Un prix de "+q+" € augmente de "+p+" %. Quel est le nouveau prix ?", r:q*(1+p/100), pieges:[q+p,q*p/100,q*(1-p/100)],
+                     correction: p+" % de "+q+" = "+nb(q*p/100)+" €, donc "+q+" + "+nb(q*p/100)+" = "+nb(q*(1+p/100))+" €." };
+          } },
+        { nom: "Réduction",
+          gen: function(h){
+            var p=h.choix([10,20,25,50,30,40]),q=h.choix([20,40,60,80,100,150,200,250]);
+            return { q: "Un article à "+q+" € est soldé à −"+p+" %. Quel est son prix soldé ?", r:q*(1-p/100), pieges:[q-p,q*p/100,q*(1+p/100)],
+                     correction: p+" % de "+q+" = "+nb(q*p/100)+" €, donc "+q+" − "+nb(q*p/100)+" = "+nb(q*(1-p/100))+" €." };
+          } },
+        { nom: "Coefficient multiplicateur",
+          gen: function(h){
+            var p=h.choix([5,10,15,20,25,30,40,50]),aug=h.choix([true,false]),k=aug?1+p/100:1-p/100;
+            return { q: (aug?"Augmenter":"Diminuer")+" de "+p+" %, c’est multiplier par…", r:k, pieges:[aug?1-p/100:1+p/100,p/100,aug?p:1+p/10],
+                     correction: (aug?"100 % + ":"100 % − ")+p+" % = "+(aug?100+p:100-p)+" %, donc × "+nb(k)+"." };
+          } },
+        { nom: "Calculer un pourcentage",
+          gen: function(h){
+            var t=h.choix([20,25,40,50,200,500]),p=h.choix([10,20,30,40,60,75,80]),x=t*p/100;
+            if(x%1)return this.gen(h);
+            return { q: x+" élèves sur "+t+" ont choisi l’option sport. Quel pourcentage cela représente-t-il ?", r:p, pieges:[x,100-p,Math.round(t/x)],
+                     correction: O.frac(x,t)+" = "+nb(x/t)+" = "+p+" %." };
+          } }
+      ]},
+
+      { nom: "Vitesses et durées", image: "d = v × t", types: [
+        { nom: "Distance parcourue",
+          gen: function(h){
+            var v=h.choix([30,40,50,60,80,90,100,120]),t=h.choix([[30,"30 min",.5],[90,"1 h 30 min",1.5],[120,"2 h",2],[15,"15 min",.25],[180,"3 h",3],[45,"45 min",.75]]);
+            var d=v*t[2];
+            return { q: "Une voiture roule à "+v+" km/h pendant "+t[1]+". Quelle distance parcourt-elle (en km) ?", r:d, pieges:[v*t[0]/100,v+t[0],v*t[0]],
+                     correction: t[1]+" = "+nb(t[2])+" h. d = v × t = "+v+" × "+nb(t[2])+" = "+nb(d)+" km." };
+          } },
+        { nom: "Vitesse moyenne",
+          gen: function(h){
+            var v=h.choix([4,5,12,15,20,50,60,80,90]),t=h.choix([2,3,4,0.5,1.5]),d=v*t;
+            return { q: "Un cycliste parcourt "+nb(d)+" km en "+duree(t*60)+". Quelle est sa vitesse moyenne (en km/h) ?", r:v, pieges:[d*t,d,Math.round(d/(t*60)*100)/100],
+                     correction: "v = "+O.frac("d","t")+" = "+nb(d)+" ÷ "+nb(t)+" = "+v+" km/h."};
+          } },
+        { nom: "Durée de trajet",
+          gen: function(h){
+            var v=h.choix([40,50,60,80,100,120]),t=h.choix([0.5,1,1.5,2,2.5,3,0.25]),d=v*t;
+            var bon=duree(t*60);
+            var l=[bon,duree(t*60+30),duree(Math.max(15,t*60-15)),nb(t)+" min",duree(t*60*2)].filter(function(x,i,a){return a.indexOf(x)===i});
+            return { q: "À "+v+" km/h, combien de temps faut-il pour parcourir "+nb(d)+" km ?", choix:l.slice(0,5), r:bon,
+                     correction: "t = "+O.frac("d","v")+" = "+nb(d)+" ÷ "+v+" = "+nb(t)+" h = "+bon+"." };
+          } },
+        { nom: "Convertir une durée",
+          gen: function(h){
+            var c=h.choix([[0.5,"30 min"],[0.25,"15 min"],[0.75,"45 min"],[1.5,"1 h 30 min"],[0.1,"6 min"],[0.2,"12 min"],[2.25,"2 h 15 min"]]);
+            var l=[c[1],nb(c[0]*100)+" min",nb(c[0])+" h "+(c[0]*100%100)+" min",(c[0]*60+10)+" min"].filter(function(x,i,a){return a.indexOf(x)===i});
+            return { q: nb(c[0])+" h = ?", choix:l, r:c[1],
+                     correction: nb(c[0])+" h = "+nb(c[0])+" × 60 min = "+(c[0]*60)+" min = "+c[1]+". Une heure, c’est 60 min, pas 100 !" };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+<style>.tab-prop{border-collapse:collapse;margin:.5rem 0;font-size:1.2rem}.tab-prop td{border:1px solid var(--line,#888);padding:.25rem .9rem;text-align:center}</style>
+</body>
+</html>
