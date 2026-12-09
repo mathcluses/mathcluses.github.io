@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-09k";
+  var VERSION="2026-12-09l";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -540,7 +540,8 @@
       var w=window.open("","_blank");
       if(!w){alert("Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour ce site.");return}
       // la fiche rappelle cette fonction (« Nouvelle série », ou un réglage changé) pour se réécrire
-      window.FLASH_FICHE_REGEN=function(cible,reglages){cible.document.open();cible.document.write(fiche(def,sections,reglages));cible.document.close()};
+      var derniere=null;   // dernière série tirée : réutilisée quand seul le mode de réponse change
+      window.FLASH_FICHE_REGEN=function(cible,reglages,garder){var h=fiche(def,sections,reglages,garder?derniere:null);derniere=h.serie;cible.document.open();cible.document.write(h.html);cible.document.close()};
       window.FLASH_FICHE_REGEN(w,r);
     });
   }
@@ -561,16 +562,18 @@
   //  • « auto » : on tire plus de questions qu'il n'en faut, puis la fiche enlève les dernières jusqu'à remplir
   //    exactement la page (ou la demi-page) ; le corrigé suit.
   //  • « demi » : la demi-page est dupliquée en bas de la feuille, avec un trait de découpe et une marge blanche.
-  function fiche(def,sections,r){
+  function fiche(def,sections,r,garde){
     var s=sections[r.partie]||sections[0],demi=r.format==="demi";
     var n=r.nb==="auto"?(demi?16:32):+r.nb;
-    var qs=serieImprimable(s,n);
+    var qs=garde&&garde.cle===r.partie+"|"+r.nb+"|"+r.format?garde.qs:serieImprimable(s,n);
+    var serie={cle:r.partie+"|"+r.nb+"|"+r.format,qs:qs};
+    qs.forEach(function(q){if(q.liste&&!q.choixFiche){var fin=q.liste[q.liste.length-1];q.choixFiche=H.melange([fin.r].concat(H.melange(fin.faux).slice(0,3)))}});
     var titre=NIV+" · "+def.titre+(s.test?"":" · "+s.nom);
     var corps=qs.map(function(q){
       var rep="";
       if(q.liste){                                  // calcul en étapes
         var fin=q.liste[q.liste.length-1];
-        rep=r.mode==="qcm"?'<div class="fp-choix">'+H.melange([fin.r].concat(H.melange(fin.faux).slice(0,3))).map(function(c){return '<span class="fp-c">'+c+'</span>'}).join("")+'</div>'
+        rep=r.mode==="qcm"?'<div class="fp-choix">'+q.choixFiche.map(function(c){return '<span class="fp-c">'+c+'</span>'}).join("")+'</div>'
                           :'<div class="fp-lignes">'+q.liste.filter(function(e){return e.avant!==""}).map(function(){return '<i>=</i>'}).join("")+'</div>';
       }else rep=r.mode==="qcm"?'<div class="fp-choix">'+q.choix.map(function(c){return '<span class="fp-c">'+c+'</span>'}).join("")+'</div>'
                               :'<div class="fp-ecrire">Réponse : ……………………</div>';
@@ -586,16 +589,16 @@
       '<label><input type="checkbox" id="r-corrige"'+(r.corrige?" checked":"")+'> corrigé</label>'+
       '<span class="fp-boutons"><button type="button" class="fp-nouv" onclick="regen()">↻ Nouvelle série</button><button type="button" onclick="window.print()">Imprimer ou enregistrer en PDF</button></span>'+
       '<span class="fp-info" id="fp-info"></span></div>';
-    if(!qs.length)return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title><style>'+STYLE_FICHE+'</style></head><body>'+barre+
-      '<p>Cette partie ne contient que des questions à manipuler à l’écran : elle ne s’imprime pas. Choisis une autre partie.</p>'+SCRIPT_FICHE(false,r.nb==="auto")+'</body></html>';
-    return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title>'+
+    if(!qs.length)return {serie:serie,html:'<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title><style>'+STYLE_FICHE+'</style></head><body>'+barre+
+      '<p>Cette partie ne contient que des questions à manipuler à l’écran : elle ne s’imprime pas. Choisis une autre partie.</p>'+SCRIPT_FICHE(false,r.nb==="auto")+'</body></html>'};
+    return {serie:serie,html:'<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title>'+
       '<style>'+STYLE_FICHE+'</style></head><body class="'+(demi?"fp-mode-demi":"fp-mode-page")+'">'+barre+
       '<div class="fp-copie"><header class="fp-tete"><div><b>'+esc(titre)+'</b><span>Automatismes · <i class="fp-nbq">'+qs.length+'</i> questions'+(r.mode==="qcm"?" · entoure la bonne réponse":"")+'</span></div>'+
       '<div class="fp-nom">Nom : ……………………………'+(demi?'<br>':' ')+'Classe : ………… Date : …………</div></header>'+
       '<ol class="fp-liste'+(qs.length>9||demi?" deux":"")+'">'+corps+'</ol></div>'+
-      (r.corrige?'<section class="fp-corrige"><h2>Corrigé · '+esc(titre)+'</h2><ol>'+cor+'</ol></section>':'')+
+      '<section class="fp-corrige'+(r.corrige?'':' cache')+'"><h2>Corrigé · '+esc(titre)+'</h2><ol>'+cor+'</ol></section>'+
       '<div id="fp-mm" style="position:absolute;visibility:hidden;height:100mm;width:1px"></div>'+
-      SCRIPT_FICHE(demi,r.nb==="auto")+'</body></html>';
+      SCRIPT_FICHE(demi,r.nb==="auto")+'</body></html>'};
   }
   // Script de la fiche : ajuste au format, puis gère les réglages (chaque changement redemande une série au chapitre)
   function SCRIPT_FICHE(demi,auto){
@@ -610,11 +613,13 @@
         'if(DEMI){f.classList.add("fixe");var copie=f.cloneNode(true),coupe=document.createElement("div");coupe.className="fp-coupe";coupe.innerHTML="<span>✂ découper ici</span>";f.parentNode.insertBefore(coupe,f.nextSibling);f.parentNode.insertBefore(copie,coupe.nextSibling)}'+
         'info.textContent=n+" questions"+(DEMI?" par demi-page":"")+(!AUTO&&enleve?" ("+enleve+" de moins que demandé, pour que tout tienne)":"");'+
       '}'+
-      'window.regen=function(){var g=function(id){return document.getElementById(id)};'+
+      'window.regen=function(garder){var g=function(id){return document.getElementById(id)};'+
         'var r={partie:+g("r-partie").value,format:g("r-format").value,nb:g("r-nb").value,mode:g("r-mode").value,corrige:g("r-corrige").checked};'+
-        'try{if(window.opener&&window.opener.FLASH_FICHE_REGEN){window.opener.FLASH_FICHE_REGEN(window,r);return}}catch(e){}'+
+        'try{if(window.opener&&window.opener.FLASH_FICHE_REGEN){window.opener.FLASH_FICHE_REGEN(window,r,garder===true);return}}catch(e){}'+
         'alert("La page du chapitre a été fermée ou a changé : retourne sur le chapitre et refais « Créer la fiche ».")};'+
-      '[].forEach.call(document.querySelectorAll(".fp-barre select,.fp-barre input"),function(e){e.addEventListener("change",regen)});'+
+      'document.getElementById("r-corrige").addEventListener("change",function(){var c=document.querySelector(".fp-corrige");if(c)c.classList.toggle("cache",!this.checked)});'+
+      'document.getElementById("r-mode").addEventListener("change",function(){regen(true)});'+
+      '["r-partie","r-format","r-nb"].forEach(function(id){document.getElementById(id).addEventListener("change",function(){regen()})});'+
       '})()<\/script>';
   }
   var STYLE_FICHE='@page{size:A4;margin:11mm 12mm}*{box-sizing:border-box}'+
@@ -637,7 +642,7 @@
     '.tab-prop{border-collapse:collapse;margin:.25em 0}.tab-prop td,.tab-prop th{border:1px solid #333;padding:.15em .6em;text-align:center}.tab-prop th{font-weight:600}'+
     '.nw{white-space:nowrap}.fig .plein{fill:#bbb;stroke:#111;stroke-width:1.5}.fig .vide{fill:#fff;stroke:#111;stroke-width:1.5}'+
     '.fig .trait{stroke:#111;stroke-width:1.5;fill:none}.fig .point{fill:#111}svg text{fill:#111}'+
-    '.fp-corrige{break-before:page}.fp-corrige h2{font-size:12pt;border-bottom:2px solid #111;padding-bottom:.3em}.fp-corrige ol{columns:2;column-gap:1.6em;font-size:9.5pt}.fp-corrige li{break-inside:avoid;margin-bottom:.35em}'+
+    '.fp-corrige{break-before:page}.fp-corrige.cache{display:none}.fp-corrige h2{font-size:12pt;border-bottom:2px solid #111;padding-bottom:.3em}.fp-corrige ol{columns:2;column-gap:1.6em;font-size:9.5pt}.fp-corrige li{break-inside:avoid;margin-bottom:.35em}'+
     '@media screen{body{width:194mm;margin:1em auto;padding:0 4mm}.fp-copie{box-shadow:0 0 0 1px #e4e4ee}.fp-corrige{margin-top:2em}}'+
     '.fp-barre{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:.5em .9em;background:#eef0ff;border:1px solid #c9cdf5;border-radius:10px;padding:.6em .8em;margin-bottom:1em;font-size:10pt}'+
     '.fp-barre select{font:inherit;padding:.2em;margin-left:.2em}'+
