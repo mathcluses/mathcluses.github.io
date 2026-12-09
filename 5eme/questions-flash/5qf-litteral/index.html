@@ -106,7 +106,7 @@
             if(s<0&&b>=a){var t=a;a=b+1;b=t}
             var r=A.lin(a+s*b,0,v);
             var choix=choixExpr(r,[A.lin(a*b,0,v),(a+s*b)+v+"²",A.lin(a+s*b+1,0,v),String(a+s*b),A.lin(a-s*b,0,v)]);
-            return { q: "Réduis : "+A.lin(a,0,v)+(s>0?" + ":" − ")+A.lin(b,0,v), choix:choix, r:r,
+            return { q: "Réduis : "+O.nw(A.lin(a,0,v)+(s>0?" + ":" − ")+A.lin(b,0,v)), choix:choix, r:r,
                      correction: a+" "+v+(s>0?" + ":" − ")+b+" "+v+" = ("+a+(s>0?" + ":" − ")+b+") "+v+" = "+r+"." };
           } },
         { nom: "Avec des nombres et des lettres",
@@ -114,7 +114,7 @@
             var v=h.choix(L),a=h.rnd(1,9),b=h.rnd(1,9),c=h.rnd(1,9),d=h.rnd(1,9);
             var r=A.lin(a+c,b+d,v);
             var choix=choixExpr(r,[(a+b+c+d)+v,A.lin(a+b,c+d,v),A.lin(a+c+b+d,0,v),A.lin(a*c,b+d,v),A.lin(a+c,b*d,v)]);
-            return { q: "Réduis : "+A.lin(a,b,v)+" + "+A.lin(c,d,v), choix:choix, r:r,
+            return { q: "Réduis : "+O.nw(A.lin(a,b,v)+" + "+A.lin(c,d,v)), choix:choix, r:r,
                      correction: "Les "+v+" ensemble : "+a+v+" + "+c+v+" = "+A.lin(a+c,0,v)+" ; les nombres ensemble : "+b+" + "+d+" = "+(b+d)+". Donc "+r+"." };
           } },
         { nom: "Produit simple",
@@ -129,7 +129,7 @@
             var v=h.choix(L),a=h.rnd(1,7),b=h.rnd(1,7);
             var e=(a>1?a:"")+v+" × "+(b>1?b:"")+v,r=(a*b>1?a*b:"")+v+"²";
             var choix=choixExpr(r,[(a*b)+v,(a+b)+v,(a+b)+v+"²",(2*a*b)+v,r.replace("²","")+"2"]);
-            return { q: "Réduis : "+e, choix:choix, r:r, correction: e+" = "+a+" × "+b+" × "+v+" × "+v+" = "+r+"." };
+            return { q: "Réduis : "+O.nw(e), choix:choix, r:r, correction: e+" = "+a+" × "+b+" × "+v+" × "+v+" = "+r+"." };
           } }
       ]},
 
@@ -139,7 +139,7 @@
             var v=h.choix(L),k=h.rnd(2,9),a=h.rnd(1,5),b=h.rnd(1,12),s=h.choix([1,-1]);
             var e=k+"("+A.lin(a,s*b,v)+")",r=A.lin(k*a,k*s*b,v);
             var choix=choixExpr(r,[A.lin(k*a,s*b,v),A.lin(a,k*s*b,v),A.lin(k*a,-k*s*b,v),A.lin(k+a,k+s*b,v),(k*a+k*s*b)+v]);
-            return { q: "Développe : "+e, choix:choix, r:r,
+            return { q: "Développe : "+O.nw(e), choix:choix, r:r,
                      correction: "On distribue "+k+" à chaque terme : "+k+" × "+A.lin(a,0,v)+(s>0?" + ":" − ")+k+" × "+b+" = "+r+"." };
           } },
         { nom: "Factoriser ka + kb",
@@ -147,7 +147,7 @@
             var v=h.choix(L),k=h.rnd(2,9),b=h.rnd(1,9),s=h.choix([1,-1]);
             var e=A.lin(k,k*s*b,v),r=k+"("+A.lin(1,s*b,v)+")";
             var choix=choixExpr(r,[k+"("+A.lin(1,k*s*b,v)+")",k+"("+A.lin(1,-s*b,v)+")",(k*b)+"("+A.lin(1,s,v)+")",k+"("+A.lin(k,s*b,v)+")"]);
-            return { q: "Factorise : "+e, choix:choix, r:r, large:true,
+            return { q: "Factorise : "+O.nw(e), choix:choix, r:r, large:true,
                      correction: k+" est un facteur commun : "+e+" = "+k+" × "+v+(s>0?" + ":" − ")+k+" × "+b+" = "+r+"." };
           } },
         { nom: "Calculer avec la distributivité",

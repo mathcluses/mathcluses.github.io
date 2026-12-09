@@ -100,7 +100,7 @@
                 [[E+F+" = "+n(c*c/2)+" cm",c*c/2],[E+F+" = "+(c*c)+" cm",c*c],[E+F+" = "+(a+b)+" cm",a+b],[E+F+" = "+(c+1)+" cm",c+1]],
                 c+" × "+c+" = "+(c*c)+", donc "+E+F+" = √"+(c*c)+" = "+c+" cm.",ET)];
             var q=R.question("",et);
-            q.q="Le triangle "+D+E+F+" est rectangle en "+D+", "+D+E+" = "+a+" cm et "+D+F+" = "+b+" cm. Calcule "+E+F+"."+figure(D,E,F,a+" cm",b+" cm","?");
+            q.q="Le triangle "+D+E+F+" est rectangle en "+D+", "+D+E+" = "+a+"&nbsp;cm et "+D+F+" = "+b+"&nbsp;cm. Calcule "+E+F+"."+figure(D,E,F,a+" cm",b+" cm","?");
             q.correction=E+F+"² = "+D+E+"² + "+D+F+"² = "+a+"² + "+b+"² = "+(c*c)+", donc "+E+F+" = √"+(c*c)+" = "+c+" cm.";
             return q;
           } }
@@ -127,7 +127,7 @@
                 [[D+E+" = "+(a*a)+" cm",a*a],[D+E+" = "+n(a*a/2)+" cm",a*a/2],[D+E+" = "+(c-b)+" cm",c-b],[D+E+" = "+(a+1)+" cm",a+1]],
                 "√"+(a*a)+" = "+a+".",ET)];
             var q=R.question("",et);
-            q.q="Le triangle "+D+E+F+" est rectangle en "+D+", "+E+F+" = "+c+" cm et "+D+F+" = "+b+" cm. Calcule "+D+E+"."+figure(D,E,F,"?",b+" cm",c+" cm");
+            q.q="Le triangle "+D+E+F+" est rectangle en "+D+", "+E+F+" = "+c+"&nbsp;cm et "+D+F+" = "+b+"&nbsp;cm. Calcule "+D+E+"."+figure(D,E,F,"?",b+" cm",c+" cm");
             q.correction=D+E+"² = "+E+F+"² − "+D+F+"² = "+(c*c)+" − "+(b*b)+" = "+(a*a)+", donc "+D+E+" = "+a+" cm.";
             return q;
           } }
@@ -138,7 +138,7 @@
           gen: function(h){
             var tr=h.choix(TRIPLETS),ok=h.choix([true,false]),a=tr[0],b=tr[1],c=ok?tr[2]:tr[2]+h.choix([1,-1]);
             var t=triangle(h);
-            return { q: "Le triangle "+t.join("")+" a pour côtés "+a+" cm, "+b+" cm et "+c+" cm. Est-il rectangle ?", choix:["oui","non"], r:ok?"oui":"non",
+            return { q: "Le triangle "+t.join("")+" a pour côtés "+a+" cm, "+b+"&nbsp;cm et "+c+" cm. Est-il rectangle ?", choix:["oui","non"], r:ok?"oui":"non",
                      correction: "Le plus grand côté : "+c+"² = "+(c*c)+". Les deux autres : "+a+"² + "+b+"² = "+(a*a+b*b)+". "+(ok?"Égalité : le triangle est rectangle (réciproque de Pythagore).":"Pas égal : le triangle n’est pas rectangle.") };
           } },
         { nom: "Quel côté comparer ?",

@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-09i";
+  var VERSION="2026-12-09j";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -212,7 +212,7 @@
               ?'<div class="et-ligne et-note et-encours"><span class="et-val">'+e.texte.split(e.r).join('<span class="et-trou">?</span>')+'</span></div></div>'
               :'<div class="et-ligne et-encours"><span class="et-eg">'+(e.avant===undefined?"=":e.avant||"")+'</span><span class="et-trou">?</span></div></div>')+
             '<p class="et-consigne"><b>Étape '+(i+1)+' / '+liste.length+'</b>'+(e.consigne?' · '+e.consigne:'')+'</p>'+
-            '<div class="choix et-choix'+(o.large?' large':'')+'"></div><div class="et-aide"></div>';
+            '<div class="choix et-choix'+(o.large?' large':'')+(props.some(function(p){return String(p).replace(/<[^>]*>/g,"").length>13})?' longs':'')+'"></div><div class="et-aide"></div>';
           var zc=z.querySelector(".et-choix"),verrou=false;
           props.forEach(function(p){
             var b=document.createElement("button");b.type="button";b.innerHTML=p;
@@ -594,6 +594,7 @@
     '.fp-ecrire{margin-top:.35em;color:#444}.fp-lignes i{display:block;font-style:normal;border-bottom:1px dotted #888;height:1.9em;padding-top:.6em;color:#666}'+
     '.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em}'+
     '.frac>span:first-child{padding:0 .2em .05em;border-bottom:1px solid currentColor}.frac>span:last-child{padding:.05em .2em 0}'+
+    '.tab-prop{border-collapse:collapse;margin:.25em 0}.tab-prop td,.tab-prop th{border:1px solid #333;padding:.15em .6em;text-align:center}.tab-prop th{font-weight:600}'+
     '.nw{white-space:nowrap}.fig .plein{fill:#bbb;stroke:#111;stroke-width:1.5}.fig .vide{fill:#fff;stroke:#111;stroke-width:1.5}'+
     '.fig .trait{stroke:#111;stroke-width:1.5;fill:none}.fig .point{fill:#111}svg text{fill:#111}'+
     '.fp-corrige{break-before:page}.fp-corrige h2{font-size:12pt;border-bottom:2px solid #111;padding-bottom:.3em}.fp-corrige ol{columns:2;column-gap:1.6em;font-size:9.5pt}.fp-corrige li{break-inside:avoid;margin-bottom:.35em}'+
@@ -893,7 +894,8 @@
         q.widget(z,function(ok,reponse,correction,o){if(!fini)conclure(ok,reponse,correction,o)},H);
         window.scrollTo(0,0);return;
       }
-      z.className="choix"+(q.choix.length>4&&!q.large?" nombreux":"");   // q.large : propositions longues, sur 2 colonnes
+      var lg=Math.max.apply(null,q.choix.map(function(c){return String(c).replace(/<span class="frac">.*?<\/span><\/span>/g,"ab").replace(/<[^>]*>/g,"").length}));
+      z.className="choix"+(q.choix.length>4&&!q.large?" nombreux":"")+(lg>8?" longs":"");   // longs : moins de colonnes sur téléphone   // q.large : propositions longues, sur 2 colonnes
       q.choix.forEach(function(c){
         var b=document.createElement("button");b.type="button";b.innerHTML=String(c);
         // les propositions ignorent les clics pendant un court instant : un double-clic pour passer

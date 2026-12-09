@@ -639,3 +639,12 @@ fieldset.prof-l legend{padding:0;margin-bottom:.2rem}
 .lien-chap{display:flex;flex-direction:column;gap:.15rem;padding:.8rem 1rem;margin:.4rem 0;border-radius:14px;border:1px solid rgba(160,140,255,.45);background:rgba(30,24,70,.75);color:#fff;text-decoration:none}
 .lien-chap:hover{border-color:#c9b8ff}
 .lien-chap span{font-size:.85rem;opacity:.8}
+
+/* Tableaux de valeurs (proportionnalité, statistiques…) */
+.tab-prop{border-collapse:collapse;margin:.5rem 0;font-size:1.1rem}
+.tab-prop td,.tab-prop th{border:1px solid rgba(255,255,255,.45);padding:.25rem .7rem;text-align:center}
+.tab-prop th{font-weight:600;font-size:.9rem}
+
+/* Étapes avec de longues expressions : une seule colonne sur téléphone (pas de calcul coupé en deux lignes) */
+@media (max-width:560px){.et-choix.longs{grid-template-columns:1fr}.et-choix.longs button{min-height:3.4rem}}
+@media (max-width:560px){.choix.nombreux.longs{grid-template-columns:repeat(2,1fr)}}

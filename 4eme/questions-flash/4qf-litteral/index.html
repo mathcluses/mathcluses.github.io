@@ -43,7 +43,7 @@
             var a=rel(h,-9,9),b=rel(h,-9,9),c=rel(h,-9,9),d=rel(h,-9,9);
             if(a+c===0)c++;
             var q=A.lin(a,b)+" "+(c<0?"− ":"+ ")+A.lin(Math.abs(c),0)+" "+(d<0?"− "+(-d):"+ "+d),r=A.lin(a+c,b+d);
-            return { q: "Réduis : "+q, choix:choix(r,[A.lin(a-c,b+d),A.lin(a+c,b-d),(a+b+c+d)+"x",A.lin(a+c+b+d,0),A.lin(a*c,b+d),A.lin(-(a+c),b+d)]), r:r,
+            return { q: "Réduis : "+O.nw(q), choix:choix(r,[A.lin(a-c,b+d),A.lin(a+c,b-d),(a+b+c+d)+"x",A.lin(a+c+b+d,0),A.lin(a*c,b+d),A.lin(-(a+c),b+d)]), r:r,
                      correction: "x : "+n(a)+" "+(c<0?"− "+(-c):"+ "+c)+" = "+n(a+c)+" ; nombres : "+n(b)+" "+(d<0?"− "+(-d):"+ "+d)+" = "+n(b+d)+". Donc "+r+"." };
           } },
         { nom: "Avec des x²",
@@ -52,14 +52,14 @@
             if(a+c===0)c++;if(b+d===0)d++;
             var e1=A.poly([a,b,0]),e2=A.poly([c,d,0]),r=A.poly([a+c,b+d,0]);
             var q=e1+" + "+(e2[0]==="−"?"("+e2+")":e2);
-            return { q: "Réduis : "+q, choix:choix(r,[A.poly([0,a+b+c+d,0]),A.poly([a+c+b+d,0,0]),A.poly([a+c,b-d,0]),A.poly([a*c,b+d,0]),A.poly([b+d,a+c,0])]), r:r,
+            return { q: "Réduis : "+O.nw(q), choix:choix(r,[A.poly([0,a+b+c+d,0]),A.poly([a+c+b+d,0,0]),A.poly([a+c,b-d,0]),A.poly([a*c,b+d,0]),A.poly([b+d,a+c,0])]), r:r,
                      correction: "On regroupe les x² ("+n(a)+" + "+p(c)+" = "+n(a+c)+") et les x ("+n(b)+" + "+p(d)+" = "+n(b+d)+") : "+r+". On ne mélange jamais les x² et les x." };
           } },
         { nom: "Produits",
           gen: function(h){
             var a=rel(h,-7,7),b=rel(h,-7,7),forme=h.choix([0,1]);
             var q=forme?n(a)+"x × "+p(b)+"x":n(a)+"x × "+p(b),r=forme?A.poly([a*b,0,0]):A.lin(a*b,0);
-            return { q: "Réduis : "+q.replace(/^1x/,"x"), choix:choix(r,[forme?A.lin(a*b,0):A.poly([a*b,0,0]),forme?A.poly([-a*b,0,0]):A.lin(-a*b,0),forme?A.poly([a+b,0,0]):A.lin(a+b,0),forme?A.lin(2*a*b,0):A.lin(a*b,0)+"²"]), r:r,
+            return { q: "Réduis : "+O.nw(q.replace(/^1x/,"x")), choix:choix(r,[forme?A.lin(a*b,0):A.poly([a*b,0,0]),forme?A.poly([-a*b,0,0]):A.lin(-a*b,0),forme?A.poly([a+b,0,0]):A.lin(a+b,0),forme?A.lin(2*a*b,0):A.lin(a*b,0)+"²"]), r:r,
                      correction: "On multiplie les nombres ("+n(a)+" × "+p(b)+" = "+n(a*b)+")"+(forme?" et x × x = x²":"")+" : "+r+"." };
           } }
       ]},
@@ -85,14 +85,14 @@
           gen: function(h){
             var k=rel(h,-9,9),a=rel(h,-6,6),b=rel(h,-9,9);
             var q=(k===-1?"−":n(k))+"("+A.lin(a,b)+")",r=A.lin(k*a,k*b);
-            return { q: "Développe : "+q, choix:choix(r,[A.lin(k*a,b),A.lin(k*a,-k*b),A.lin(-k*a,k*b),A.lin(k+a,k*b),A.lin(a,k*b)]), r:r,
+            return { q: "Développe : "+O.nw(q), choix:choix(r,[A.lin(k*a,b),A.lin(k*a,-k*b),A.lin(-k*a,k*b),A.lin(k+a,k*b),A.lin(a,k*b)]), r:r,
                      correction: n(k)+" × "+A.lin(a,0).replace(/^/,"")+" = "+A.lin(k*a,0)+" et "+n(k)+" × "+p(b)+" = "+n(k*b)+" : "+r+"." };
           } },
         { nom: "Supprimer des parenthèses",
           gen: function(h){
             var a=rel(h,-8,8),b=rel(h,-9,9),c=rel(h,-9,9),moins=h.choix([true,false]);
             var q=A.lin(1,c)+(moins?" − (":" + (")+A.lin(a,b)+")",r=moins?A.lin(1-a,c-b):A.lin(1+a,c+b);
-            return { q: "Réduis : "+q, choix:choix(r,[moins?A.lin(1-a,c+b):A.lin(1+a,c-b),moins?A.lin(1+a,c-b):A.lin(1-a,c+b),moins?A.lin(1+a,c+b):A.lin(1-a,c-b),A.lin(a,b+c)]), r:r,
+            return { q: "Réduis : "+O.nw(q), choix:choix(r,[moins?A.lin(1-a,c+b):A.lin(1+a,c-b),moins?A.lin(1+a,c-b):A.lin(1-a,c+b),moins?A.lin(1+a,c+b):A.lin(1-a,c-b),A.lin(a,b+c)]), r:r,
                      correction: moins?"Un signe − devant une parenthèse change le signe de chaque terme : − ("+A.lin(a,b)+") = "+A.lin(-a,-b)+". Donc "+r+".":"Un signe + devant une parenthèse : on l’enlève sans rien changer. Donc "+r+"." };
           } },
         { nom: "Factoriser",
@@ -100,13 +100,13 @@
             var k=h.rnd(2,9),a=rel(h,-5,5),b=rel(h,-9,9);
             if(Math.abs(a)===1&&Math.abs(b)===1)b=2;
             var e=A.lin(k*a,k*b),r=k+"("+A.lin(a,b)+")";
-            return { q: "Factorise : "+e, choix:choix(r,[k+"("+A.lin(k*a,b)+")",k+"("+A.lin(a,k*b)+")",k+"("+A.lin(a,-b)+")",(k*a)+"x("+n(k*b)+")"]), r:r, large:true,
+            return { q: "Factorise : "+O.nw(e), choix:choix(r,[k+"("+A.lin(k*a,b)+")",k+"("+A.lin(a,k*b)+")",k+"("+A.lin(a,-b)+")",(k*a)+"x("+n(k*b)+")"]), r:r, large:true,
                      correction: k+" est un facteur commun : "+e+" = "+k+" × "+A.lin(a,0)+" + "+k+" × "+p(b)+" = "+r+"." };
           } },
         { nom: "Factoriser par x",
           gen: function(h){
             var a=rel(h,-9,9),b=rel(h,-9,9),e=A.poly([a,b,0]),r="x("+A.lin(a,b)+")";
-            return { q: "Factorise : "+e, choix:choix(r,["x("+A.lin(a,0)+" + "+b+"x)","x²("+A.lin(a,b)+")",A.lin(a,0)+"(x + "+n(b)+")","2x("+A.lin(a,b)+")"]), r:r, large:true,
+            return { q: "Factorise : "+O.nw(e), choix:choix(r,["x("+A.lin(a,0)+" + "+b+"x)","x²("+A.lin(a,b)+")",A.lin(a,0)+"(x + "+n(b)+")","2x("+A.lin(a,b)+")"]), r:r, large:true,
                      correction: "x est un facteur commun : "+A.lin(a,0)+" × x"+(b<0?" − ":" + ")+Math.abs(b)+" × x = "+r+"." };
           } }
       ]},
