@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>5e · Questions flash : Fractions</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 5e : FRACTIONS
+  D'après le programme du cycle 4 (5e) et le chapitre 6 « Fractions » (cours et fiche d'exercices) :
+  écriture fractionnaire et quotient, demi-droite graduée, décomposer et encadrer, fractions égales et
+  simplification, comparaison, addition et soustraction (même dénominateur, dénominateurs multiples,
+  puis quelconques), produit par un entier, proportions et problèmes.
+
+  Le moteur est celui de la 6e (../../../6eme/questions-flash/commun/flash.js), réglé avec niveau: "5e".
+  Les calculs trop longs pour la tête se font EN ÉTAPES (commun/fractions-calcul.js) : à chaque étape,
+  l'élève choisit la bonne ligne parmi 4 et le calcul s'écrit au fur et à mesure, comme sur le cahier.
+  Le reste : QCM de 6 à 8 propositions, comme en 6e (mode d'emploi : 6eme/questions-flash/6qf-fractions).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script>
+(function(){
+  var F=FLASH.outils.frac, M=FLASH.outils.mixte, O=FLASH.outils, R=FRAC;
+
+  function compare(h,gauche,vg,droite,vd,correction){
+    var r=vg<vd?"&lt;":vg>vd?"&gt;":"=";
+    return { q: "Complète avec &lt;, = ou &gt; : "+h.nw(gauche+" … "+droite), choix: ["&lt;","=","&gt;"], r: r, correction: correction };
+  }
+  // fraction irréductible au hasard, de dénominateur entre d1 et d2
+  function irred(h,d1,d2,plusQue1){
+    var n,d;do{d=h.rnd(d1,d2);n=plusQue1?h.rnd(d+1,3*d):h.rnd(1,d-1)}while(h.pgcd(n,d)!==1||n%d===0);return [n,d];
+  }
+  var NOMS=["Léa","Yanis","Inès","Sami","Maëlys","Nolan","Aya","Rayan","Jade","Ilyes"];
+
+  FLASH.chapitre({
+    niveau: "5e",
+    titre: "Fractions",
+    image: F(1,2)+" + "+F(1,3),
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis fractions 5e", medaille:["PERMIS","FRACTIONS 5e","½+⅓"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu maîtrises les fractions de 5e.", tampon:"Validé" }],
+    sections: [
+
+      // =================================================================== COMPRENDRE
+      { groupe: "Comprendre les fractions", nom: "Lire une fraction", image: O.disque(4,5), types: [
+        { nom: "Fraction de bandes",
+          gen: function(h){
+            var n=h.rnd(2,8),k;do{k=h.rnd(n+1,3*n-1)}while(k%n===0);
+            return { q: "Une bande entière représente 1 unité. Quelle fraction est coloriée ?"+h.bande(n,k), fraction:[k,n],
+                     pieges:[[k,Math.ceil(k/n)*n],[n,k],[k%n,n]],
+                     correction: "Une part vaut "+F(1,n)+" ; "+k+" parts sont coloriées : "+F(k,n)+"." };
+          } },
+        { nom: "Fraction de gâteaux",
+          gen: function(h){
+            var n=h.choix([3,4,5,6,8]),k;do{k=h.rnd(n+1,3*n-1)}while(k%n===0);
+            return { q: "Un gâteau entier représente 1 unité. Quelle fraction est coloriée ?"+h.disque(n,k), fraction:[k,n],
+                     pieges:[[k,Math.ceil(k/n)*n],[n,k],[k%n,n]],
+                     correction: "Une part vaut "+F(1,n)+" ; "+k+" parts sont coloriées : "+F(k,n)+"." };
+          } },
+        { nom: "Abscisse sur une demi-droite graduée",
+          gen: function(h){
+            var b=h.choix([2,3,4,5,6]),max=h.choix([2,3]),k;do{k=h.rnd(1,max*b)}while(k%b===0);
+            return { q: "Quelle est l’abscisse du point A ?"+h.droite(b,k,max), fraction:[k,b], pieges:[[k,max*b],[k+1,b],[k-1,b],[k%b,b]],
+                     correction: "L’unité est partagée en "+b+" : une graduation vaut "+F(1,b)+". A est à "+k+" graduations de 0 : "+F(k,b)+"." };
+          } }
+      ]},
+
+      { groupe: "Comprendre les fractions", nom: "Décomposer et encadrer", image: F(17,3)+" = 5 + "+F(2,3), types: [
+        { nom: "Décomposer : entier + fraction",
+          gen: function(h){
+            var n=h.rnd(2,9),e=h.rnd(1,9),r=h.rnd(1,n-1),k=e*n+r;
+            return { q: F(k,n)+" = ?", mixte:[e,r,n], pieges:[[r,e,n],[e+1,r,n],[e,n-r,n]],
+                     correction: F(k,n)+" = "+F(e*n,n)+" + "+F(r,n)+" = "+M(e,r,n)+" ("+(e*n)+" est le plus grand multiple de "+n+" inférieur à "+k+")." };
+          } },
+        { nom: "Encadrer entre deux entiers consécutifs",
+          gen: function(h){
+            var d=h.rnd(2,13),e=h.rnd(0,11),r=h.rnd(1,d-1),n=e*d+r,x0=Math.max(0,e-h.rnd(2,4));
+            var choix=[];for(var x=x0;x<x0+6;x++)choix.push(h.nw(x+" &lt; "+F(n,d)+" &lt; "+(x+1)));
+            return { q: "Encadre "+F(n,d)+" entre deux entiers consécutifs.", choix: choix, r: h.nw(e+" &lt; "+F(n,d)+" &lt; "+(e+1)), large: true,
+                     correction: F(n,d)+" = "+F(e*d,d)+" + "+F(r,d)+" = "+M(e,r,d)+" : c’est entre "+e+" et "+(e+1)+"." };
+          } },
+        { nom: "Entier + fraction → une fraction",
+          gen: function(h){
+            var n=h.rnd(2,9),e=h.rnd(1,6),r=h.rnd(1,n-1),k=e*n+r;
+            return { q: M(e,r,n)+" = ?", fraction:[k,n], pieges:[[e+r,n],[e*r,n],[r,n+e]],
+                     correction: e+" = "+F(e*n,n)+", donc "+M(e,r,n)+" = "+F(e*n+" + "+r,n)+" = "+F(k,n)+"." };
+          } }
+      ]},
+
+      { groupe: "Comprendre les fractions", nom: "Le quotient a/b", image: "5 × … = 7", types: [
+        { nom: "b × … = a",
+          gen: function(h){
+            var b=h.rnd(2,13),a;do{a=h.rnd(1,30)}while(a%b===0);
+            var q=h.choix([b+" × … = "+a,"… × "+b+" = "+a]);
+            return { q: q, fraction:[a,b], pieges:[[b,a],[a-b>0?a-b:a+b,b],[a,b*a]],
+                     correction: "Le nombre qui, multiplié par "+b+", donne "+a+", c’est le quotient "+F(a,b)+"." };
+          } },
+        { nom: "Fraction × dénominateur",
+          gen: function(h){
+            var b=h.rnd(2,13),a=h.rnd(1,25),q=h.choix([b+" × "+F(a,b),F(a,b)+" × "+b]);
+            return { q: q+" = ?", r: a, pieges:[a*b,b,a+b],
+                     correction: F(a,b)+" est le nombre qui, multiplié par "+b+", donne "+a+"." };
+          } },
+        { nom: "Écriture décimale d’une fraction",
+          gen: function(h){
+            var d=h.choix([2,4,5,8,10,20,25,50]),n;do{n=h.rnd(1,4*d)}while(n%d===0);
+            var v=n/d;
+            return { q: F(n,d)+" = ?", r: v, pieges:[Number(n+"."+d),d/n>0.001?Math.round(d/n*1000)/1000:null].filter(Boolean),
+                     correction: F(n,d)+" = "+n+" ÷ "+d+" = "+h.nb(v)+"." };
+          } },
+        { nom: "Fraction égale à un entier",
+          gen: function(h){
+            var b=h.rnd(2,12),q=h.rnd(2,12);
+            return { q: F(b*q,b)+" = ?", r:q, pieges:[b*q-b,b*q*b], correction: F(b*q,b)+" = "+(b*q)+" ÷ "+b+" = "+q+"." };
+          } }
+      ]},
+
+      { groupe: "Comprendre les fractions", nom: "Proportions et durées", image: "25 min = "+F(5,12)+" h", types: [
+        { nom: "Fraction d’une heure",
+          gen: function(h){
+            var m=5*h.rnd(1,11),r=R.red([m,60]);
+            return { q: "Quelle fraction d’une heure représentent "+m+" minutes ?", fraction:r, pieges:[[m,100],[60,m]],
+                     correction: "1 h = 60 min, donc "+m+" min = "+F(m,60)+" h"+(r[1]!==60?" = "+F(r[0],r[1])+" h":"")+"." };
+          } },
+        { nom: "Minutes d’une fraction d’heure",
+          gen: function(h){
+            var b=h.choix([2,3,4,5,6,10,12,15,20]),a;do{a=h.rnd(1,b-1)}while(h.pgcd(a,b)!==1);
+            var m=60*a/b;
+            return { q: F(a,b)+" d’heure = … minutes", r:m, pieges:[a*10,60/b,a+b],
+                     correction: F(1,b)+" h = 60 ÷ "+b+" = "+(60/b)+" min, donc "+F(a,b)+" h = "+a+" × "+(60/b)+" = "+m+" min." };
+          } },
+        { nom: "Fraction d’une semaine ou d’une journée",
+          gen: function(h){
+            if(h.choix([true,false])){
+              var j=h.rnd(1,6);
+              return { q: "Quelle fraction d’une semaine représentent "+j+" jour"+(j>1?"s":"")+" ?", fraction:[j,7], pieges:[[j,30],[7,j],[j,10]],
+                       correction: "Une semaine = 7 jours : "+j+" jour"+(j>1?"s":"")+" = "+F(j,7)+" de semaine." };
+            }
+            var hh=h.rnd(1,23),r=R.red([hh,24]);
+            return { q: "Quelle fraction d’une journée représentent "+hh+" heure"+(hh>1?"s":"")+" ?", fraction:r, pieges:[[hh,60],[24,hh],[hh,12]],
+                     correction: "Une journée = 24 h : "+F(hh,24)+(r[1]!==24?" = "+F(r[0],r[1]):"")+"." };
+          } },
+        { nom: "Fraction d’une quantité",
+          gen: function(h){
+            var d=h.rnd(2,12),n=h.rnd(1,d-1),part=h.rnd(2,15),total=d*part,u=h.choix(["élèves","€","km","billes","g"]);
+            return { q: F(n,d)+" de "+total+" "+u+" = … "+u, r:n*part, pieges:[part,total-n*part,n+part],
+                     correction: total+" ÷ "+d+" = "+part+", puis "+n+" × "+part+" = "+(n*part)+" "+u+"." };
+          } },
+        { nom: "Quelle proportion ?",
+          gen: function(h){
+            var d=h.choix([3,4,5,6,8,10]),n;do{n=h.rnd(1,d-1)}while(h.pgcd(n,d)!==1);
+            var k=h.choix([10,20,30,40,50,60]),fait=n*k,reste=(d-n)*k;
+            return { q: "Un cycliste a déjà parcouru "+fait+" km. Il lui reste "+reste+" km. Quelle fraction du parcours a-t-il déjà faite ?",
+                     fraction:[n,d], pieges:[[fait,reste],[reste,fait+reste],[d-n,d]],
+                     correction: "Parcours total : "+fait+" + "+reste+" = "+(fait+reste)+" km. "+F(fait,fait+reste)+" = "+F(n,d)+" (on simplifie par "+k+")." };
+          } }
+      ]},
+
+      // =================================================================== FRACTIONS ÉGALES
+      { groupe: "Fractions égales", nom: "Compléter une égalité", image: F(5,3)+" = "+F("…",30), types: [
+        { nom: "Compléter le numérateur",
+          gen: function(h){
+            var b=h.rnd(2,12),a=h.rnd(1,15),k=h.rnd(2,10);
+            return { q: F(a,b)+" = "+F("…",k*b), r:k*a, pieges:[a+k*b-b,k*b,a*b],
+                     correction: b+" × "+k+" = "+(k*b)+", donc "+a+" × "+k+" = "+(k*a)+" : "+F(a,b)+" = "+F(k*a,k*b)+"." };
+          } },
+        { nom: "Compléter le dénominateur",
+          gen: function(h){
+            var b=h.rnd(2,12),a=h.rnd(1,12),k=h.rnd(2,10);
+            return { q: F(a,b)+" = "+F(k*a,"…"), r:k*b, pieges:[b+k*a-a,k*a,a*b],
+                     correction: a+" × "+k+" = "+(k*a)+", donc "+b+" × "+k+" = "+(k*b)+"." };
+          } },
+        { nom: "Compléter en divisant",
+          gen: function(h){
+            var a,b;do{b=h.rnd(2,12);a=h.rnd(1,15)}while(h.pgcd(a,b)!==1);
+            var k=h.rnd(2,10);
+            return { q: F(k*a,k*b)+" = "+F("…",b), r:a, pieges:[k*a-(k*b-b),k*a,b],
+                     correction: k*b+" ÷ "+k+" = "+b+", donc "+(k*a)+" ÷ "+k+" = "+a+"." };
+          } }
+      ]},
+
+      { groupe: "Fractions égales", nom: "Simplifier une fraction", image: F(15,40)+" = "+F(3,8), types: [
+        { nom: "Simplifier par un nombre donné",
+          gen: function(h){
+            var k=h.choix([2,3,5,10,13]),a,b;do{b=h.rnd(2,15);a=h.rnd(1,20)}while(a===b);
+            return { q: "Simplifie "+F(k*a,k*b)+" par "+k+".", fraction:[a,b], pieges:[[k*a-k,k*b-k],[a,k*b],[k*a,b]],
+                     correction: F(k*a+" ÷ "+k,k*b+" ÷ "+k)+" = "+F(a,b)+"." };
+          } },
+        { nom: "Forme irréductible",
+          gen: function(h){
+            var r=irred(h,2,12,h.choix([true,false])),k=h.choix([2,3,4,5,6,8,9,10,12]);
+            var n=r[0]*k,d=r[1]*k;
+            return { q: "Quelle est la forme irréductible de "+F(n,d)+" ?", fraction:r, pieges:[[n-1,d-1],[r[0],d],[n,r[1]],[r[1],r[0]]],
+                     correction: n+" et "+d+" sont dans la table de "+k+" : "+F(n+" ÷ "+k,d+" ÷ "+k)+" = "+F(r[0],r[1])+"." };
+          } },
+        { nom: "Simplifier un produit",
+          gen: function(h){
+            var k=h.rnd(3,17),a,b;do{a=h.rnd(2,15);b=h.rnd(2,15)}while(h.pgcd(a,b)!==1||a===b);
+            var hautK=h.choix([true,false]);
+            return { q: "Simplifie : "+F(hautK?a+" × "+k:k+" × "+a,h.choix([b+" × "+k,k+" × "+b])), fraction:[a,b], pieges:[[a*k,b],[a,b*k],[b,a]],
+                     correction: "On barre le facteur "+k+" en haut et en bas : il reste "+F(a,b)+"." };
+          } }
+      ]},
+
+      { groupe: "Fractions égales", nom: "Comparer des fractions", image: F(5,7)+" &lt; "+F(14,21), types: [
+        { nom: "Comparer à 1",
+          gen: function(h){
+            var d=h.rnd(2,20),n=h.choix([h.rnd(1,d-1),h.rnd(d+1,2*d),d]);
+            return compare(h,F(n,d),n/d,"1",1,n<d?"Numérateur plus petit que le dénominateur : moins que 1.":n>d?"Numérateur plus grand que le dénominateur : plus que 1.":"Numérateur égal au dénominateur : égal à 1.");
+          } },
+        { nom: "Même dénominateur",
+          gen: function(h){
+            var d=h.rnd(3,20),a=h.rnd(1,2*d),b;do{b=h.rnd(1,2*d)}while(b===a);
+            return compare(h,F(a,d),a/d,F(b,d),b/d,"Même dénominateur : on compare les numérateurs.");
+          } },
+        { nom: "Dénominateurs multiples",
+          gen: function(h){
+            var b=h.rnd(2,9),k=h.rnd(2,5),a=h.rnd(1,2*b),c=h.choix([a*k-1,a*k+1,a*k,a*k-2,a*k+2,h.rnd(1,2*b*k)]);
+            if(c<1)c=a*k+1;
+            var gauche=h.choix([true,false]);
+            var A=F(a,b),C=F(c,k*b),corr=F(a,b)+" = "+F(a*k,b*k)+" : on compare "+F(a*k,b*k)+" et "+F(c,k*b)+".";
+            return gauche?compare(h,A,a/b,C,c/(k*b),corr):compare(h,C,c/(k*b),A,a/b,corr);
+          } },
+        { nom: "La plus grande fraction",
+          gen: function(h){
+            var d=h.choix([6,8,10,12,15,20,24]),div=[];for(var x=2;x<=d;x++)if(d%x===0)div.push(x);
+            var vus={},liste=[];
+            while(liste.length<4){
+              var b=h.choix(div),a=h.rnd(1,2*b),v=a*(d/b);
+              if(vus[v])continue;vus[v]=1;liste.push([a,b,v]);
+            }
+            var max=liste.reduce(function(m,x){return x[2]>m[2]?x:m});
+            return { q: "Quelle est la plus grande fraction ?", choix: liste.map(function(x){return F(x[0],x[1])}), r: F(max[0],max[1]),
+                     correction: "Sur "+d+" : "+liste.map(function(x){return F(x[0],x[1])+" = "+F(x[2],d)}).join(" ; ")+". La plus grande : "+F(max[0],max[1])+"." };
+          } }
+      ]},
+
+      // =================================================================== CALCULER
+      { groupe: "Calculer avec des fractions", nom: "Additionner, soustraire : même dénominateur", image: F(3,5)+" + "+F(4,5), types: [
+        { nom: "Même dénominateur",
+          gen: function(h){
+            var d=h.rnd(2,15),a=h.rnd(1,2*d),b,plus=h.choix([true,false]);do{b=h.rnd(1,2*d)}while(b===a);
+            if(!plus&&b>a){var t=a;a=b;b=t}
+            var n=plus?a+b:a-b;
+            return { q: F(a,d)+(plus?" + ":" − ")+F(b,d)+" = ?", fraction:[n,d], pieges:plus?[[a+b,2*d],[a*b,d]]:[[a+b,d],[n,2*d]],
+                     correction: "Même dénominateur : on "+(plus?"additionne":"soustrait")+" les numérateurs et on garde "+d+" : "+F(a+(plus?" + ":" − ")+b,d)+" = "+F(n,d)+"." };
+          } },
+        { nom: "Trois fractions de même dénominateur",
+          gen: function(h){
+            var d=h.rnd(3,12),a=h.rnd(1,d),b=h.rnd(1,d),c=h.rnd(1,d);
+            return { q: F(a,d)+" + "+F(b,d)+" + "+F(c,d)+" = ?", fraction:[a+b+c,d], pieges:[[a+b+c,3*d],[a+b+c,d*d]],
+                     correction: F(a+" + "+b+" + "+c,d)+" = "+F(a+b+c,d)+"." };
+          } },
+        { nom: "Fractions décimales → nombre décimal",
+          gen: function(h){
+            var d=h.choix([10,100]),a=h.rnd(1,d===10?90:300),b=h.rnd(1,d===10?90:300),plus=h.choix([true,false]);
+            if(!plus&&b>a){var t=a;a=b;b=t}if(a===b)a++;
+            var n=plus?a+b:a-b;
+            return { q: F(a,d)+(plus?" + ":" − ")+F(b,d)+" = ? (en écriture décimale)", r:n/d, pieges:[n/(d*10),n*10/d],
+                     correction: F(n,d)+" = "+h.nb(n/d)+"." };
+          } }
+      ]},
+
+      { groupe: "Calculer avec des fractions", nom: "Multiplier par un entier", image: "7 × "+F(15,5), types: [
+        { nom: "Entier × fraction",
+          gen: function(h){
+            var d=h.rnd(2,11),a=h.rnd(1,9),n=h.rnd(2,9),q=h.choix([n+" × "+F(a,d),F(a,d)+" × "+n]);
+            return { q: q+" = ?", fraction:[n*a,d], pieges:[[n*a,n*d],[n+a,d],[a,n*d]],
+                     correction: n+" × "+F(a,d)+" = "+F(n+" × "+a,d)+" = "+F(n*a,d)+" : on ne multiplie que le numérateur." };
+          } },
+        { nom: "Calculer le plus simplement possible",
+          gen: function(h){
+            var d=h.rnd(2,9),q=h.rnd(2,9),n=h.rnd(2,12),forme=h.choix([0,1,2]);
+            if(forme===0)       // 7 × 15/5 = 7 × 3
+              return { q: n+" × "+F(d*q,d)+" = ?", r:n*q, pieges:[n*d*q,n+q,n*d],
+                       correction: F(d*q,d)+" = "+q+", donc "+n+" × "+F(d*q,d)+" = "+n+" × "+q+" = "+(n*q)+"." };
+            var a=h.rnd(1,d-1);
+            if(forme===1)       // 12 × 5/4 = 3 × 5   (l’entier est un multiple du dénominateur)
+              return { q: (q*d)+" × "+F(a,d)+" = ?", r:q*a, pieges:[q*d*a,q*a*d*d,q+a],
+                       correction: (q*d)+" ÷ "+d+" = "+q+", puis "+q+" × "+a+" = "+(q*a)+"." };
+            return { q: F(a,d)+" × "+(q*d)+" = ?", r:q*a, pieges:[q*d*a,q,a*d],
+                     correction: F(a,d)+" × "+(q*d)+" = "+a+" × ("+(q*d)+" ÷ "+d+") = "+a+" × "+q+" = "+(q*a)+"." };
+          } },
+        { nom: "Multiplier par 10, 100",
+          gen: function(h){
+            var d=h.choix([10,100,1000]),n=h.rnd(1,99),k=h.choix([10,100,1000]);
+            return { q: F(n,d)+" × "+k+" = ?", r:n*k/d, pieges:[n*k/(d*10),n*k*10/d],
+                     correction: F(n,d)+" × "+k+" = "+F(n*k,d)+" = "+h.nb(n*k/d)+"." };
+          } }
+      ]},
+
+      { groupe: "Calculer avec des fractions", nom: "Dénominateurs multiples (en étapes)", affiche: "Dénominateurs multiples · en étapes", nb: 8,
+        image: F(2,3)+" + "+F(5,9), types: [
+        { nom: "Dénominateurs multiples",
+          gen: function(h){
+            var b=h.rnd(2,6),k=h.rnd(2,4),d=k*b,plus=h.choix([true,false]),t1,t2;
+            do{t1=[h.rnd(1,2*b),b];t2=[h.rnd(1,2*d),d];if(h.choix([true,false])){var t=t1;t1=t2;t2=t}}
+            while((!plus&&R.val(t1)<=R.val(t2))||t1[0]%t1[1]===0||t2[0]%t2[1]===0);
+            var e=R.etapesSomme(t1,plus?"+":"−",t2);
+            return R.question(R.ecr(t1)+R.terme(plus?"+":"−",t2),e.etapes);
+          } },
+        { nom: "Fractions décimales",
+          gen: function(h){
+            var t1,t2,plus=h.choix([true,true,false]);
+            do{t1=[h.rnd(1,99),10];t2=[h.rnd(1,99),100]}while(t1[0]%10===0||t2[0]%10===0);
+            if(h.choix([true,false])){var t=t1;t1=t2;t2=t}
+            if(!plus&&R.val(t1)<=R.val(t2))plus=true;
+            var e=R.etapesSomme(t1,plus?"+":"−",t2);
+            return R.question(R.ecr(t1)+R.terme(plus?"+":"−",t2),e.etapes);
+          } }
+      ]},
+
+      { groupe: "Calculer avec des fractions", nom: "Entier et fraction (en étapes)", affiche: "Entier et fraction · en étapes", nb: 8,
+        image: "2 + "+F(3,5), types: [
+        { nom: "Entier ± fraction",
+          gen: function(h){
+            var b=h.rnd(2,10),n=h.rnd(1,8),a,plus=h.choix([true,false]);
+            do{a=h.rnd(1,plus?2*b:n*b-1)}while(a%b===0);
+            var e=R.etapesEntier(n,plus?"+":"−",[a,b],true);
+            return R.question(n+R.terme(plus?"+":"−",[a,b]),e.etapes);
+          } },
+        { nom: "Fraction ± entier",
+          gen: function(h){
+            var b=h.rnd(2,10),n=h.rnd(1,4),plus=h.choix([true,false]),a;
+            do{a=h.rnd(plus?1:n*b+1,plus?3*b:n*b+3*b)}while(a%b===0);
+            var e=R.etapesEntier(n,plus?"+":"−",[a,b],false);
+            return R.question(R.ecr([a,b])+(plus?" + ":" − ")+n,e.etapes);
+          } }
+      ]},
+
+      { groupe: "Calculer avec des fractions", nom: "Dénominateurs différents (en étapes)", affiche: "Dénominateurs différents · en étapes", nb: 8,
+        image: F(1,2)+" + "+F(1,3), types: [
+        { nom: "Dénominateurs différents",
+          gen: function(h){
+            var b,d;do{b=h.rnd(2,7);d=h.rnd(2,7)}while(b===d||b%d===0||d%b===0);
+            var plus=h.choix([true,true,false]),t1,t2;
+            do{t1=[h.rnd(1,2*b),b];t2=[h.rnd(1,2*d),d]}while(t1[0]%b===0||t2[0]%d===0||(!plus&&R.val(t1)<=R.val(t2)));
+            var e=R.etapesSomme(t1,plus?"+":"−",t2);
+            return R.question(R.ecr(t1)+R.terme(plus?"+":"−",t2),e.etapes);
+          } }
+      ]},
+
+      { groupe: "Calculer avec des fractions", nom: "Calculs à trois termes (en étapes)", affiche: "Trois termes · en étapes", nb: 8,
+        image: F(7,4)+" + "+F(9,4)+" + 3", types: [
+        { nom: "Deux fractions puis un entier",
+          gen: function(h){
+            var b=h.rnd(2,9),q=h.rnd(2,5),a,n=h.rnd(1,9),plus=h.choix([true,false]);
+            do{a=h.rnd(1,b*q-1)}while(a%b===0);
+            var c=b*q-a;
+            if(!plus&&n>=q)n=h.rnd(0,q-1)||1;
+            if(!plus&&n>=q)plus=true;
+            var s=plus?1:-1,v=q+s*n,et=[];
+            et.push(R.etape("On commence par les fractions (même dénominateur)",[F(a+c,b)+(plus?" + ":" − ")+n,v],[
+              [F(a+c,2*b)+(plus?" + ":" − ")+n,(a+c)/(2*b)+s*n],[F(a*c,b)+(plus?" + ":" − ")+n,a*c/b+s*n],[F(a+c+n,b),(a+c+n)/b],
+              [F(a+c+1,b)+(plus?" + ":" − ")+n,(a+c+1)/b+s*n],[F(a+c,b)+(plus?" − ":" + ")+n,(a+c)/b-s*n],[F(a+c,b*b)+(plus?" + ":" − ")+n,(a+c)/(b*b)+s*n]],
+              F(a,b)+" + "+F(c,b)+" = "+F(a+c,b)+"."));
+            et.push(R.etape("On simplifie la fraction",[q+(plus?" + ":" − ")+n,v],[
+              [(q+1)+(plus?" + ":" − ")+n,q+1+s*n],[(a+c)+(plus?" + ":" − ")+n,a+c+s*n],[b+(plus?" + ":" − ")+n,b+s*n],
+              [(q-1)+(plus?" + ":" − ")+n,q-1+s*n],[(q+2)+(plus?" + ":" − ")+n,q+2+s*n],[(2*q)+(plus?" + ":" − ")+n,2*q+s*n]],
+              F(a+c,b)+" = "+(a+c)+" ÷ "+b+" = "+q+"."));
+            et.push(R.etape("On termine le calcul",[O.nb(v),v],[[O.nb(v+1),v+1],[O.nb(q-s*n),q-s*n],[O.nb(v-1),v-1],[O.nb(a+c+s*n),a+c+s*n]],
+              q+(plus?" + ":" − ")+n+" = "+v+"."));
+            return R.question(F(a,b)+" + "+F(c,b)+(plus?" + ":" − ")+n,et);
+          } },
+        { nom: "Avec une parenthèse",
+          gen: function(h){
+            var b=h.rnd(2,5),k=h.rnd(2,3),d=b*k,c,e2,a;
+            // a/d + (c/b − e/b) ou (c/b − e/b) + a/d
+            do{c=h.rnd(2,3*b);e2=h.rnd(1,c-1)}while((c-e2)%b===0);
+            a=h.rnd(1,2*d);
+            var p=[c-e2,b],devant=h.choix([true,false]),et=[];
+            var texte=devant?R.ecr([a,d])+" + ("+F(c,b)+" − "+F(e2,b)+")":"("+F(c,b)+" − "+F(e2,b)+") + "+R.ecr([a,d]);
+            var v=a/d+(c-e2)/b;
+            et.push(R.etape("On calcule d’abord la parenthèse",[devant?F(a,d)+" + "+F(c-e2,b):F(c-e2,b)+" + "+F(a,d),v],[
+              [devant?F(a,d)+" + "+F(c+e2,b):F(c+e2,b)+" + "+F(a,d),a/d+(c+e2)/b],
+              [devant?F(a,d)+" + "+F(c-e2,2*b):F(c-e2,2*b)+" + "+F(a,d),a/d+(c-e2)/(2*b)],
+              [devant?F(a+c,d+b)+" − "+F(e2,b):F(c+a,b+d)+" − "+F(e2,b),(a+c)/(d+b)-e2/b]],
+              "Parenthèse : "+F(c,b)+" − "+F(e2,b)+" = "+F(c-e2,b)+"."));
+            var s=devant?R.etapesSomme([a,d],"+",p,{denominateur:false}):R.etapesSomme(p,"+",[a,d],{denominateur:false});
+            return R.question(texte,et.concat(s.etapes));
+          } }
+      ]},
+
+      { groupe: "Calculer avec des fractions", nom: "Problèmes", image: "🧩", types: [
+        { nom: "Ce qu’il reste",
+          gen: function(h){
+            var b=h.choix([2,3,4]),k=h.choix([2,3,4]),d=b*k,a=h.rnd(1,b-1),c,nom=h.choix(NOMS);
+            do{c=h.rnd(1,d-1)}while(a*k+c>=d);
+            var reste=R.red([d-a*k-c,d]);
+            return { q: nom+" a mangé "+F(a,b)+" de ses provisions le 1<sup>er</sup> jour et "+F(c,d)+" le 2<sup>e</sup> jour. Quelle fraction de ses provisions lui reste-t-il ?",
+                     fraction:reste, pieges:[[a*k+c,d],[a+c,b+d],[d-a-c,d]],
+                     correction: "Mangé : "+F(a,b)+" + "+F(c,d)+" = "+F(a*k,d)+" + "+F(c,d)+" = "+F(a*k+c,d)+". Reste : "+F(d,d)+" − "+F(a*k+c,d)+" = "+F(d-a*k-c,d)+(reste[1]!==d?" = "+F(reste[0],reste[1]):"")+"." };
+          } },
+        { nom: "Qui en a le plus ?",
+          gen: function(h){
+            var p=h.melange(NOMS).slice(0,2),f1,f2;
+            do{f1=irred(h,2,9);f2=irred(h,2,9)}while(f1[1]===f2[1]||R.val(f1)===R.val(f2)||R.val(f1)+R.val(f2)>=1);
+            var L=R.ppcm(f1[1],f2[1]),A=f1[0]*L/f1[1],C=f2[0]*L/f2[1],reste=L-A-C,noms=[p[0],p[1],"le reste du gâteau"];
+            var max=Math.max(A,C,reste),r=A===max?p[0]:C===max?p[1]:"le reste du gâteau";
+            if([A,C,reste].filter(function(x){return x===max}).length>1)return this.gen(h);
+            return { q: p[0]+" mange "+F(f1[0],f1[1])+" d’un gâteau, "+p[1]+" en mange "+F(f2[0],f2[1])+". Qui a la plus grosse part ?",
+                     choix:noms, r:r,
+                     correction: "Sur "+L+" : "+p[0]+" "+F(A,L)+", "+p[1]+" "+F(C,L)+", il reste "+F(reste,L)+"." };
+          } },
+        { nom: "Proportion d’une classe",
+          gen: function(h){
+            var n=h.choix([20,24,25,28,30]),div=[];for(var x=2;x<n;x++)if(n%x===0)div.push(x);
+            var d=h.choix(div),a;do{a=h.rnd(1,d-1)}while(h.pgcd(a,d)!==1);
+            var u=h.choix(["sont externes","font du sport en club","prennent le bus","ont un animal"]);
+            return { q: "Dans une classe de "+n+" élèves, "+F(a,d)+" des élèves "+u+". Combien d’élèves cela fait-il ?", r:n/d*a, pieges:[n/d,n-n/d*a,a*d],
+                     correction: F(a,d)+" de "+n+" : "+n+" ÷ "+d+" = "+(n/d)+", puis "+a+" × "+(n/d)+" = "+(n/d*a)+" élèves." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

@@ -51,6 +51,7 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #4a7b
 .bandeau .sur{display:block;font-size:.85rem;opacity:.85;letter-spacing:.03em}
 .bandeau h1{margin:0;font-size:clamp(1.6rem,7vw,2.2rem)}
 .ill-chap{flex:none;width:4.4rem;height:4.4rem;border-radius:50%;background:rgba(255,255,255,.95);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.ill-chap{color:#1b2a6b;font-weight:800;font-size:.95rem;white-space:nowrap}
 .ill-chap .fig{margin:0;width:3.4rem;height:auto}
 .ill-chap .fig .plein{fill:#10b981}.ill-chap .fig .vide{fill:#fff}
 .ill-chap .fig .plein,.ill-chap .fig .vide{stroke:#1b2a6b}
@@ -178,6 +179,22 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .ca-txt.ca-inc{fill:#fbbf24;font-size:22px}
 /* Atelier interactif (lire / tracer un angle) */
 .widget{display:block}
+/* Calcul en plusieurs étapes (H.etapes) : le calcul s'écrit ligne par ligne sous l'énoncé */
+.et-calc{font-size:clamp(1.25rem,5.2vw,1.8rem);font-weight:600;margin:0 0 .4rem;padding-left:.2rem}
+.et-ligne{display:flex;align-items:center;gap:.55rem;min-height:2.6em;animation:et-arrive .3s ease-out}
+.et-ligne.et-note{font-size:.72em;color:var(--muted);min-height:1.8em}
+.et-eg{min-width:1.1em;text-align:center;color:var(--muted)}
+.et-trou{display:inline-block;min-width:3.2em;padding:.05em .6em;border:2px dashed var(--btn);border-radius:10px;color:var(--btn);text-align:center}
+.et-calc.fini .et-ligne:last-child .et-val{color:var(--ok)}
+.et-consigne{margin:.2rem 0 .55rem;color:var(--muted);font-size:1rem}
+.et-consigne b{color:var(--ink)}
+.et-choix button{font-size:1.2rem;min-height:4.6rem}
+.et-choix.large{grid-template-columns:1fr}
+.et-aide{border-radius:12px}
+.et-aide.ko{background:var(--ko-bg);color:var(--ko);padding:.7rem .9rem;margin-top:.7rem}
+.et-aide.ko>div{margin-bottom:.6rem}
+@keyframes et-arrive{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.et-ligne{animation:none}}
 .consigne-tracer{margin:0 0 .5rem;color:var(--muted);font-size:.98rem}
 .poignee-txt{display:inline-block;width:1.3em;height:1.3em;line-height:1.3em;text-align:center;border-radius:50%;background:#818cf8;color:#0b1020;font-weight:700}
 .fig.tracer{width:100%;max-width:100%;margin:0 0 .6rem;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -607,3 +624,12 @@ details.gb-gestes[open] summary::after{content:" ▴"}
   .card:has(.gb-svg){padding-left:.55rem;padding-right:.55rem}
   main:has(#carte:not(.hide) .gb-svg){padding-left:.45rem;padding-right:.45rem}
 }
+/* Espace prof (fiche à imprimer) */
+.espace-prof{margin:2.2rem 0 .5rem;text-align:center;opacity:.75}
+.prof-form{display:flex;gap:.5rem;margin:.6rem 0}
+.prof-form input{flex:1;font:inherit;padding:.5rem .7rem;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.prof-erreur{color:var(--ko);min-height:1.2em;margin:0}
+.prof-l{display:block;margin:.7rem 0;border:0;padding:0}
+.prof-l select{font:inherit;margin-left:.4rem;padding:.3rem;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);max-width:100%}
+fieldset.prof-l label{display:block;margin:.25rem 0}
+fieldset.prof-l legend{padding:0;margin-bottom:.2rem}

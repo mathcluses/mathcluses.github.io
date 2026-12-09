@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-02a";
+  var VERSION="2026-12-09a";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -171,6 +171,77 @@
       }
       var xa=x0+k*u/b;
       return s+'<circle class="point" cx="'+xa+'" cy="'+y+'" r="4.5"/><text x="'+xa+'" y="'+(y-14)+'" text-anchor="middle" font-weight="700">A</text></svg>';
+    },
+
+    // fraction avec signe (5e, 4e) : fracS(-3,4) → « − 3/4 » ; fracS(6,3,true) → 2 quand elle tombe juste (entier)
+    fracS:function(n,d,entierSiPossible){
+      if(d<0){n=-n;d=-d}
+      if(entierSiPossible&&n%d===0)return n<0?"−"+(-n/d):String(n/d);
+      return (n<0?'<span class="nw">−&#8202;':'')+H.frac(Math.abs(n),d)+(n<0?'</span>':'');
+    },
+
+    // ----- CALCUL EN PLUSIEURS ÉTAPES (5e, 4e : additions de fractions, divisions, équations…) -----
+    // Un calcul trop long pour se faire de tête est découpé en étapes ; à chaque étape, l'élève choisit
+    // la bonne ligne parmi 4 propositions, et le calcul s'écrit au fur et à mesure sous l'énoncé
+    // (comme sur le cahier) :     1/2 + 1/3
+    //                           = 3/6 + 2/6      ← étape 1
+    //                           = 5/6            ← étape 2
+    // Le générateur renvoie { q: "Calcule : …", widget: h.etapes([...]), r: résultat (pour « Revoir »), correction }
+    // Chaque étape : { consigne: "On met au même dénominateur", r: "bonne ligne (HTML)", faux: ["…","…","…"],
+    //                  aide: "explication montrée si l'élève se trompe" (facultatif),
+    //                  texte: "Dénominateur commun : 6" (facultatif : ce qui s'écrit dans le calcul, si ce n'est pas le bouton),
+    //                  avant: "=" (facultatif : signe écrit devant la ligne ; "" pour une étape qui n'est pas une égalité,
+    //                          par exemple « Dénominateur commun : 6 », ou "⇔" pour une équation) }
+    // Une erreur à une étape : la bonne ligne s'affiche avec l'explication, l'élève touche « Continuer » et finit
+    // le calcul ; la question compte alors comme fausse. Juste seulement si toutes les étapes sont justes.
+    etapes:function(liste,o){
+      o=o||{};
+      return function(z,termine){
+        var i=0,erreurs=0,faites=[],debut=Date.now();
+        var ligne=function(e,contenu){
+          var a=e.avant===undefined?"=":e.avant;
+          return '<div class="et-ligne'+(a?'':' et-note')+'">'+(a?'<span class="et-eg">'+a+'</span>':'')+'<span class="et-val">'+contenu+'</span></div>';
+        };
+        function rendu(){
+          var e=liste[i];
+          var vus={},faux=(e.faux||[]).filter(function(f){var c=norm(f);if(c===norm(e.r)||vus[c])return false;vus[c]=1;return true});
+          var props=H.melange([e.r].concat(H.melange(faux).slice(0,(o.nb||4)-1)));
+          z.className="widget";
+          z.innerHTML='<div class="et-calc">'+faites.map(function(x){return ligne(x,x.texte||x.r)}).join("")+
+            (e.texte&&e.texte.indexOf(e.r)>=0
+              ?'<div class="et-ligne et-note et-encours"><span class="et-val">'+e.texte.split(e.r).join('<span class="et-trou">?</span>')+'</span></div></div>'
+              :'<div class="et-ligne et-encours"><span class="et-eg">'+(e.avant===undefined?"=":e.avant||"")+'</span><span class="et-trou">?</span></div></div>')+
+            '<p class="et-consigne"><b>Étape '+(i+1)+' / '+liste.length+'</b>'+(e.consigne?' · '+e.consigne:'')+'</p>'+
+            '<div class="choix et-choix'+(o.large?' large':'')+'"></div><div class="et-aide"></div>';
+          var zc=z.querySelector(".et-choix"),verrou=false;
+          props.forEach(function(p){
+            var b=document.createElement("button");b.type="button";b.innerHTML=p;
+            b.addEventListener("click",function(ev){
+              ev.stopPropagation();
+              if(verrou||Date.now()-debut<400)return;
+              verrou=true;zc.className+=" repondu";
+              var bon=norm(p)===norm(e.r);
+              [].forEach.call(zc.children,function(x,j){if(norm(props[j])===norm(e.r))x.className="bon"});
+              if(bon){setTimeout(suite,650);return}
+              erreurs++;b.className="faux";
+              var za=z.querySelector(".et-aide");
+              za.innerHTML=(e.aide?'<div>'+e.aide+'</div>':'')+'<button type="button" class="et-continuer">Continuer →</button>';
+              za.className="et-aide ko";
+              za.querySelector("button").addEventListener("click",function(ev2){ev2.stopPropagation();suite()});
+            });
+            zc.appendChild(b);
+          });
+        }
+        function suite(){
+          faites.push(liste[i]);i++;debut=Date.now();
+          if(i<liste.length){rendu();return}
+          // calcul terminé : il reste affiché en entier
+          z.innerHTML='<div class="et-calc fini">'+faites.map(function(x){return ligne(x,x.texte||x.r)}).join("")+'</div>';
+          termine(erreurs===0,erreurs?erreurs+" étape"+(erreurs>1?"s":"")+" fausse"+(erreurs>1?"s":""):"toutes les étapes justes",undefined,
+                  {verdict:erreurs?(erreurs>1?erreurs+" étapes étaient fausses.":"Une étape était fausse."):"Bravo, toutes les étapes sont justes !"});
+        }
+        rendu();
+      };
     }
   };
 
@@ -317,17 +388,22 @@
   }
 
   // ===== 5. LES ÉCRANS =====
-  var CATALOGUE_6E="../../../index.html?niveau=6eme";
+  // Niveau de la page (def.niveau : "6e" par défaut, "5e", "4e"…) : textes, lien « Chapitres de … » et clés d'enregistrement.
+  // La 6e garde ses clés « flash6|… » et son lien vers le catalogue du site ; les autres niveaux renvoient à leur page de chapitres.
+  var NIV="6e",PREFIXE="flash6";
+  function catalogue(){return NIV==="6e"?"../../../index.html?niveau=6eme":"../index.html"}
   var ICONE_RECOMMENCER='<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
   var ICONE_CHAPITRES='<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>';
   var GABARIT=
     // Liens du haut : vers les chapitres de 6e, et (pendant et après une série) vers les parties du chapitre
-    '<p class="retour"><a href="#" class="hide vers-parties" id="versParties"></a><a href="'+CATALOGUE_6E+'" class="vers-chapitres">← Chapitres de 6e</a></p>'+
+    '<p class="retour"><a href="#" class="hide vers-parties" id="versParties"></a><a href="{CAT}" class="vers-chapitres">← Chapitres de {N}</a></p>'+
     // Bandeau du chapitre : titre + illustration du chapitre (def.image)
-    '<header class="bandeau"><div><span class="sur">Questions flash · 6e</span><h1 id="titre"></h1></div><span class="ill-chap" id="illchap" aria-hidden="true"></span></header>'+
+    '<header class="bandeau"><div><span class="sur">Questions flash · {N}</span><h1 id="titre"></h1></div><span class="ill-chap" id="illchap" aria-hidden="true"></span></header>'+
     // Choix de la partie : un bouton = une série qui démarre tout de suite
     // (les titres à débloquer, par exemple le Permis rapporteur, sont en haut : c'est là qu'on lance leur test)
-    '<section id="accueil"><div class="titres hide" id="titres"></div><p class="muted" id="intro"></p><div class="parties" id="parties"></div></section>'+
+    '<section id="accueil"><div class="titres hide" id="titres"></div><p class="muted" id="intro"></p><div class="parties" id="parties"></div>'+
+      // Espace prof : fiche d'automatismes à imprimer (protégée par un mot de passe, voir ESPACE PROF plus bas)
+      '<p class="espace-prof"><button type="button" class="sec petit" id="prof">Espace prof · fiche à imprimer</button></p></section>'+
     // Question (toucher la carte après une réponse fait passer plus vite à la suivante)
     '<section class="card hide" id="carte" aria-live="polite">'+
       '<div class="top"><span class="muted" id="prog"></span><button class="sec petit" id="stop">Quitter</button></div>'+
@@ -346,7 +422,7 @@
       '<div class="tuiles">'+
         '<button type="button" class="tuile" id="encore"><span class="ill">'+ICONE_RECOMMENCER+'</span><span>Recommencer</span></button>'+
         '<button type="button" class="tuile" id="autre"><span class="ill" id="illautre"></span><span>Choisir une autre partie<small id="txtautre"></small></span></button>'+
-        '<a class="tuile" href="'+CATALOGUE_6E+'"><span class="ill">'+ICONE_CHAPITRES+'</span><span>Changer de chapitre</span></a>'+
+        '<a class="tuile" href="{CAT}"><span class="ill">'+ICONE_CHAPITRES+'</span><span>Changer de chapitre</span></a>'+
       '</div>'+
       '<details class="revoir"><summary>Revoir les questions</summary><ul id="list"></ul></details>'+
     '</section>';
@@ -389,7 +465,7 @@
   function afficherMedailles(){
     var liste=[];
     try{
-      Object.keys(localStorage).filter(function(k){return /^flash6\|.*\|titre\|/.test(k)}).sort().forEach(function(k){
+      Object.keys(localStorage).filter(function(k){return k.indexOf(PREFIXE+"|")===0&&/\|titre\|/.test(k)}).sort().forEach(function(k){
         var o=lireTitre(k);if(o&&o.medaille)liste.push(o);
       });
     }catch(e){}
@@ -407,6 +483,114 @@
     }).join("");
   }
 
+  // ===== 7. ESPACE PROF : FICHE D'AUTOMATISMES À IMPRIMER (A4) =====
+  // Bouton « Espace prof » en bas de chaque chapitre → mot de passe (une fois par appareil) → réglages :
+  // partie (ou test du chapitre), nombre de questions, avec les propositions (QCM : l'élève entoure)
+  // ou sans (l'élève écrit), corrigé sur une 2e page. La fiche s'ouvre dans un nouvel onglet, prête à imprimer
+  // (« Enregistrer au format PDF » dans la fenêtre d'impression). Les questions à manipuler (tracer au rapporteur…)
+  // ne s'impriment pas ; les calculs en étapes s'impriment avec des lignes à compléter (ou les 4 résultats en QCM).
+  // Le mot de passe n'est pas écrit en clair (empreinte SHA-256) ; sur un site public, c'est un simple verrou :
+  // il évite que les élèves tombent dessus, ce n'est pas une vraie sécurité. Pour le changer : calculer
+  // l'empreinte SHA-256 du nouveau mot de passe et la mettre dans EMPREINTE_PROF.
+  var EMPREINTE_PROF="f831f83ef77bc8bf924a00eb7e3b39764ef7b48ca7afa9fffda94e2a097f03a9";
+  function empreinte(t){
+    if(!window.crypto||!crypto.subtle)return Promise.resolve("");
+    return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){
+      return [].map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("");
+    });
+  }
+  function profOuvert(){try{return localStorage.getItem("flash-prof")===EMPREINTE_PROF}catch(e){return false}}
+  function espaceProf(def,sections){
+    var c=document.createElement("div");c.className="panneau-fond";c.setAttribute("role","dialog");
+    function fermer(){c.remove()}
+    c.addEventListener("click",function(e){if(e.target===c||e.target.closest(".fermer"))fermer()});
+    document.body.appendChild(c);
+    if(!profOuvert()){
+      c.innerHTML='<div class="panneau"><button type="button" class="sec petit fermer">Fermer</button><p class="muted">Espace prof</p><h2>Mot de passe</h2>'+
+        '<form class="prof-form"><input type="password" id="mdp-prof" autocomplete="current-password" aria-label="Mot de passe"> <button type="submit">Entrer</button></form><p class="prof-erreur" id="mdp-err"></p></div>';
+      var champ=c.querySelector("#mdp-prof");champ.focus();
+      c.querySelector("form").addEventListener("submit",function(e){
+        e.preventDefault();
+        empreinte(champ.value.trim()).then(function(h){
+          if(h===EMPREINTE_PROF){try{localStorage.setItem("flash-prof",h)}catch(_){}fermer();espaceProf(def,sections)}
+          else{c.querySelector("#mdp-err").textContent="Ce n’est pas le bon mot de passe.";champ.select()}
+        });
+      });
+      return;
+    }
+    var opts=sections.map(function(s,i){return '<option value="'+i+'"'+(s.test?" selected":"")+'>'+esc(s.nom)+'</option>'}).join("");
+    c.innerHTML='<div class="panneau"><button type="button" class="sec petit fermer">Fermer</button><p class="muted">Espace prof · '+esc(def.titre)+'</p><h2>Fiche à imprimer</h2>'+
+      '<label class="prof-l">Partie <select id="fp-partie">'+opts+'</select></label>'+
+      '<label class="prof-l">Nombre de questions <select id="fp-nb">'+[8,10,12,14,16,20].map(function(n){return '<option'+(n===12?" selected":"")+'>'+n+'</option>'}).join("")+'</select></label>'+
+      '<fieldset class="prof-l"><legend>Réponses</legend>'+
+        '<label><input type="radio" name="fp-mode" value="qcm" checked> avec les propositions (l’élève entoure)</label>'+
+        '<label><input type="radio" name="fp-mode" value="libre"> sans les propositions (l’élève écrit)</label></fieldset>'+
+      '<label class="prof-l"><input type="checkbox" id="fp-corrige" checked> ajouter le corrigé (2<sup>e</sup> page)</label>'+
+      '<p><button type="button" id="fp-go">Créer la fiche</button></p>'+
+      '<p class="muted petit-txt">La fiche s’ouvre dans un nouvel onglet : imprime-la, ou choisis « Enregistrer au format PDF ». Chaque clic donne une nouvelle série.</p>'+
+      '<p><button type="button" class="sec petit" id="fp-sortir">Verrouiller l’espace prof sur cet appareil</button></p></div>';
+    c.querySelector("#fp-sortir").addEventListener("click",function(){try{localStorage.removeItem("flash-prof")}catch(_){}fermer()});
+    c.querySelector("#fp-go").addEventListener("click",function(){
+      var s=sections[+c.querySelector("#fp-partie").value],n=+c.querySelector("#fp-nb").value;
+      var mode=c.querySelector('input[name="fp-mode"]:checked').value,corrige=c.querySelector("#fp-corrige").checked;
+      var w=window.open("","_blank");
+      if(!w){alert("Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour ce site.");return}
+      w.document.open();w.document.write(fiche(def,s,n,mode,corrige));w.document.close();
+    });
+  }
+  // une série imprimable : comme lancer(), sans les questions à manipuler
+  function serieImprimable(s,n){
+    var types=H.melange(s.types),res=[];
+    for(var j=0;j<n*4&&res.length<n;j++){
+      var t=types[j%types.length];
+      if(t.imprimable===false)continue;
+      var q,essais=0;
+      do{q=t.gen(H);essais++}while(essais<10&&res.some(function(p){return p.q===q.q}));
+      if(q.widget&&!q.liste){t.imprimable=false;continue}   // à manipuler : ne s'imprime pas
+      preparer(q);q.section=t.section;res.push(q);
+    }
+    return H.melange(res);
+  }
+  function fiche(def,s,n,mode,corrige){
+    var qs=serieImprimable(s,n);
+    var titre=NIV+" · "+def.titre+(s.test?"":" · "+s.nom);
+    if(!qs.length)return '<p style="font-family:sans-serif">Cette partie ne contient que des questions à manipuler à l’écran : elle ne s’imprime pas.</p>';
+    var corps=qs.map(function(q){
+      var rep="";
+      if(q.liste){                                  // calcul en étapes
+        var fin=q.liste[q.liste.length-1];
+        rep=mode==="qcm"?'<div class="fp-choix">'+H.melange([fin.r].concat(H.melange(fin.faux).slice(0,3))).map(function(c){return '<span class="fp-c">'+c+'</span>'}).join("")+'</div>'
+                        :'<div class="fp-lignes">'+q.liste.filter(function(e){return e.avant!==""}).map(function(){return '<i>=</i>'}).join("")+'</div>';
+      }else rep=mode==="qcm"?'<div class="fp-choix">'+q.choix.map(function(c){return '<span class="fp-c">'+c+'</span>'}).join("")+'</div>'
+                            :'<div class="fp-ecrire">Réponse : ……………………</div>';
+      return '<li class="fp-q"><div class="fp-enonce">'+q.q+'</div>'+rep+'</li>';
+    }).join("");
+    var cor=qs.map(function(q){return '<li>'+(q.liste?q.correction:'<b>'+q.r+'</b>'+(q.autres?" ou "+q.autres.join(" ou "):""))+'</li>'}).join("");
+    return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title>'+
+      '<style>'+STYLE_FICHE+'</style></head><body>'+
+      '<header class="fp-tete"><div><b>'+esc(titre)+'</b><span>Automatismes · '+qs.length+' questions'+(mode==="qcm"?" · entoure la bonne réponse":"")+'</span></div>'+
+      '<div class="fp-nom">Nom : ……………………………… Classe : ………… Date : …………</div></header>'+
+      '<ol class="fp-liste'+(qs.length>9?" deux":"")+'">'+corps+'</ol>'+
+      (corrige?'<section class="fp-corrige"><h2>Corrigé · '+esc(titre)+'</h2><ol>'+cor+'</ol></section>':'')+
+      '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>';
+  }
+  var STYLE_FICHE='@page{size:A4;margin:11mm 12mm}*{box-sizing:border-box}'+
+    'body{margin:0;font:10.5pt/1.35 "Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}'+
+    '.fp-tete{display:flex;justify-content:space-between;align-items:flex-end;gap:1em;border-bottom:2px solid #111;padding-bottom:.35em;margin-bottom:.6em}'+
+    '.fp-tete b{font-size:13pt;display:block}.fp-tete span{color:#444;font-size:9pt}.fp-nom{font-size:9.5pt;white-space:nowrap}'+
+    '.fp-liste{margin:0;padding-left:1.6em}.fp-liste.deux{columns:2;column-gap:1.6em}'+
+    '.fp-q{break-inside:avoid;margin:0 0 .55em;padding-bottom:.45em;border-bottom:1px dashed #bbb}'+
+    '.fp-enonce{font-weight:600}.fp-enonce svg{display:block;max-width:100%;height:auto;max-height:34mm;margin:.2em 0}'+
+    '.fp-choix{display:flex;flex-wrap:wrap;gap:.3em 1em;margin-top:.3em}.fp-choix>.fp-c{display:inline-flex;align-items:center;gap:.35em}'+
+    '.fp-choix>.fp-c:before{content:"";width:.75em;height:.75em;border:1.3px solid #333;border-radius:50%;flex:none}'+
+    '.fp-ecrire{margin-top:.35em;color:#444}.fp-lignes i{display:block;font-style:normal;border-bottom:1px dotted #888;height:1.9em;padding-top:.6em;color:#666}'+
+    '.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em}'+
+    '.frac>span:first-child{padding:0 .2em .05em;border-bottom:1px solid currentColor}.frac>span:last-child{padding:.05em .2em 0}'+
+    '.nw{white-space:nowrap}.fig .plein{fill:#bbb;stroke:#111;stroke-width:1.5}.fig .vide{fill:#fff;stroke:#111;stroke-width:1.5}'+
+    '.fig .trait{stroke:#111;stroke-width:1.5;fill:none}.fig .point{fill:#111}svg text{fill:#111}'+
+    '.fp-corrige{break-before:page}.fp-corrige h2{font-size:12pt;border-bottom:2px solid #111;padding-bottom:.3em}.fp-corrige ol{columns:2;column-gap:1.6em;font-size:9.5pt}.fp-corrige li{break-inside:avoid;margin-bottom:.35em}'+
+    '@media screen{body{max-width:190mm;margin:1em auto;padding:0 1em}}';
+
   // def.sections : [{ nom, image, types:[…] }, …]  (ou def.types seul pour un chapitre sans parties)
   //   image : petite illustration HTML de la partie (figure h.disque(…) ou mini-calcul), affichée sur son bouton
   //   groupe : catégorie (facultatif) : les parties qui se suivent avec le même groupe sont réunies sous ce titre
@@ -416,8 +600,9 @@
   // def.image : illustration du chapitre (bandeau, et bouton « Autre partie » de l'écran de fin)
   // def.titres : titres à débloquer (voir TITRES plus bas), par exemple le « Permis rapporteur » du chapitre Angles  // def.nbQuestions : questions par partie (10 par défaut) ; def.nbTest : questions du test (20 par défaut)
   function chapitre(def){
-    var main=$("flash");main.innerHTML=GABARIT;
-    document.title="6e · Questions flash : "+def.titre;
+    NIV=def.niveau||"6e";PREFIXE="flash"+parseInt(NIV,10);
+    var main=$("flash");main.innerHTML=GABARIT.replace(/\{N\}/g,NIV).replace(/\{CAT\}/g,catalogue());
+    document.title=NIV+" · Questions flash : "+def.titre;
     $("titre").textContent=def.titre;
     $("illchap").innerHTML=def.image||"";$("illautre").innerHTML=def.image||"";
     $("txtautre").textContent=def.titre;
@@ -456,7 +641,7 @@
     // « Maîtrisé » n'est possible qu'après 3 séries. Sous le niveau, une jauge de 4 barres (1 = Non acquis … 4 = Maîtrisé).
     // Plus tard, elle pourra montrer la progression enregistrée avec un compte élève.
     var BILAN=[[.4,"#c62828","Non acquis"],[.65,"#ef6c00","En cours"],[.85,"#7cb342","Acquis"],[1.01,"#2e7d32","Maîtrisé"]];
-    var cle=function(s){return "flash6|"+def.titre+"|"+s.nom};
+    var cle=function(s){return PREFIXE+"|"+def.titre+"|"+s.nom};
     var GARDER=10;                                   // nombre de séries gardées par partie (visibles en touchant le badge)
     // séries enregistrées d'une partie, de la plus ancienne à la plus récente : { p: réussite de 0 à 1, b: bonnes réponses,
     // n: questions, d: date }. (Ancien format : juste des nombres p.)
@@ -553,15 +738,15 @@
     // La première fois : la médaille tombe sur l'écran et un tampon « validé » s'y écrase ; ensuite elle reste
     // affichée sur le côté de l'écran. Comme les pastilles, c'est enregistré dans le navigateur de l'appareil.
     // titres du chapitre + badge légendaire de son domaine (../commun/domaines.js, s'il est chargé)
-    var titres=(def.titres||[]).concat(window.DOMAINES_6E?DOMAINES_6E.titresDe(def.titre):[]);
+    var titres=(def.titres||[]).concat(NIV==="6e"&&window.DOMAINES_6E?DOMAINES_6E.titresDe(def.titre):[]);
     function legendaire(t){return t.medaille&&t.medaille[3]==="legende"}
-    function cleTitre(t){return "flash6|"+(t.chapitre||def.titre)+"|titre|"+t.nom}
+    function cleTitre(t){return PREFIXE+"|"+(t.chapitre||def.titre)+"|titre|"+t.nom}
     // image d'un titre : sa médaille (t.medaille = [texte du haut, texte du bas]), sinon t.image
     function imageTitre(t){return t.medaille?H.medaille.apply(null,t.medaille):typeof t.image==="function"?t.image():(t.image||"🏅")}
     function etatTitre(t){
       if(t.test){var o0=lireTitre(cleTitre(t));return {obtenable:false,date:o0&&o0.date}}   // obtenu seulement par son test
       if(t.requiert){                                // titres d'autres chapitres déjà obtenus
-        var o2=lireTitre(cleTitre(t)),n=t.requiert.filter(function(r){return lireTitre("flash6|"+r.chapitre+"|titre|"+r.nom)}).length;
+        var o2=lireTitre(cleTitre(t)),n=t.requiert.filter(function(r){return lireTitre(PREFIXE+"|"+r.chapitre+"|titre|"+r.nom)}).length;
         return {faits:n,total:t.requiert.length,obtenable:n===t.requiert.length,date:o2&&o2.date};
       }
       if(t.serie){                                   // compteur : séries réussies d'affilée, en partant de la dernière
@@ -805,6 +990,7 @@
       e.preventDefault();passer();
     });
 
+    $("prof").addEventListener("click",function(){espaceProf(def,sections)});
     if(sections.length===1)$("autre").className="tuile hide";   // pas d'autre partie à choisir
     function accueil(){clearTimeout(attente);attente=null;majEtats();main.className="";document.body.classList.remove("en-serie");$("versParties").className="hide vers-parties";$("carte").className="card hide";$("fin").className="hide";$("accueil").className="";window.scrollTo(0,0)}
     $("versParties").addEventListener("click",function(e){e.preventDefault();e.stopPropagation();accueil()});

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>4e · Questions flash : Fractions et inverse</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 4e : FRACTIONS ET INVERSE
+  D'après le programme du cycle 4 (4e) et le chapitre 7 « Fractions et inverse » (cours et fiche d'exercices) :
+  rappels (simplifier, comparer), addition et soustraction de fractions quelconques (avec des nombres relatifs),
+  produit de fractions et règle des signes, inverse d'un nombre, division par une fraction, priorités, problèmes.
+
+  Moteur : ../../../6eme/questions-flash/commun/flash.js (niveau: "4e").
+  Calculs EN ÉTAPES (commun/fractions-calcul.js) : à chaque étape, l'élève choisit la bonne ligne parmi 4.
+  QCM avec des fractions négatives : FRAC.choixSignes (propositions écrites avec le signe −).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script>
+(function(){
+  var F=FLASH.outils.frac, O=FLASH.outils, R=FRAC, S=O.fracS;
+
+  function compare(h,gauche,vg,droite,vd,correction){
+    var r=vg<vd?"&lt;":vg>vd?"&gt;":"=";
+    return { q: "Complète avec &lt;, = ou &gt; : "+h.nw(gauche+" … "+droite), choix: ["&lt;","=","&gt;"], r: r, correction: correction };
+  }
+  function irred(h,d1,d2,plusQue1){
+    var n,d;do{d=h.rnd(d1,d2);n=plusQue1?h.rnd(d+1,3*d):h.rnd(1,d-1)}while(h.pgcd(n,d)!==1||n%d===0);return [n,d];
+  }
+  // fraction (avec signe éventuel) non entière, de dénominateur entre d1 et d2
+  function fr(h,d1,d2,signe){
+    var n,d;do{d=h.rnd(d1,d2);n=h.rnd(1,2*d)}while(n%d===0);
+    return [signe&&h.choix([true,false])?-n:n,d];
+  }
+  // QCM d'une fraction avec signe
+  function qcm(h,q,bonne,pieges,correction){
+    var c=R.choixSignes(h,bonne,pieges);
+    return { q:q, choix:c.choix, r:c.r, correction:correction };
+  }
+  function par(f){return f[0]<0?"("+S(f[0],f[1])+")":S(f[0],f[1])}   // entre parenthèses si négative
+
+  FLASH.chapitre({
+    niveau: "4e",
+    titre: "Fractions et inverse",
+    image: F(3,5)+" ÷ "+F(2,7),
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis fractions 4e", medaille:["PERMIS","FRACTIONS 4e","÷"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu maîtrises les fractions de 4e.", tampon:"Validé" }],
+    sections: [
+
+      // =================================================================== RAPPELS
+      { groupe: "Rappels", nom: "Simplifier et comparer", image: F(48,54)+" = "+F(8,9), types: [
+        { nom: "Forme irréductible",
+          gen: function(h){
+            var r=irred(h,2,15,h.choix([true,false])),k=h.choix([2,3,4,5,6,7,8,9,12,15]);
+            return { q: "Quelle est la forme irréductible de "+F(r[0]*k,r[1]*k)+" ?", fraction:r, pieges:[[r[0]*k-1,r[1]*k-1],[r[1],r[0]],[r[0],r[1]*k]],
+                     correction: "On divise en haut et en bas par "+k+" : "+F(r[0]*k+" ÷ "+k,r[1]*k+" ÷ "+k)+" = "+F(r[0],r[1])+"." };
+          } },
+        { nom: "Compléter une égalité",
+          gen: function(h){
+            var b=h.rnd(2,15),a=h.rnd(1,20),k=h.rnd(2,12),haut=h.choix([true,false]);
+            if(haut)return { q: F(a,b)+" = "+F("…",k*b), r:k*a, pieges:[a+k*b-b,k*b],
+                             correction: b+" × "+k+" = "+(k*b)+", donc "+a+" × "+k+" = "+(k*a)+"." };
+            return { q: F(a,b)+" = "+F(k*a,"…"), r:k*b, pieges:[b+k*a-a,k*a],
+                     correction: a+" × "+k+" = "+(k*a)+", donc "+b+" × "+k+" = "+(k*b)+"." };
+          } },
+        { nom: "Comparer deux fractions",
+          gen: function(h){
+            var b,d;do{b=h.rnd(2,9);d=h.rnd(2,9)}while(b===d);
+            var a=h.rnd(1,2*b),c;do{c=h.rnd(1,2*d)}while(a*d===c*b&&h.rnd(0,3));
+            var L=R.ppcm(b,d);
+            return compare(h,F(a,b),a/b,F(c,d),c/d,"Sur "+L+" : "+F(a,b)+" = "+F(a*L/b,L)+" et "+F(c,d)+" = "+F(c*L/d,L)+".");
+          } },
+        { nom: "Comparer avec des nombres négatifs",
+          gen: function(h){
+            var f1=fr(h,2,9,true),f2=fr(h,2,9,true);
+            if(R.val(f1)*R.val(f2)>0&&h.choix([true,false]))f2=[-f2[0],f2[1]];
+            var v1=R.val(f1),v2=R.val(f2);
+            return compare(h,S(f1[0],f1[1]),v1,S(f2[0],f2[1]),v2,
+              v1*v2<0?"Un nombre négatif est toujours plus petit qu’un nombre positif.":
+              "Sur "+R.ppcm(f1[1],f2[1])+" : "+S(f1[0]*R.ppcm(f1[1],f2[1])/f1[1],R.ppcm(f1[1],f2[1]))+" et "+S(f2[0]*R.ppcm(f1[1],f2[1])/f2[1],R.ppcm(f1[1],f2[1]))+(v1<0?" (entre deux négatifs, le plus petit est celui qui est le plus loin de 0).":"."));
+          } }
+      ]},
+
+      // =================================================================== ADDITIONNER, SOUSTRAIRE
+      { groupe: "Additionner et soustraire", nom: "Dénominateurs différents (en étapes)", affiche: "Dénominateurs différents · en étapes", nb: 8,
+        image: F(2,3)+" + "+F(3,5), types: [
+        { nom: "Dénominateurs premiers entre eux",
+          gen: function(h){
+            var b,d;do{b=h.rnd(2,9);d=h.rnd(2,9)}while(b===d||h.pgcd(b,d)!==1||b*d>63);
+            var t1=fr(h,b,b),t2=fr(h,d,d),o=h.choix(["+","−"]);
+            if(o==="−"&&R.val(t1)<R.val(t2)&&h.choix([true,false])){var t=t1;t1=t2;t2=t}
+            return R.question(R.ecr(t1)+R.terme(o,t2),R.etapesSomme(t1,o,t2).etapes);
+          } },
+        { nom: "Dénominateurs avec un diviseur commun",
+          gen: function(h){
+            var c=h.choix([[4,6],[6,8],[6,9],[8,12],[6,10],[9,12],[10,15],[4,10],[12,18],[6,15],[10,12],[8,10]]);
+            if(h.choix([true,false]))c=[c[1],c[0]];
+            var t1=fr(h,c[0],c[0]),t2=fr(h,c[1],c[1]),o=h.choix(["+","−"]);
+            return R.question(R.ecr(t1)+R.terme(o,t2),R.etapesSomme(t1,o,t2).etapes);
+          } }
+      ]},
+
+      { groupe: "Additionner et soustraire", nom: "Avec des nombres relatifs (en étapes)", affiche: "Avec des relatifs · en étapes", nb: 8,
+        image: S(-2,3)+" + "+F(3,4), types: [
+        { nom: "Fraction négative en premier",
+          gen: function(h){
+            var b,d;do{b=h.rnd(2,9);d=h.rnd(2,12)}while(b===d||R.ppcm(b,d)>60);
+            var t1=fr(h,b,b),t2=fr(h,d,d);t1=[-Math.abs(t1[0]),b];
+            var o=h.choix(["+","−"]);
+            return R.question(R.ecr(t1)+R.terme(o,t2),R.etapesSomme(t1,o,t2).etapes);
+          } },
+        { nom: "Résultat négatif",
+          gen: function(h){
+            var b,d;do{b=h.rnd(2,9);d=h.rnd(2,9)}while(b===d||R.ppcm(b,d)>45);
+            var t1,t2;do{t1=fr(h,b,b);t2=fr(h,d,d)}while(R.val(t1)>=R.val(t2));
+            return R.question(R.ecr(t1)+R.terme("−",t2),R.etapesSomme(t1,"−",t2).etapes);
+          } }
+      ]},
+
+      { groupe: "Additionner et soustraire", nom: "Entier et fraction (en étapes)", affiche: "Entier et fraction · en étapes", nb: 8,
+        image: "2 − "+F(7,3), types: [
+        { nom: "Entier ± fraction",
+          gen: function(h){
+            var b=h.rnd(2,12),n=h.rnd(1,9),a,o=h.choix(["+","−"]);
+            do{a=h.rnd(1,4*b)}while(a%b===0);
+            return R.question(n+R.terme(o,[a,b]),R.etapesEntier(n,o,[a,b],true).etapes);
+          } },
+        { nom: "Fraction ± entier",
+          gen: function(h){
+            var b=h.rnd(2,12),n=h.rnd(1,5),o=h.choix(["+","−"]),f=fr(h,b,b,true);
+            return R.question(R.ecr(f)+(o==="+"?" + ":" − ")+n,R.etapesEntier(n,o,f,false).etapes);
+          } }
+      ]},
+
+      // =================================================================== MULTIPLIER
+      { groupe: "Multiplier", nom: "Produit de fractions", image: F(3,4)+" × "+F(7,2), types: [
+        { nom: "Produit de deux fractions",
+          gen: function(h){
+            var t1=fr(h,2,9),t2=fr(h,2,9),n=t1[0]*t2[0],d=t1[1]*t2[1],r=R.red([n,d]);
+            return qcm(h,R.ecr(t1)+" × "+R.ecr(t2)+" = ?",[n,d],[[t1[0]+t2[0],t1[1]+t2[1]],[t1[0]*t2[1],t1[1]*t2[0]],[n,t1[1]+t2[1]]],
+              F(t1[0]+" × "+t2[0],t1[1]+" × "+t2[1])+" = "+F(n,d)+(r[1]!==d?" = "+S(r[0],r[1],true):"")+".");
+          } },
+        { nom: "Avec des signes",
+          gen: function(h){
+            var t1=fr(h,2,9,true),t2=fr(h,2,9,true);
+            if(t1[0]>0&&t2[0]>0)t1=[-t1[0],t1[1]];
+            var n=t1[0]*t2[0],d=t1[1]*t2[1],r=R.red([n,d]);
+            var nb=(t1[0]<0)+(t2[0]<0);
+            return qcm(h,R.ecr(t1)+" × "+par(t2)+" = ?",[n,d],[[-n,d],[t1[0]*t2[1],t1[1]*t2[0]]],
+              (nb===1?"Un seul facteur négatif : le produit est négatif. ":"Deux facteurs négatifs : le produit est positif. ")+
+              F(Math.abs(t1[0])+" × "+Math.abs(t2[0]),t1[1]+" × "+t2[1])+" = "+F(Math.abs(n),d)+(r[1]!==d?" = "+F(Math.abs(r[0]),r[1]):"")+".");
+          } },
+        { nom: "Entier × fraction",
+          gen: function(h){
+            var f=fr(h,2,12,true),k=h.rnd(2,9)*(h.rnd(0,3)?1:-1),r=R.red([k*f[0],f[1]]);
+            return qcm(h,(k<0?"("+k+")":k)+" × "+R.ecr(f)+" = ?",[k*f[0],f[1]],[[k*f[0],k*f[1]],[f[0]+k,f[1]],[-k*f[0],f[1]]],
+              ((k<0?"("+k+")":k)+" × "+R.ecr(f)+" = "+S(k*f[0],f[1])+(r[1]!==f[1]?" = "+S(r[0],r[1],true):"")+" : on ne multiplie que le numérateur.").replace(/-/g,"−"));
+          } },
+        { nom: "Signe d’un produit ou d’un quotient",
+          gen: function(h){
+            var t1=fr(h,2,9,true),t2=fr(h,2,9,true),op=h.choix(["×","÷"]);
+            var d2=h.choix([true,false])?[-t2[0],-t2[1]]:t2;      // parfois le signe est au dénominateur : 6/−11
+            var ecr2=d2[1]<0?F(d2[0],"−"+(-d2[1])):R.ecr(d2);
+            var neg=(t1[0]<0)+(d2[0]<0)+(d2[1]<0);
+            return { q: "Quel est le signe de "+h.nw(R.ecr(t1)+" "+op+" "+(d2[0]<0||d2[1]<0?"("+ecr2+")":ecr2))+" ?", choix:["positif","négatif"], r: neg%2?"négatif":"positif",
+                     correction: "On compte les signes − : "+neg+". "+(neg%2?"Un nombre impair de signes − : négatif.":"Un nombre pair de signes − : positif.") };
+          } }
+      ]},
+
+      { groupe: "Multiplier", nom: "Simplifier avant de multiplier (en étapes)", affiche: "Simplifier un produit · en étapes", nb: 8,
+        image: F(7,15)+" × "+F(35,11), types: [
+        { nom: "Produit à simplifier",
+          gen: function(h){
+            // un facteur commun k entre le numérateur de l’un et le dénominateur de l’autre
+            var k=h.choix([2,3,4,5,6,7]),a,b,c,d;
+            do{a=h.rnd(1,7);b=h.rnd(2,9);c=h.rnd(1,7);d=h.rnd(2,9)}while(h.pgcd(a,b)!==1||h.pgcd(c,d)!==1);
+            var t1=[a*k,b],t2=[c,d*k];if(h.choix([true,false])){t1=[a,b*k];t2=[c*k,d]}
+            if(h.rnd(0,2)===0)t1=[-t1[0],t1[1]];
+            return R.question(R.ecr(t1)+" × "+R.ecr(t2),R.etapesProduit(t1,t2).etapes);
+          } }
+      ]},
+
+      { groupe: "Multiplier", nom: "Fraction d’une fraction", image: F(3,4)+" de "+F(2,5), types: [
+        { nom: "Prendre une fraction d’une fraction",
+          gen: function(h){
+            var t1=irred(h,2,9),t2=irred(h,2,9),n=t1[0]*t2[0],d=t1[1]*t2[1],r=R.red([n,d]);
+            return { q: "Combien vaut "+F(t1[0],t1[1])+" de "+F(t2[0],t2[1])+" ?", fraction:r, pieges:[[t1[0]+t2[0],t1[1]+t2[1]],[t1[0]*t2[1],t1[1]*t2[0]]],
+                     correction: "Prendre "+F(t1[0],t1[1])+" de "+F(t2[0],t2[1])+", c’est multiplier : "+F(t1[0]+" × "+t2[0],t1[1]+" × "+t2[1])+" = "+F(n,d)+(r[1]!==d?" = "+F(r[0],r[1]):"")+"." };
+          } },
+        { nom: "Fraction d’une quantité",
+          gen: function(h){
+            var d=h.rnd(3,12),n=h.rnd(1,d-1),q=h.rnd(2,20),tot=q*d;
+            return { q: F(n,d)+" × "+tot+" = ?", r:n*q, pieges:[q,tot*n,n+q],
+                     correction: tot+" ÷ "+d+" = "+q+", puis "+n+" × "+q+" = "+(n*q)+"." };
+          } }
+      ]},
+
+      // =================================================================== INVERSE ET DIVISION
+      { groupe: "Inverse et division", nom: "Inverse d’un nombre", image: "inverse de "+F(2,3), types: [
+        { nom: "Inverse d’une fraction",
+          gen: function(h){
+            var f=irred(h,2,12,h.choix([true,false]));if(h.choix([true,false]))f=[-f[0],f[1]];
+            var inv=f[0]<0?[-f[1],-f[0]]:[f[1],f[0]];
+            var pro=[R.ecr(inv,true),R.ecr([-inv[0],inv[1]],true),R.ecr(f,true),R.ecr([-f[0],f[1]],true),R.ecr([1,f[1]]),R.ecr([f[0]+f[1],f[1]],true)];
+            pro=pro.filter(function(x,i){return pro.indexOf(x)===i});
+            return { q: "Quel est l’inverse de "+R.ecr(f)+" ?", choix:h.melange(pro), r:pro[0],
+                     correction: "On échange numérateur et dénominateur (le signe ne change pas) : "+R.ecr(f)+" × "+par(inv)+" = 1." };
+          } },
+        { nom: "Inverse d’un entier",
+          gen: function(h){
+            var n=h.rnd(2,12)*(h.rnd(0,2)?1:-1),inv=[n<0?-1:1,Math.abs(n)];
+            var pro=[R.ecr(inv),String(-n).replace("-","−"),R.ecr([-inv[0],inv[1]]),String(n).replace("-","−"),"0",R.ecr([n<0?1:-1,Math.abs(n)+1])];
+            pro=pro.filter(function(x,i){return pro.indexOf(x)===i});
+            return { q: "Quel est l’inverse de "+String(n).replace("-","−")+" ?", choix:h.melange(pro), r:pro[0],
+                     correction: "L’inverse de "+String(n).replace("-","−")+" est "+R.ecr(inv)+", car "+String(n).replace("-","−")+" × "+par(inv)+" = 1. (L’opposé, c’est autre chose : "+String(-n).replace("-","−")+".)" };
+          } },
+        { nom: "Inverse d’un nombre décimal",
+          gen: function(h){
+            var c=h.choix([[0.5,2],[0.25,4],[0.2,5],[0.1,10],[0.01,100],[2,0.5],[4,0.25],[5,0.2],[10,0.1],[0.125,8],[8,0.125]]);
+            return { q: "Quel est l’inverse de "+h.nb(c[0])+" ?", r:c[1], pieges:[-c[0],c[0]*10,1-c[0]>0?1-c[0]:c[0]+1],
+                     correction: h.nb(c[0])+" × "+h.nb(c[1])+" = 1 : l’inverse de "+h.nb(c[0])+" est "+h.nb(c[1])+"." };
+          } },
+        { nom: "Sont-ils inverses ?",
+          gen: function(h){
+            var c=h.choix([[["0,25","4"],1],[["0,1","10"],1],[["0,333","3"],0],[["0,5","2"],1],[[F(1,3),"3"],1],[["0,101","100"],0],
+                           [["0,2","5"],1],[["0,2","2"],0],[[F(3,4),F(4,3)],1],[[F(3,4),S(-3,4)],0],[[S(-2,5),S(-5,2)],1],[[S(-2,5),F(5,2)],0],[["1,5",F(2,3)],1],[["10","0,01"],0]]);
+            return { q: h.nw(c[0][0]+" et "+c[0][1])+" sont-ils inverses l’un de l’autre ?", choix:["oui","non"], r:c[1]?"oui":"non",
+                     correction: "Deux nombres sont inverses quand leur produit est égal à 1. "+(c[1]?"Ici le produit vaut 1.":"Ici le produit ne vaut pas 1.") };
+          } }
+      ]},
+
+      { groupe: "Inverse et division", nom: "Diviser par une fraction (en étapes)", affiche: "Diviser par une fraction · en étapes", nb: 8,
+        image: F(3,5)+" ÷ "+F(2,7), types: [
+        { nom: "Quotient de deux fractions",
+          gen: function(h){
+            var t1=fr(h,2,9),t2=fr(h,2,9);
+            return R.question(R.ecr(t1)+" ÷ "+R.ecr(t2),R.etapesQuotient(t1,t2).etapes);
+          } },
+        { nom: "Quotient avec des signes",
+          gen: function(h){
+            var t1=fr(h,2,9,true),t2=fr(h,2,9,true);if(t1[0]>0&&t2[0]>0)t2=[-t2[0],t2[1]];
+            return R.question(R.ecr(t1)+" ÷ "+par(t2),R.etapesQuotient(t1,t2).etapes);
+          } },
+        { nom: "Fraction ÷ entier",
+          gen: function(h){
+            var t1=fr(h,2,9),n=h.rnd(2,9);
+            return R.question(R.ecr(t1)+" ÷ "+n,R.etapesQuotient(t1,[n,1]).etapes);
+          } }
+      ]},
+
+      { groupe: "Inverse et division", nom: "Diviser : calcul direct", image: F(1,6)+" ÷ "+F(1,3), types: [
+        { nom: "Quotient direct",
+          gen: function(h){
+            var t1=fr(h,2,9,true),t2=fr(h,2,9),n=t1[0]*t2[1],d=t1[1]*t2[0],r=R.red([n,d]);
+            return qcm(h,R.ecr(t1)+" ÷ "+R.ecr(t2)+" = ?",[n,d],[[t1[0]*t2[0],t1[1]*t2[1]],[t1[1]*t2[0],t1[0]*t2[1]],[-n,d]],
+              R.ecr(t1)+" ÷ "+R.ecr(t2)+" = "+R.ecr(t1)+" × "+F(t2[1],t2[0])+" = "+S(n,d)+(r[1]!==d||r[0]!==n?" = "+S(r[0],r[1],true):"")+".");
+          } },
+        { nom: "Diviser par un entier",
+          gen: function(h){
+            var t1=fr(h,2,9),n=h.rnd(2,9),r=R.red([t1[0],t1[1]*n]);
+            return qcm(h,R.ecr(t1)+" ÷ "+n+" = ?",[t1[0],t1[1]*n],[[t1[0]*n,t1[1]],[t1[0],t1[1]+n]],
+              "Diviser par "+n+", c’est multiplier par "+F(1,n)+" : "+F(t1[0],t1[1]+" × "+n)+" = "+F(t1[0],t1[1]*n)+(r[1]!==t1[1]*n?" = "+R.ecr(r,true):"")+".");
+          } },
+        { nom: "Diviser par une fraction unitaire",
+          gen: function(h){
+            var n=h.rnd(1,9),k=h.rnd(2,9);
+            return { q: n+" ÷ "+F(1,k)+" = ?", r:n*k, pieges:[n,k],
+                     correction: "Diviser par "+F(1,k)+", c’est multiplier par "+k+" : "+n+" × "+k+" = "+(n*k)+"." };
+          } }
+      ]},
+
+      // =================================================================== PRIORITÉS
+      { groupe: "Calculs avec priorités", nom: "Priorités (en étapes)", affiche: "Priorités · en étapes", nb: 8,
+        image: F(6,7)+" − "+F(4,7)+" × "+F(5,2), types: [
+        { nom: "Fraction ± produit",
+          gen: function(h){
+            var p1=irred(h,2,7),p2=irred(h,2,7),P=R.red([p1[0]*p2[0],p1[1]*p2[1]]);
+            if(P[1]>18)return this.gen(h);
+            var b=h.choix([P[1],P[1]*2,h.rnd(2,6)]),a;do{a=h.rnd(1,2*b)}while(a%b===0);
+            var o=h.choix(["+","−"]),s=o==="+"?1:-1,t1=[a,b],v=a/b+s*R.val(P);
+            var depart=R.ecr(t1)+R.terme(o,p1)+" × "+R.ecr(p2);
+            var mauvais=(a/b+s*p1[0]/p1[1])*p2[0]/p2[1];
+            var e1=R.etape("On commence par la multiplication",[R.ecr(t1)+R.terme(o,P,true),v],[
+              [R.ecr(R.red([Math.round(mauvais*p1[1]*p2[1]*b),p1[1]*p2[1]*b]),true),mauvais],
+              [R.ecr(t1)+R.terme(o,R.red([p1[0]*p2[1],p1[1]*p2[0]]),true),a/b+s*p1[0]*p2[1]/(p1[1]*p2[0])],
+              [R.ecr(t1)+R.terme(o,[p1[0]+p2[0],p1[1]+p2[1]]),a/b+s*(p1[0]+p2[0])/(p1[1]+p2[1])],
+              [R.ecr(t1)+R.terme(o==="+"?"−":"+",P,true),a/b-s*R.val(P)],
+              [R.ecr(t1)+R.terme(o,[p1[0]*p2[0],p1[1]+p2[1]]),a/b+s*p1[0]*p2[0]/(p1[1]+p2[1])]],
+              "La multiplication est prioritaire : "+R.ecr(p1)+" × "+R.ecr(p2)+" = "+R.ecr(P,true)+".");
+            var et=[e1];
+            if(P[1]===1){                                    // le produit est un entier : fraction ± entier
+              et=et.concat(R.etapesEntier(P[0],o,t1,false).etapes);
+            }else et=et.concat(R.etapesSomme(t1,o,P,{denominateur:false}).etapes);
+            return R.question(depart,et);
+          } },
+        { nom: "Parenthèse puis produit",
+          gen: function(h){
+            var b=h.rnd(2,9),a,c;do{a=h.rnd(1,2*b);c=h.rnd(1,2*b)}while(a===c||a%b===0||c%b===0);
+            var o=h.choix(["+","−"]),s=o==="+"?1:-1,par1=[a+s*c,b],m=irred(h,2,9);
+            if(par1[0]===0)return this.gen(h);
+            var Pr=R.red(par1),v=R.val(Pr)*R.val(m);
+            var depart="("+F(a,b)+(o==="+"?" + ":" − ")+F(c,b)+") × "+R.ecr(m);
+            var e1=R.etape("On calcule d’abord la parenthèse",[R.ecr(Pr,true)+" × "+R.ecr(m),v],[
+              [R.ecr([a-s*c,b],true)+" × "+R.ecr(m),(a-s*c)/b*R.val(m)],
+              [R.ecr([a+s*c,2*b])+" × "+R.ecr(m),(a+s*c)/(2*b)*R.val(m)],
+              [F(a,b)+(o==="+"?" + ":" − ")+R.ecr(R.red([c*m[0],b*m[1]]),true),a/b+s*c*m[0]/(b*m[1])],
+              [R.ecr([-Pr[0],Pr[1]],true)+" × "+R.ecr(m),-v]],
+              "La parenthèse d’abord : "+F(a,b)+(o==="+"?" + ":" − ")+F(c,b)+" = "+R.ecr(Pr,true)+".");
+            var et=[e1];
+            if(Pr[1]===1){                                   // entier × fraction : une étape
+              var r=R.red([Pr[0]*m[0],m[1]]);
+              et.push(R.etape("On multiplie",[R.ecr(r,true),v],[[R.ecr([Pr[0]*m[0],Pr[0]*m[1]],true),R.val(m)],[R.ecr([-r[0],r[1]],true),-v],[R.ecr([Pr[0]+m[0],m[1]],true),(Pr[0]+m[0])/m[1]],[R.ecr([r[0]+1,r[1]],true),(r[0]+1)/r[1]],[R.ecr([r[0],r[1]+1],true),r[0]/(r[1]+1)],[R.ecr([r[0]+2,r[1]],true),(r[0]+2)/r[1]],[R.ecr([r[0]-1,r[1]],true),(r[0]-1)/r[1]]],
+                "On ne multiplie que le numérateur."));
+            }else et=et.concat(R.etapesProduit(Pr,m).etapes);
+            return R.question(depart,et);
+          } }
+      ]},
+
+      // =================================================================== PROBLÈMES
+      { groupe: "Problèmes", nom: "Problèmes", image: "🧩", types: [
+        { nom: "Fraction du reste",
+          gen: function(h){
+            var f1=irred(h,2,6),f2=irred(h,2,6),reste=[f1[1]-f1[0],f1[1]],v=R.red([f2[0]*reste[0],f2[1]*reste[1]]);
+            return { q: "Un marchand vend "+F(f1[0],f1[1])+" de sa marchandise en décembre, puis "+F(f2[0],f2[1])+" de ce qu’il reste en janvier. Quelle fraction de la marchandise a-t-il vendue en janvier ?",
+                     fraction:v, pieges:[[f2[0],f2[1]],[f2[0]*f1[0],f2[1]*f1[1]],[f1[0]+f2[0],f1[1]+f2[1]]],
+                     correction: "Il reste "+F(f1[1],f1[1])+" − "+F(f1[0],f1[1])+" = "+F(reste[0],reste[1])+". En janvier : "+F(f2[0],f2[1])+" × "+F(reste[0],reste[1])+" = "+F(f2[0]*reste[0],f2[1]*reste[1])+(v[1]!==f2[1]*reste[1]?" = "+F(v[0],v[1]):"")+"." };
+          } },
+        { nom: "Combien de parts ?",
+          gen: function(h){
+            var k=h.choix([2,3,4,5,6,8,10]),n=h.rnd(1,6),tot=n;
+            var u=h.choix([["litre","bouteilles de "+F(1,k)+" L"],["kg","sachets de "+F(1,k)+" kg"],["heure","séances de "+F(1,k)+" h"]]);
+            return { q: "Avec "+tot+" "+u[0]+(tot>1?"s":"")+", combien de "+u[1]+" peut-on faire ?", r:tot*k, pieges:[tot,k,tot+k],
+                     correction: tot+" ÷ "+F(1,k)+" = "+tot+" × "+k+" = "+(tot*k)+"." };
+          } },
+        { nom: "Quel est le reste ?",
+          gen: function(h){
+            var b=h.choix([3,4,6,8,12]),d=h.choix([2,3,4,6,8,12]),a,c;
+            do{a=h.rnd(1,b-1);c=h.rnd(1,d-1)}while(a/b+c/d>=1||h.pgcd(a,b)!==1||h.pgcd(c,d)!==1);
+            var L=R.ppcm(b,d),rest=R.red([L-a*L/b-c*L/d,L]);
+            return { q: "Léon mange "+F(a,b)+" d’une tablette de chocolat, Léonie en mange "+F(c,d)+". Quelle fraction reste-t-il pour Léo ?",
+                     fraction:rest, pieges:[[a+c,b+d],[b+d-a-c,b+d],[a*L/b+c*L/d,L]],
+                     correction: "1 − "+F(a,b)+" − "+F(c,d)+" = "+F(L,L)+" − "+F(a*L/b,L)+" − "+F(c*L/d,L)+" = "+F(L-a*L/b-c*L/d,L)+(rest[1]!==L?" = "+F(rest[0],rest[1]):"")+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>
