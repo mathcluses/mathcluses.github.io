@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-09f";
+  var VERSION="2026-12-09g";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -493,9 +493,9 @@
   // ne s'impriment pas ; les calculs en étapes s'impriment avec des lignes à compléter (ou les 4 résultats en QCM).
   // Le mot de passe n'est pas écrit en clair (empreinte SHA-256) ; sur un site public, c'est un simple verrou :
   // il évite que les élèves tombent dessus, ce n'est pas une vraie sécurité. Pour le changer : calculer
-  // l'empreinte SHA-256 du nouveau mot de passe (écrit en minuscules) et la mettre dans EMPREINTE_PROF.
-  // Majuscules et minuscules sont acceptées pareil à la saisie.
-  var EMPREINTE_PROF="cce38cf7ab7c42d81d8327d5d0637182a0891853e2c993e4da41b36c0733cfb0";
+  // l'empreinte SHA-256 du nouveau mot de passe (écrit en minuscules, sans espaces) et la mettre dans EMPREINTE_PROF.
+  // À la saisie, majuscules et espaces ne comptent pas (« Big Mountain 74 » = « bigmountain74 »).
+  var EMPREINTE_PROF="4b55974607da38100a44f640beb52dcb8bad8369bf182ab65a60eaf86e0acd87";
   function empreinte(t){
     if(!window.crypto||!crypto.subtle)return Promise.resolve("");
     return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){
@@ -514,7 +514,7 @@
       var champ=c.querySelector("#mdp-prof");champ.focus();
       c.querySelector("form").addEventListener("submit",function(e){
         e.preventDefault();
-        empreinte(champ.value.trim().toLowerCase()).then(function(h){
+        empreinte(champ.value.toLowerCase().replace(/\s+/g,"")).then(function(h){
           if(h===EMPREINTE_PROF){try{localStorage.setItem("flash-prof",h)}catch(_){}fermer();espaceProf(def,sections)}
           else{c.querySelector("#mdp-err").textContent="Ce n’est pas le bon mot de passe.";champ.select()}
         });
