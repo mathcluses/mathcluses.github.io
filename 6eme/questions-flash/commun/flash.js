@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-09l";
+  var VERSION="2026-12-09n";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -579,6 +579,7 @@
                               :'<div class="fp-ecrire">Réponse : ……………………</div>';
       return '<li class="fp-q"><div class="fp-enonce">'+q.q+'</div>'+rep+'</li>';
     }).join("");
+    corps=figuresPapier(corps);
     var cor=qs.map(function(q){return '<li>'+(q.liste?q.correction:'<b>'+q.r+'</b>'+(q.autres?" ou "+q.autres.join(" ou "):""))+'</li>'}).join("");
     function sel(id,valeurs,actuel){return '<select id="'+id+'">'+valeurs.map(function(v){return '<option value="'+v[0]+'"'+(String(v[0])===String(actuel)?" selected":"")+'>'+esc(v[1])+'</option>'}).join("")+'</select>'}
     var barre='<div class="fp-barre">'+
@@ -599,6 +600,57 @@
       '<section class="fp-corrige'+(r.corrige?'':' cache')+'"><h2>Corrigé · '+esc(titre)+'</h2><ol>'+cor+'</ol></section>'+
       '<div id="fp-mm" style="position:absolute;visibility:hidden;height:100mm;width:1px"></div>'+
       SCRIPT_FICHE(demi,r.nb==="auto")+'</body></html>'};
+  }
+  // « Photo » des figures pour la fiche : on dessine le HTML dans la page du chapitre (où les styles d'écran s'appliquent),
+  // on recopie le style calculé de chaque élément des SVG dans l'élément lui-même, en passant les couleurs « écran sombre »
+  // en couleurs « papier » : traits clairs → noirs, fonds sombres → blancs, couleurs vives gardées mais assombries.
+  var PROPS_SVG=["fill","stroke","stroke-width","stroke-dasharray","stroke-linecap","stroke-linejoin","opacity","fill-opacity","stroke-opacity",
+                 "font-size","font-weight","font-style","font-family","text-anchor","dominant-baseline","display","paint-order"];
+  function couleurPapier(c,trait){
+    var m=/rgba?\(([^)]+)\)/.exec(c);if(!m)return c;
+    var v=m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat),r=v[0],g=v[1],b=v[2],al=v.length>3?v[3]:1;
+    if(al===0)return c;
+    var mx=Math.max(r,g,b),mn=Math.min(r,g,b),lum=(0.299*r+0.587*g+0.114*b)/255,sat=mx?(mx-mn)/mx:0;
+    if(lum<0.2)return al<1?"rgba(255,255,255,0)":"rgb(255,255,255)";   // couleur de fond d'écran (très sombre) → blanc (fond, halo des étiquettes)
+    if(sat<0.22){                                          // gris : on inverse la clarté
+      if(al<1)return "rgba(0,0,0,"+Math.min(1,al*2.2).toFixed(2)+")";
+      var k=Math.round(255*(1-lum));
+      if(lum>0.55)k=Math.min(k,40);                        // clair à l'écran → bien noir sur papier
+      else if(!trait)k=255;                                // fond sombre → blanc
+      return "rgb("+k+","+k+","+k+")";
+    }
+    if(al<1)return c;                                      // remplissage coloré transparent : se lit bien sur blanc
+    if(trait&&lum>0.5){var f=0.5/lum;r*=f;g*=f;b*=f}       // trait ou texte de couleur trop clair pour le papier : assombri (les surfaces gardent leur couleur)
+    return "rgb("+Math.round(r)+","+Math.round(g)+","+Math.round(b)+")";
+  }
+  function figuresPapier(html){
+    if(html.indexOf("<svg")<0&&html.indexOf("class=")<0)return html;
+    var hote=document.createElement("div");
+    hote.style.cssText="position:absolute;left:-10000px;top:0;width:720px;opacity:0;pointer-events:none";
+    (document.querySelector("main")||document.body).appendChild(hote);
+    hote.innerHTML=html;
+    [].forEach.call(hote.querySelectorAll("svg"),function(svg){
+      var todo=[svg].concat([].slice.call(svg.querySelectorAll("*")));
+      // relever toutes les valeurs AVANT de toucher aux classes (getComputedStyle est « vivant »)
+      var styles=todo.map(function(el){var cs=getComputedStyle(el),o={};PROPS_SVG.forEach(function(p){o[p]=cs.getPropertyValue(p)});return o});
+      todo.forEach(function(el,i){
+        var cs=styles[i],st=[];
+        if(el.tagName.toLowerCase()==="svg"){el.removeAttribute("class");el.style.background="none";return}
+        PROPS_SVG.forEach(function(p){
+          var val=cs[p];if(!val)return;
+          if(p==="fill"||p==="stroke")val=couleurPapier(val,p==="stroke"||el.tagName.toLowerCase()==="text");
+          if(p==="font-family")val='"Segoe UI",Roboto,Arial,sans-serif';
+          st.push(p+":"+val);
+        });
+        el.setAttribute("style",st.join(";"));
+        el.removeAttribute("class");
+      });
+    });
+    // texte mis en couleur hors figure (chiffre visé…) : sa couleur et sa graisse, adaptées au papier
+    var txt=[].filter.call(hote.querySelectorAll("[class]"),function(el){return !el.closest("svg")&&!/^(fp-|frac|nw|tab-prop)/.test(el.getAttribute("class"))});
+    var vals=txt.map(function(el){var cs=getComputedStyle(el);return [cs.color,cs.fontWeight,cs.textDecorationLine]});
+    txt.forEach(function(el,i){el.style.color=couleurPapier(vals[i][0],true);el.style.fontWeight=vals[i][1];if(vals[i][2]!=="none")el.style.textDecoration=vals[i][2]});
+    var res=hote.innerHTML.replace(/tracé en blanc/g,"tracé en noir").replace(/chiffre (<span[^>]*>)coloré</g,"chiffre $1souligné<");hote.remove();return res;
   }
   // Script de la fiche : ajuste au format, puis gère les réglages (chaque changement redemande une série au chapitre)
   function SCRIPT_FICHE(demi,auto){
@@ -629,8 +681,8 @@
     '.fp-tete b{font-size:13pt;display:block}.fp-tete span{color:#444;font-size:9pt}.fp-tete i{font-style:normal}.fp-nom{font-size:9.5pt;white-space:nowrap;text-align:right;line-height:1.6}'+
     '.fp-liste{margin:0;padding-left:1.6em}.fp-liste.deux{columns:2;column-gap:1.6em}'+
     '.fp-q{break-inside:avoid;margin:0 0 .55em;padding-bottom:.45em;border-bottom:1px dashed #bbb}'+
-    '.fp-enonce{font-weight:600}.fp-enonce svg{display:block;max-width:100%;height:auto;max-height:34mm;margin:.2em 0}'+
-    '.fp-mode-demi .fp-enonce svg{max-height:26mm}.fp-mode-demi .fp-copie.fixe{height:126mm;overflow:hidden}'+
+    '.fp-enonce{font-weight:600}.fp-enonce svg{display:block;max-width:100%;height:auto;max-height:46mm;margin:.2em 0}'+
+    '.fp-mode-demi .fp-enonce svg{max-height:32mm}.fp-mode-demi .fp-copie.fixe{height:126mm;overflow:hidden}'+
     '.fp-coupe{height:21mm;display:flex;align-items:center;justify-content:center;position:relative}'+
     '.fp-coupe:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed #888}'+
     '.fp-coupe span{position:relative;background:#fff;padding:0 .8em;color:#666;font-size:9pt}'+
@@ -639,8 +691,8 @@
     '.fp-ecrire{margin-top:.35em;color:#444}.fp-lignes i{display:block;font-style:normal;border-bottom:1px dotted #888;height:1.9em;padding-top:.6em;color:#666}'+
     '.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em}'+
     '.frac>span:first-child{padding:0 .2em .05em;border-bottom:1px solid currentColor}.frac>span:last-child{padding:.05em .2em 0}'+
-    '.tab-prop{border-collapse:collapse;margin:.25em 0}.tab-prop td,.tab-prop th{border:1px solid #333;padding:.15em .6em;text-align:center}.tab-prop th{font-weight:600}'+
-    '.nw{white-space:nowrap}.fig .plein{fill:#bbb;stroke:#111;stroke-width:1.5}.fig .vide{fill:#fff;stroke:#111;stroke-width:1.5}'+
+    '.fp-enonce table{border-collapse:collapse;margin:.3em 0;font-weight:400}.fp-enonce td,.fp-enonce th{border:1px solid #333;padding:.15em .6em;text-align:center}.fp-enonce th{font-weight:700;background:#f1f1f4}.fp-enonce caption{font-weight:600;padding-bottom:.15em}'+
+    '.chiffre-vise{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.15em;font-weight:900}.nw{white-space:nowrap}.fig .plein{fill:#bbb;stroke:#111;stroke-width:1.5}.fig .vide{fill:#fff;stroke:#111;stroke-width:1.5}'+
     '.fig .trait{stroke:#111;stroke-width:1.5;fill:none}.fig .point{fill:#111}svg text{fill:#111}'+
     '.fp-corrige{break-before:page}.fp-corrige.cache{display:none}.fp-corrige h2{font-size:12pt;border-bottom:2px solid #111;padding-bottom:.3em}.fp-corrige ol{columns:2;column-gap:1.6em;font-size:9.5pt}.fp-corrige li{break-inside:avoid;margin-bottom:.35em}'+
     '@media screen{body{width:194mm;margin:1em auto;padding:0 4mm}.fp-copie{box-shadow:0 0 0 1px #e4e4ee}.fp-corrige{margin-top:2em}}'+

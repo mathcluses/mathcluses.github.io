@@ -29,7 +29,11 @@
       '<line class="trait" x1="10" y1="62" x2="310" y2="62"/><line class="trait" x1="10" y1="148" x2="310" y2="148"/>'+
       '<line class="trait" x1="214" y1="0" x2="86" y2="210"/><text x="296" y="54">(d)</text><text x="296" y="140">(d′)</text>';
     function lab(i,p,t,c){var q=P[i],b=BIS[p];return '<text x="'+(q[0]+b[0]*30)+'" y="'+(q[1]+b[1]*30+5)+'" text-anchor="middle" font-weight="700" fill="'+c+'">'+t+'</text>'}
-    return s+lab(i1,p1,lab1,"#ffd166")+lab(i2,p2,"?","#7fe3ff")+'</svg>';
+    // petit secteur coloré sur chacun des deux angles (entre la parallèle et la sécante)
+    var U=[128/246.0,-210/246.0],RAY={hd:[[1,0],U],hg:[U,[-1,0]],bg:[[-1,0],[-U[0],-U[1]]],bd:[[-U[0],-U[1]],[1,0]]};
+    function sect(i,p,coul,fond){var q=P[i],a=RAY[p][0],b=RAY[p][1],r=20,cr=a[0]*b[1]-a[1]*b[0];
+      return '<path d="M'+q[0]+' '+q[1]+' L'+(q[0]+r*a[0]).toFixed(1)+' '+(q[1]+r*a[1]).toFixed(1)+' A'+r+' '+r+' 0 0 '+(cr>0?1:0)+' '+(q[0]+r*b[0]).toFixed(1)+' '+(q[1]+r*b[1]).toFixed(1)+' Z" style="fill:'+fond+';stroke:'+coul+';stroke-width:2"/>'}
+    return s.replace('<text','')===s?s:s.replace(/(<text)/,sect(i1,p1,"#ffd166","rgba(255,209,102,.45)")+sect(i2,p2,"#7fe3ff","rgba(127,227,255,.4)")+'$1')+lab(i1,p1,lab1,"#ffd166")+lab(i2,p2,"?","#7fe3ff")+'</svg>';
   }
   function relation(i1,p1,i2,p2){
     if(i1===i2){
