@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-09d";
+  var VERSION="2026-12-09e";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -393,7 +393,7 @@
   // Niveau de la page (def.niveau : "6e" par défaut, "5e", "4e"…) : textes, lien « Chapitres de … » et clés d'enregistrement.
   // La 6e garde ses clés « flash6|… » et son lien vers le catalogue du site ; les autres niveaux renvoient à leur page de chapitres.
   var NIV="6e",PREFIXE="flash6";
-  function catalogue(){return NIV==="6e"?"../../../index.html?niveau=6eme":"../index.html"}
+  function catalogue(){return "../../../index.html?niveau="+parseInt(NIV,10)+"eme"}   // page d’accueil, filtrée sur le niveau
   var ICONE_RECOMMENCER='<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
   var ICONE_CHAPITRES='<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>';
   var GABARIT=

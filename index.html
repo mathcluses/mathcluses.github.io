@@ -93,8 +93,10 @@ div.carte.bientot:hover{border-color:var(--line)}
 
 <!-- Les données : un fichier à part, facile à modifier (voir le mode d'emploi dans LISEZ-MOI.txt) -->
 <script src="exercices.js"></script>
-<!-- Questions flash 6e : la liste des chapitres est dans ce fichier (un chapitre = une carte, grisée tant qu'il n'est pas prêt) -->
+<!-- Questions flash 6e, 5e, 4e : la liste des chapitres est dans ces fichiers (un chapitre = une carte, grisée tant qu'il n'est pas prêt) -->
 <script src="6eme/questions-flash/chapitres.js"></script>
+<script src="5eme/questions-flash/chapitres.js"></script>
+<script src="4eme/questions-flash/chapitres.js"></script>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
@@ -142,13 +144,19 @@ div.carte.bientot:hover{border-color:var(--line)}
     box.appendChild(st);box.appendChild(ul);box.className="alertes";
   }
 
-  // Questions flash 6e : une carte par chapitre, lue dans 6eme/questions-flash/chapitres.js.
+  // Questions flash 6e, 5e, 4e : une carte par chapitre, lue dans <niveau>/questions-flash/chapitres.js.
   // Un chapitre pas encore prêt (pret: false) donne une carte grisée « En préparation », visible seulement
   // quand un niveau est choisi (pour ne pas encombrer « Tous niveaux »).
-  if(window.CHAPITRES_6E&&Array.isArray(window.CHAPITRES_6E))window.CHAPITRES_6E.forEach(function(d){
-    (d.chapitres||[]).forEach(function(c){
-      items.push({titre:"6eme Questions flash : "+c.titre,court:c.titre,niveaux:["6eme"],themes:c.themes||[],domaine:d.domaine,flash:true,
-                  url:"6eme/questions-flash/"+c.dossier+"/index.html",bientot:!c.pret});
+  // Les entrées « url » de ces listes renvoient aux exerciseurs déjà présents dans exercices.js : pas de carte en double.
+  var FLASH_NIV={"6eme":window.CHAPITRES_6E,"5eme":window.CHAPITRES_5E,"4eme":window.CHAPITRES_4E};
+  Object.keys(FLASH_NIV).forEach(function(niv){
+    var L=FLASH_NIV[niv];if(!Array.isArray(L))return;
+    L.forEach(function(d){
+      (d.chapitres||[]).forEach(function(c){
+        if(!c.dossier)return;
+        items.push({titre:niv+" Questions flash : "+c.titre,court:c.titre,niveaux:[niv],themes:c.themes||[],domaine:d.domaine,flash:true,
+                    url:niv+"/questions-flash/"+c.dossier+"/index.html",bientot:!c.pret});
+      });
     });
   });
 
@@ -212,7 +220,7 @@ div.carte.bientot:hover{border-color:var(--line)}
     var li=document.createElement("li");
     var gris=e.bientot&&!voirBrouillons;           // chapitre pas encore prêt : carte grisée, pas de lien
     var a=document.createElement(gris?"div":"a");a.className="carte"+(e.bientot?" bientot":"");if(!gris)a.href=e.url;
-    var h=document.createElement("h2");h.textContent=e.flash&&sel.niveaux==="6eme"?e.court:e.titre;a.appendChild(h);
+    var h=document.createElement("h2");h.textContent=e.flash&&sel.niveaux===e.niveaux[0]?e.court:e.titre;a.appendChild(h);
     // La carte n’affiche que le titre (la description, le format, les niveaux et les thèmes servent aux filtres et restent dans exercices.js).
     var tags=document.createElement("div");tags.className="tags";
     if(e.brouillon){var s=document.createElement("span");s.className="tag brouillon";s.textContent="Brouillon";tags.appendChild(s)}
@@ -231,17 +239,17 @@ div.carte.bientot:hover{border-color:var(--line)}
   }
   function maj(){
     CHAMPS.forEach(majBoutons);
-    // Niveau 6eme : présentation par domaine (Nombres et calculs, Espace et géométrie…), avec tous les
+    // Niveau 6eme, 5eme ou 4eme : présentation par domaine (Nombres et calculs, Espace et géométrie…), avec tous les
     // chapitres des questions flash, prêts ou grisés. Le filtre « Thème » est alors caché.
-    var vue6=sel.niveaux==="6eme"&&Array.isArray(window.CHAPITRES_6E);
+    var domaines=Array.isArray(FLASH_NIV[sel.niveaux])?FLASH_NIV[sel.niveaux]:null,vue6=!!domaines;
     $("lthe").parentNode.className=vue6?"fgrp hide":"fgrp";
     var res=visibles.filter(function(e){return vue6?correspond(e,"themes")&&!e.flash:correspond(e)&&actif(e)});
     var ul=$("liste");ul.innerHTML="";
     res.forEach(function(e){ul.appendChild(carte(e))});
     var gr=$("groupes");gr.innerHTML="";
     var n=res.filter(actif).length,tot=visibles.filter(actif).length;
-    if(vue6)window.CHAPITRES_6E.forEach(function(d){
-      var chap=visibles.filter(function(e){return e.flash&&e.domaine===d.domaine});
+    if(vue6)domaines.forEach(function(d){
+      var chap=visibles.filter(function(e){return e.flash&&e.niveaux[0]===sel.niveaux&&e.domaine===d.domaine});
       if(!chap.length)return;
       var h=document.createElement("h2");h.textContent=d.domaine;gr.appendChild(h);
       var l=document.createElement("ul");l.className="liste";
