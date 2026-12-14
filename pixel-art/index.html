@@ -77,7 +77,7 @@ label{cursor:pointer}
         <label>Nombre de questions (= de couleurs) <select id="nbq"></select></label>
         <label>Titre de la fiche <input type="text" id="titre" value="Pixel art mathématique" size="28"></label>
       </div>
-      <p class="muted petit-txt"><b>Un modèle tout prêt</b> (dessiné pour le pixel art : il a exactement autant de couleurs que de questions). Clique dessus pour le choisir.</p>
+      <p class="muted petit-txt"><b>Un modèle tout prêt</b>, dessiné pour remplir tout le verso. Clique dessus pour le choisir (le nombre de questions s’adapte à son nombre de couleurs).</p>
       <div id="modeles"><p class="muted">Préparation des modèles…</p></div>
       <div class="ou">ou ta propre image</div>
       <div id="depot">Clique ici pour choisir une image (ou glisse-la ici).<br><span class="muted">Elle reste sur ton ordinateur : rien n’est envoyé.</span></div>
@@ -114,7 +114,7 @@ label{cursor:pointer}
 <script src="../6eme/questions-flash/commun/test-niveau.js"></script>
 <script src="../6eme/questions-flash/commun/problemes.js"></script>
 <script src="../6eme/questions-flash/chapitres.js"></script>
-<script src="modeles.js"></script>
+<script src="dessins.js"></script>
 <script>
 (function(){
   var H=FLASH.outils,$=function(id){return document.getElementById(id)};
@@ -159,7 +159,7 @@ label{cursor:pointer}
   ["dragover","dragenter"].forEach(function(t){$("depot").addEventListener(t,function(e){e.preventDefault();this.classList.add("survol")})});
   ["dragleave","drop"].forEach(function(t){$("depot").addEventListener(t,function(e){e.preventDefault();this.classList.remove("survol")})});
   $("depot").addEventListener("drop",function(e){charger(e.dataTransfer.files[0])});
-  $("nbq").addEventListener("change",function(){if(modele){modele=null;grille=null;$("apercus").classList.add("hide");$("infoImg").textContent="";$("etapeQ").classList.add("hide");$("etapeF").classList.add("hide")}
+  $("nbq").addEventListener("change",function(){if(modele&&+$("nbq").value===new Set(modele.cases).size)return;if(modele){modele=null;grille=null;$("apercus").classList.add("hide");$("infoImg").textContent="";$("etapeQ").classList.add("hide");$("etapeF").classList.add("hide")}
     afficherModeles();if(img)calculer()});
 
   // ----- Modèles tout prêts (modeles.js) -----
@@ -167,12 +167,13 @@ label{cursor:pointer}
   function vignette(m,t){var c=document.createElement("canvas");c.width=m.W*t;c.height=m.H*t;var x=c.getContext("2d");
     m.cases.forEach(function(nom,i){x.fillStyle=(PALETTE[INDEX_COUL[nom]]||["","#f0f"])[1];x.fillRect((i%m.W)*t,Math.floor(i/m.W)*t,t,t)});return c}
   function afficherModeles(){
-    var l=PIXEL_MODELES.liste(+$("nbq").value),box=$("modeles");box.innerHTML="";
+    var l=window.PIXEL_DESSINS||[],box=$("modeles");box.innerHTML="";
     l.forEach(function(m){var b=document.createElement("button");b.type="button";b.className="modele"+(modele===m?" choisi":"");
-      b.appendChild(vignette(m,3));b.appendChild(document.createTextNode(m.sujet));b.title=m.nom;
+      b.appendChild(vignette(m,2));b.appendChild(document.createTextNode(m.sujet+" · "+new Set(m.cases).size+" questions"));b.title=m.nom;
       b.addEventListener("click",function(){choisirModele(m)});box.appendChild(b)});
   }
   function choisirModele(m){
+    $("nbq").value=String(new Set(m.cases).size);
     modele=m;img=null;recadre=null;$("blocSrc").classList.add("hide");afficherModeles();
     var cpt={};m.cases.forEach(function(nom){cpt[nom]=(cpt[nom]||0)+1});
     var groupes=Object.keys(cpt).sort(function(a,b){return cpt[b]-cpt[a]}).map(function(nom){return {coul:INDEX_COUL[nom],cases:[]}});
@@ -461,8 +462,9 @@ label{cursor:pointer}
     var qs=cartes.map(function(c,i){return {l:g.lettres[i].l,coul:g.lettres[i].coul,q:c.q}});
     var corps=FLASH.figuresPapier(qs.map(function(x){return '<li class="pa-q"><b class="pa-l">'+x.l+'</b><div class="pa-e">'+x.q.q+'</div><div class="pa-rep">Réponse : …………………</div></li>'}).join(""));
     var code=qs.slice().sort(function(a,b){return valeur(a.q.rep)-valeur(b.q.rep)});
-    var tableau='<table class="pa-code"><tr><th>Si ta réponse est…</th><th>colorie en…</th></tr>'+code.map(function(x){
-      return '<tr><td>'+x.q.rep+'</td><td><span class="pa-p" style="background:'+PALETTE[x.coul][1]+'"></span>'+(PALETTE[x.coul][0]==="blanc"?"ne colorie pas (blanc)":PALETTE[x.coul][0])+'</td></tr>'}).join("")+'</table>';
+    // code des couleurs : des petites cases côte à côte (couleur en haut, réponse en bas)
+    var tableau='<div class="pa-code">'+code.map(function(x){var nom=PALETTE[x.coul][0];
+      return '<div class="pa-c"><div class="pa-cn"><span class="pa-p" style="background:'+PALETTE[x.coul][1]+'"></span>'+(nom==="blanc"?"blanc (ne colorie pas)":nom)+'</div><div class="pa-cv">'+x.q.rep+'</div></div>'}).join("")+'</div>';
     var cor='<ol class="pa-cor">'+qs.map(function(x){return '<li><b>'+x.l+'</b> : '+x.q.rep+' → '+PALETTE[x.coul][0]+(x.q.correction?'<br><span>'+x.q.correction+'</span>':"")+'</li>'}).join("")+'</ol>';
     var style='@page{size:A4;margin:11mm 12mm}@page paysage{size:A4 landscape;margin:8mm}@page grille{size:A4;margin:8mm}.pg-paysage{page:paysage}.pg-grille{page:grille}'+
       '.pg-grille .tete,.pg-paysage .tete{margin-bottom:.3em;padding-bottom:.15em}.pg-grille .tete b,.pg-paysage .tete b{font-size:11pt}'+'*{box-sizing:border-box}body{margin:0;font:10.5pt/1.35 "Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}'+
@@ -476,7 +478,7 @@ label{cursor:pointer}
       '.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em}.frac>span:first-child{padding:0 .2em .05em;border-bottom:1px solid currentColor}.frac>span:last-child{padding:.05em .2em 0}'+
       '.nw{white-space:nowrap}table{border-collapse:collapse}.pa-e td,.pa-e th{border:1px solid #333;padding:.1em .5em}'+
       '.bande{width:100%;table-layout:fixed;margin:0 0 2mm;font-size:9pt}.bande th,.bande td{border:1px solid #333;text-align:center;padding:.1em}.bande th{width:16mm;background:#f1f1f4;font-weight:600}.bande tr:last-child td{height:7mm}'+
-      '.pa-code{margin:.8em auto 0;font-size:10.5pt}.pa-code th,.pa-code td{border:1px solid #333;padding:.25em .8em;text-align:center}.pa-code th{background:#f1f1f4}'+
+      '.pa-code{display:flex;flex-wrap:wrap;gap:1.5mm;margin:.4em 0 0}.pa-c{border:1px solid #333;break-inside:avoid;min-width:30mm;flex:1 0 30mm;text-align:center}.pa-cn{background:#f1f1f4;border-bottom:1px solid #333;padding:.15em .3em;font-size:9pt;white-space:nowrap}.pa-cv{padding:.2em .3em;font-weight:700}'+(qs.length>10?'.recto{font-size:9.5pt}.recto .pa-q{margin-bottom:.4em;padding-bottom:.3em}.recto .pa-e svg{max-height:30mm}':'')+''+
       '.pa-p{display:inline-block;width:1.1em;height:1.1em;border:1px solid #333;border-radius:3px;vertical-align:-.2em;margin-right:.45em}'+
       '.pa-cor{columns:2;column-gap:1.4em;font-size:9.5pt;padding-left:1.2em}.pa-cor li{break-inside:avoid;margin-bottom:.4em;list-style:none}.pa-cor span{color:#444}'+
       'h2{font-size:12pt;margin:.8em 0 .3em}'+
@@ -485,7 +487,7 @@ label{cursor:pointer}
       '@media print{.barre{display:none}}';
     var html='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title><style>'+style+'</style></head><body>'+
       '<div class="barre"><button onclick="window.print()">Imprimer ou enregistrer en PDF</button><span>Recto : questions et code couleurs · verso : la grille · page 3 : corrigé (n’imprime que les pages 1 et 2 pour les élèves)</span></div>'+
-      '<section class="page"><div class="tete"><b>'+esc(titre)+'</b><span>Nom : ……………………… Classe : ……… Date : ………</span></div>'+
+      '<section class="page recto"><div class="tete"><b>'+esc(titre)+'</b><span>Nom : ……………………… Classe : ……… Date : ………</span></div>'+
         '<p class="consigne">Réponds à chaque question. Cherche ta réponse dans le tableau des couleurs, puis, au verso, colorie toutes les cases qui portent la lettre de la question.</p>'+
         '<ol class="pa-liste">'+corps+'</ol><h2>Le code des couleurs</h2>'+tableau+'</section>'+
       '<section class="page '+(mp.paysage?"pg-paysage":"pg-grille")+'"><div class="tete"><b>'+esc(titre)+'</b><span>Nom : ……………………</span></div>'+
