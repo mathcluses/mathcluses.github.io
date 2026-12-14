@@ -29,6 +29,8 @@ label{cursor:pointer}
 #depot.survol{border-color:var(--btn);background:rgba(129,140,248,.08)}
 .apercus{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start;margin-top:.8rem}
 .apercus canvas{image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}
+#src{cursor:crosshair;touch-action:none;image-rendering:auto}
+.petit-txt{font-size:.88rem;margin:0 0 .3rem}
 #legende{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.35rem;flex:1;min-width:16rem}
 .coul{display:flex;align-items:center;gap:.45rem;font-size:.92rem}
 .pastille{width:1.4rem;height:1.4rem;border-radius:5px;border:1px solid rgba(255,255,255,.5);flex:none}
@@ -72,8 +74,13 @@ label{cursor:pointer}
         <label>Largeur de la grille <select id="larg"></select></label>
         <label>Titre de la fiche <input type="text" id="titre" value="Pixel art mathématique" size="28"></label>
       </div>
+      <div class="ligne">
+        <label><input type="checkbox" id="vives" checked> couleurs plus vives</label>
+        <label><input type="checkbox" id="nettoyer" checked> nettoyer les pixels isolés</label>
+      </div>
       <div class="apercus hide" id="apercus">
-        <canvas id="cv"></canvas>
+        <div><p class="muted petit-txt">Ton image : <b>glisse la souris</b> pour garder seulement une partie (le sujet), le pixel art sera bien plus net. <button type="button" class="sec petit" id="toutImg">Toute l’image</button></p><canvas id="src"></canvas></div>
+        <div><p class="muted petit-txt">Le pixel art :</p><canvas id="cv"></canvas></div>
         <div id="legende"></div>
       </div>
       <p id="infoImg" class="muted"></p>
@@ -89,7 +96,7 @@ label{cursor:pointer}
       <h2>3. La fiche</h2>
       <p id="manque" class="muted"></p>
       <div class="boutons"><button id="creer" disabled>Créer la fiche</button></div>
-      <p class="muted">Page 1 : la grille à colorier. Page 2 : les questions et le tableau « réponse → couleur ». Page 3 : le corrigé.</p>
+      <p class="muted">Page 1 (recto) : les questions et le tableau « réponse → couleur ». Page 2 (verso) : la grille à colorier, sur toute la page (en paysage si l’image est large). Page 3 : le corrigé.</p>
     </section>
   </div>
 </main>
@@ -115,7 +122,9 @@ label{cursor:pointer}
     ["rouge","#d7262e"],["bordeaux","#7d1a2a"],["orange","#f57c00"],["jaune","#fbd31d"],["beige","#ecd6b0"],["couleur peau","#f4c6a0"],
     ["rose","#f48fb1"],["rose fuchsia","#d6247a"],["violet","#7b2fa6"],["mauve","#b59ad8"],
     ["bleu clair","#6ab7f0"],["bleu","#1f5fc8"],["bleu foncé","#16236e"],["turquoise","#18b5bd"],
-    ["vert clair","#9bd45a"],["vert","#2c9a3e"],["vert foncé","#1b5424"],["marron","#6d4426"],["marron clair","#b47a45"]];
+    ["vert clair","#9bd45a"],["vert","#2c9a3e"],["vert foncé","#1b5424"],["marron","#6d4426"],["marron clair","#b47a45"],
+    ["gris foncé","#555555"],["saumon","#f59b7f"],["ocre","#d39b2d"],["kaki","#7f8a3a"],["bleu ciel","#b7e0fa"],["vert d’eau","#8fd6b8"],
+    ["jaune pâle","#fbeea0"],["rouge orangé","#ec4f1f"],["prune","#4b1d4f"]];
   function hexRgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
   function lab(c){                                          // sRGB → Lab (distance proche de l'œil)
     var v=c.map(function(x){x/=255;return x>0.04045?Math.pow((x+0.055)/1.055,2.4):x/12.92});
@@ -128,11 +137,11 @@ label{cursor:pointer}
 
   var LETTRES="ABCDEFGHIJKLMNOP".split(""),img=null,grille=null;   // grille : {W,H,lettreDe:[...], lettres:[{l,coul,cases}]}
   for(var n=8;n<=16;n++)$("nbq").insertAdjacentHTML("beforeend",'<option'+(n===10?" selected":"")+'>'+n+'</option>');
-  [16,20,24,28,32,36,40].forEach(function(w){$("larg").insertAdjacentHTML("beforeend",'<option value="'+w+'"'+(w===24?" selected":"")+'>'+w+' cases</option>')});
+  [32,40,48,56,64,72,80].forEach(function(w){$("larg").insertAdjacentHTML("beforeend",'<option value="'+w+'"'+(w===56?" selected":"")+'>'+w+' cases</option>')});
 
   function charger(f){
     if(!f||!/^image\//.test(f.type))return;
-    var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){img=im;calculer()};im.src=r.result};r.readAsDataURL(f);
+    var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){img=im;recadre=null;calculer()};im.src=r.result};r.readAsDataURL(f);
   }
   $("depot").addEventListener("click",function(){$("fichier").click()});
   $("fichier").addEventListener("change",function(){charger(this.files[0])});
@@ -141,20 +150,51 @@ label{cursor:pointer}
   $("depot").addEventListener("drop",function(e){charger(e.dataTransfer.files[0])});
   $("nbq").addEventListener("change",function(){if(img)calculer()});
   $("larg").addEventListener("change",function(){if(img)calculer()});
+  $("vives").addEventListener("change",function(){if(img)calculer()});
+  $("nettoyer").addEventListener("change",function(){if(img)calculer()});
+
+  // ----- Recadrage : on trace un rectangle sur l'image d'origine -----
+  var recadre=null,echSrc=1,trace=null;   // recadre : {x,y,w,h} en pixels de l'image (null = toute l'image)
+  function dessinerSource(sel){
+    var cv=$("src"),m=Math.min(1,360/img.width,360/img.height);echSrc=m;
+    cv.width=Math.round(img.width*m);cv.height=Math.round(img.height*m);
+    var x=cv.getContext("2d");x.drawImage(img,0,0,cv.width,cv.height);
+    var r=sel||(recadre&&{x:recadre.x*m,y:recadre.y*m,w:recadre.w*m,h:recadre.h*m});
+    if(r){x.fillStyle="rgba(0,0,0,.55)";x.fillRect(0,0,cv.width,r.y);x.fillRect(0,r.y+r.h,cv.width,cv.height-r.y-r.h);
+      x.fillRect(0,r.y,r.x,r.h);x.fillRect(r.x+r.w,r.y,cv.width-r.x-r.w,r.h);
+      x.strokeStyle="#fbbf24";x.lineWidth=2;x.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2)}
+  }
+  function posSrc(e){var b=$("src").getBoundingClientRect(),k=$("src").width/b.width;
+    return [Math.max(0,Math.min($("src").width,(e.clientX-b.left)*k)),Math.max(0,Math.min($("src").height,(e.clientY-b.top)*k))]}
+  $("src").addEventListener("pointerdown",function(e){if(!img)return;this.setPointerCapture(e.pointerId);trace=posSrc(e)});
+  $("src").addEventListener("pointermove",function(e){if(!trace)return;var p=posSrc(e);
+    dessinerSource({x:Math.min(trace[0],p[0]),y:Math.min(trace[1],p[1]),w:Math.abs(p[0]-trace[0]),h:Math.abs(p[1]-trace[1])})});
+  $("src").addEventListener("pointerup",function(e){if(!trace)return;var p=posSrc(e),r={x:Math.min(trace[0],p[0]),y:Math.min(trace[1],p[1]),w:Math.abs(p[0]-trace[0]),h:Math.abs(p[1]-trace[1])};trace=null;
+    if(r.w>12&&r.h>12)recadre={x:r.x/echSrc,y:r.y/echSrc,w:r.w/echSrc,h:r.h/echSrc};
+    calculer()});
+  $("toutImg").addEventListener("click",function(){if(!img)return;recadre=null;calculer()});
+
+  // taille d'une case sur la feuille (mm) : page entière, en portrait ou en paysage (le plus grand des deux)
+  function miseEnPage(W,Hh){var por=Math.min(194/W,248/Hh),pay=Math.min(281/W,160/Hh);
+    return pay>por*1.04?{paysage:true,mm:pay}:{paysage:false,mm:por}}
 
   function calculer(){
-    var N=+$("nbq").value,W=+$("larg").value,Hh=Math.max(6,Math.min(48,Math.round(W*img.height/img.width)));
+    var N=+$("nbq").value,W=+$("larg").value;
+    var R=recadre||{x:0,y:0,w:img.width,h:img.height};
+    var Hh=Math.max(6,Math.min(90,Math.round(W*R.h/R.w)));
+    dessinerSource();
     // L'image est lue en 6 × 6 points par case : chaque case prendra la couleur MAJORITAIRE de ses points
     // (et pas la moyenne, qui mélange les couleurs sur les bords et crée des couleurs parasites).
-    var S=6,c=document.createElement("canvas");c.width=W*S;c.height=Hh*S;var x=c.getContext("2d");
+    var S=W*Hh>2000?4:6,c=document.createElement("canvas");c.width=W*S;c.height=Hh*S;var x=c.getContext("2d");
     x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
-    x.drawImage(img,0,0,c.width,c.height);
+    x.drawImage(img,R.x,R.y,R.w,R.h,0,0,c.width,c.height);
+    var vif=$("vives").checked?1.3:1,bits=W*Hh>2000?4:5,pas=1<<(8-bits);   // couleurs plus vives : on éloigne du gris
     var dat=x.getImageData(0,0,c.width,c.height).data;
     // couleurs distinctes (arrondies) avec leur poids, et pour chaque point l'indice de sa couleur
     var index={},D=[],poids=[],ptCoul=new Array(c.width*c.height);
     for(var i=0;i<ptCoul.length;i++){
-      var r=dat[4*i]>>3,g=dat[4*i+1]>>3,b=dat[4*i+2]>>3,k=(r<<10)|(g<<5)|b;
-      if(index[k]===undefined){index[k]=D.length;var l=lab([r*8+4,g*8+4,b*8+4]);D.push(PLAB.map(function(q){return d2(l,q)}));poids.push(0)}
+      var r=dat[4*i]>>(8-bits),g=dat[4*i+1]>>(8-bits),b=dat[4*i+2]>>(8-bits),k=(r<<10)|(g<<5)|b;
+      if(index[k]===undefined){index[k]=D.length;var l=lab([r*pas+pas/2,g*pas+pas/2,b*pas+pas/2]);l[1]*=vif;l[2]*=vif;D.push(PLAB.map(function(q){return d2(l,q)}));poids.push(0)}
       poids[index[k]]++;ptCoul[i]=index[k];
     }
     function erreur(sel){var s=0;for(var i=0;i<D.length;i++){var m=1e18;for(var k=0;k<sel.length;k++)if(D[i][sel[k]]<m)m=D[i][sel[k]];s+=m*poids[i]}return s}
@@ -165,6 +205,11 @@ label{cursor:pointer}
     var ordre=votes.map(function(v,k){return [v,k]}).sort(function(a,b){return b[0]-a[0]});
     var sel=ordre.filter(function(o){return o[0]>0}).slice(0,N).map(function(o){return o[1]});
     var E=erreur(sel);
+    // pas assez de couleurs pour le nombre de questions : on ajoute la nuance de crayon qui rapproche le plus de l'image
+    // (un dégradé de ciel devient « bleu ciel » + « bleu clair »… plutôt qu'une zone coupée en deux)
+    while(sel.length<N){var bk=-1,be=Infinity;
+      for(var k0=0;k0<PALETTE.length;k0++){if(sel.indexOf(k0)>=0)continue;var e0=erreur(sel.concat([k0]));if(e0<be){be=e0;bk=k0}}
+      if(bk<0)break;sel.push(bk);E=be}
     for(var passe=0;passe<3;passe++){var mieux=false;
       for(var a=0;a<sel.length;a++)for(var k=0;k<PALETTE.length;k++){if(sel.indexOf(k)>=0)continue;
         var t=sel.slice();t[a]=k;var e=erreur(t);if(e<E*0.995){E=e;sel=t;mieux=true}}
@@ -176,6 +221,17 @@ label{cursor:pointer}
       var cpt={},best=-1,nb=0;
       for(var yy=0;yy<S;yy++)for(var xx=0;xx<S;xx++){var k2=proche[ptCoul[(cy*S+yy)*c.width+cx*S+xx]];cpt[k2]=(cpt[k2]||0)+1;if(cpt[k2]>nb){nb=cpt[k2];best=k2}}
       crayon.push(best);
+    }
+    // pixels isolés (aucune case voisine de la même couleur) : ils prennent la couleur la plus présente autour
+    // (et aussi les petits points : une case qui n'a qu'une voisine pareille, entourée surtout d'une autre couleur) ; 2 passages
+    if($("nettoyer").checked)for(var passeN=0;passeN<2;passeN++){
+      var avant=crayon.slice();
+      for(var yy2=0;yy2<Hh;yy2++)for(var xx2=0;xx2<W;xx2++){
+        var ici=avant[yy2*W+xx2],cpt2={},pareil=0,mx=0,maj=ici;
+        for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var X2=xx2+dx,Y2=yy2+dy;if(X2<0||Y2<0||X2>=W||Y2>=Hh)continue;
+          var v2=avant[Y2*W+X2];if(v2===ici)pareil++;cpt2[v2]=(cpt2[v2]||0)+1;if(cpt2[v2]>mx){mx=cpt2[v2];maj=v2}}
+        if(pareil===0||(pareil===1&&mx>=5))crayon[yy2*W+xx2]=maj;
+      }
     }
     var groupes=sel.map(function(k){return {coul:k,cases:[]}});
     crayon.forEach(function(k,i){groupes[sel.indexOf(k)].cases.push(i)});
@@ -194,11 +250,13 @@ label{cursor:pointer}
     groupes.forEach(function(g,j){g.l=LETTRES[j];g.cases.forEach(function(i){lettreDe[i]=j})});
     grille={W:W,H:Hh,lettreDe:lettreDe,lettres:groupes};
     dessinerApercu();
-    $("infoImg").innerHTML=W+" × "+Hh+" cases · "+groupes.length+" lettres"+(nbCouleurs<groupes.length?' · <span class="alerte">l’image n’a que '+nbCouleurs+' couleurs bien distinctes : certaines couleurs ont deux lettres (les zones sont coupées en deux).</span>':"");
+    var mp=miseEnPage(W,Hh);
+    $("infoImg").innerHTML=W+" × "+Hh+" cases · cases de "+mp.mm.toFixed(1).replace(".",",")+" mm sur la feuille ("+(mp.paysage?"paysage":"portrait")+")"+
+      (mp.mm<3.2?' · <span class="alerte">cases très petites : choisis une grille moins large si c’est trop dur à colorier</span>':"")+" · "+groupes.length+" lettres"+(nbCouleurs<groupes.length?' · <span class="alerte">l’image n’a que '+nbCouleurs+' couleurs bien distinctes : certaines couleurs ont deux lettres (les zones sont coupées en deux).</span>':"");
     preparerQuestions();
   }
   function dessinerApercu(){
-    var g=grille,cv=$("cv"),t=Math.max(8,Math.floor(Math.min(420/g.W,420/g.H)));
+    var g=grille,cv=$("cv"),t=Math.max(5,Math.floor(Math.min(440/g.W,440/g.H)));
     cv.width=g.W*t;cv.height=g.H*t;var x=cv.getContext("2d");
     for(var i=0;i<g.W*g.H;i++){x.fillStyle=PALETTE[g.lettres[g.lettreDe[i]].coul][1];x.fillRect((i%g.W)*t,Math.floor(i/g.W)*t,t,t)}
     x.strokeStyle="rgba(0,0,0,.18)";x.lineWidth=1;
@@ -353,23 +411,24 @@ label{cursor:pointer}
   function svgGrille(avecLettres,couleurs,mm){
     var g=grille,s='<svg viewBox="0 0 '+g.W+' '+g.H+'" width="'+(g.W*mm)+'mm" height="'+(g.H*mm)+'mm" style="display:block;margin:0 auto">';
     for(var i=0;i<g.W*g.H;i++){var x=i%g.W,y=Math.floor(i/g.W),l=g.lettres[g.lettreDe[i]];
-      s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+(couleurs?PALETTE[l.coul][1]:"#fff")+'" stroke="#888" stroke-width="0.04"/>';
-      if(avecLettres)s+='<text x="'+(x+.5)+'" y="'+(y+.68)+'" font-size="0.5" text-anchor="middle" fill="#333" font-family="Arial,sans-serif">'+l.l+'</text>'}
+      s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+(couleurs?PALETTE[l.coul][1]:"#fff")+'" stroke="#999" stroke-width="'+(couleurs?0.03:0.05)+'"/>';
+      if(avecLettres)s+='<text x="'+(x+.5)+'" y="'+(y+.7)+'" font-size="0.56" text-anchor="middle" fill="#222" font-family="Arial,sans-serif">'+l.l+'</text>'}
     return s+'<rect x="0" y="0" width="'+g.W+'" height="'+g.H+'" fill="none" stroke="#222" stroke-width="0.08"/></svg>';
   }
   $("creer").addEventListener("click",function(){
     var w=window.open("","_blank");
     if(!w){alert("Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour ce site.");return}
     var g=grille,titre=$("titre").value||"Pixel art mathématique";
-    var mm=Math.min(186/g.W,232/g.H),mmC=Math.min(110/g.W,110/g.H);
+    var mp=miseEnPage(g.W,g.H),mm=mp.mm,mmC=Math.min(150/g.W,120/g.H);
     var qs=cartes.map(function(c,i){return {l:g.lettres[i].l,coul:g.lettres[i].coul,q:c.q}});
     var corps=FLASH.figuresPapier(qs.map(function(x){return '<li class="pa-q"><b class="pa-l">'+x.l+'</b><div class="pa-e">'+x.q.q+'</div><div class="pa-rep">Réponse : …………………</div></li>'}).join(""));
     var code=qs.slice().sort(function(a,b){return valeur(a.q.rep)-valeur(b.q.rep)});
     var tableau='<table class="pa-code"><tr><th>Si ta réponse est…</th><th>colorie en…</th></tr>'+code.map(function(x){
       return '<tr><td>'+x.q.rep+'</td><td><span class="pa-p" style="background:'+PALETTE[x.coul][1]+'"></span>'+(PALETTE[x.coul][0]==="blanc"?"ne colorie pas (blanc)":PALETTE[x.coul][0])+'</td></tr>'}).join("")+'</table>';
     var cor='<ol class="pa-cor">'+qs.map(function(x){return '<li><b>'+x.l+'</b> : '+x.q.rep+' → '+PALETTE[x.coul][0]+(x.q.correction?'<br><span>'+x.q.correction+'</span>':"")+'</li>'}).join("")+'</ol>';
-    var style='@page{size:A4;margin:11mm 12mm}*{box-sizing:border-box}body{margin:0;font:10.5pt/1.35 "Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}'+
-      '@media screen{body{width:194mm;margin:1em auto;padding:0 4mm}.page{box-shadow:0 0 0 1px #e4e4ee;margin-bottom:1.5em;padding:2mm}}'+
+    var style='@page{size:A4;margin:11mm 12mm}@page paysage{size:A4 landscape;margin:8mm}@page grille{size:A4;margin:8mm}.pg-paysage{page:paysage}.pg-grille{page:grille}'+
+      '.pg-grille .tete,.pg-paysage .tete{margin-bottom:.3em;padding-bottom:.15em}.pg-grille .tete b,.pg-paysage .tete b{font-size:11pt}'+'*{box-sizing:border-box}body{margin:0;font:10.5pt/1.35 "Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}'+
+      '@media screen{body{width:290mm;margin:1em auto;padding:0 4mm}.page{box-shadow:0 0 0 1px #e4e4ee;margin:0 auto 1.5em;padding:4mm;width:194mm}.pg-paysage{width:285mm}}'+
       '.page{break-after:page}.page:last-child{break-after:auto}'+
       '.tete{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:.3em;margin-bottom:.6em}.tete b{font-size:14pt}.tete span{font-size:9.5pt}'+
       '.consigne{font-size:9.5pt;color:#333;margin:.2em 0 .6em}'+
@@ -378,6 +437,7 @@ label{cursor:pointer}
       '.pa-e{flex:1;min-width:0;font-weight:600}.pa-e svg{display:block;max-width:100%;height:auto;max-height:38mm}.pa-rep{width:100%;padding-left:2.1em;color:#444}'+
       '.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em}.frac>span:first-child{padding:0 .2em .05em;border-bottom:1px solid currentColor}.frac>span:last-child{padding:.05em .2em 0}'+
       '.nw{white-space:nowrap}table{border-collapse:collapse}.pa-e td,.pa-e th{border:1px solid #333;padding:.1em .5em}'+
+      '.bande{width:100%;table-layout:fixed;margin:0 0 2mm;font-size:9pt}.bande th,.bande td{border:1px solid #333;text-align:center;padding:.1em}.bande th{width:16mm;background:#f1f1f4;font-weight:600}.bande tr:last-child td{height:7mm}'+
       '.pa-code{margin:.8em auto 0;font-size:10.5pt}.pa-code th,.pa-code td{border:1px solid #333;padding:.25em .8em;text-align:center}.pa-code th{background:#f1f1f4}'+
       '.pa-p{display:inline-block;width:1.1em;height:1.1em;border:1px solid #333;border-radius:3px;vertical-align:-.2em;margin-right:.45em}'+
       '.pa-cor{columns:2;column-gap:1.4em;font-size:9.5pt;padding-left:1.2em}.pa-cor li{break-inside:avoid;margin-bottom:.4em;list-style:none}.pa-cor span{color:#444}'+
@@ -386,12 +446,13 @@ label{cursor:pointer}
       '.barre button{font:inherit;font-weight:700;padding:.5em 1em;border-radius:8px;border:1px solid #5b5bd6;background:#5b5bd6;color:#fff;cursor:pointer}'+
       '@media print{.barre{display:none}}';
     var html='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title><style>'+style+'</style></head><body>'+
-      '<div class="barre"><button onclick="window.print()">Imprimer ou enregistrer en PDF</button><span>Page 1 : grille · page 2 : questions et code couleurs · page 3 : corrigé</span></div>'+
+      '<div class="barre"><button onclick="window.print()">Imprimer ou enregistrer en PDF</button><span>Recto : questions et code couleurs · verso : la grille · page 3 : corrigé (n’imprime que les pages 1 et 2 pour les élèves)</span></div>'+
       '<section class="page"><div class="tete"><b>'+esc(titre)+'</b><span>Nom : ……………………… Classe : ……… Date : ………</span></div>'+
-        '<p class="consigne">Réponds à chaque question (page suivante). Cherche ta réponse dans le tableau des couleurs, puis colorie toutes les cases qui portent la lettre de la question.</p>'+
-        svgGrille(true,false,mm)+'</section>'+
-      '<section class="page"><div class="tete"><b>'+esc(titre)+' · les questions</b><span>'+qs.length+' questions</span></div>'+
+        '<p class="consigne">Réponds à chaque question. Cherche ta réponse dans le tableau des couleurs, puis, au verso, colorie toutes les cases qui portent la lettre de la question.</p>'+
         '<ol class="pa-liste">'+corps+'</ol><h2>Le code des couleurs</h2>'+tableau+'</section>'+
+      '<section class="page '+(mp.paysage?"pg-paysage":"pg-grille")+'"><div class="tete"><b>'+esc(titre)+'</b><span>Nom : ……………………</span></div>'+
+        '<table class="bande"><tr><th>Lettre</th>'+qs.map(function(x){return '<td><b>'+x.l+'</b></td>'}).join("")+'</tr><tr><th>Couleur</th>'+qs.map(function(){return '<td></td>'}).join("")+'</tr></table>'+
+        svgGrille(true,false,mm)+'</section>'+
       '<section class="page"><div class="tete"><b>Corrigé · '+esc(titre)+'</b><span></span></div>'+svgGrille(false,true,mmC)+'<h2>Réponses</h2>'+cor+'</section>'+
       '</body></html>';
     w.document.open();w.document.write(html);w.document.close();
