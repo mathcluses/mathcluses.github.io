@@ -30,7 +30,7 @@
     var g=[];for(var y=0;y<H;y++)for(var x=0;x<W;x++)g.push(typeof fond==="function"?fond(Math.floor((x+.5)/ech),Math.floor((y+.5)/ech),x,y):fond);
     calques.forEach(function(k){
       var m=new Array(W*H);for(var y=0;y<H;y++)for(var x=0;x<W;x++)m[y*W+x]=k.f((x+.5)/ech,(y+.5)/ech);
-      function dans(x,y){return x>=0&&y>=0&&x<W&&y<H&&m[y*W+x]}
+      function dans(x,y){if(x<0||y<0||x>=W||y>=H)return true;return m[y*W+x]}   // pas de trait sur le bord de la feuille
       var om=k.ombre?F.decale(k.f,-k.ombre.dx,-k.ombre.dy):null;
       for(var y=0;y<H;y++)for(var x=0;x<W;x++){if(!m[y*W+x])continue;
         var c=k.c;
@@ -75,6 +75,81 @@
       {f:S.miroir(S.ou(S.trait(.5,33,10,35,1),S.trait(.5,39,10,37.5,1)),W),c:"noir",contour:false}
     ].concat(oeil(14.5,28,5.6,6.4,"vert","vert foncé"),oeil(33.5,28,5.6,6.4,"vert","vert foncé"));
     dessin("Chat",W,H,function(x,y,X,Y){return ((X*7+Y*13)%53===0&&y<40)?"blanc":"bleu ciel"},calques,4/3);
+  })();
+
+  // ===== BÉBÉ DRAGON (48 × 60 → 64 × 80) =====
+  (function(){var W=48,S=F;
+    var calques=[
+      {f:S.ou(S.ellipse(9,7,5,2.2),S.ellipse(12,5.8,3.2,2.2),S.ellipse(38,12,4.5,2),S.ellipse(35.5,11,2.8,2)),c:"blanc",contour:"bleu clair"},
+      {f:S.ellipse(24,66,42,16),c:"vert clair",ombre:{c:"vert",dx:2,dy:2}},
+      {f:S.miroir(S.ou(S.disque(5,56,1.5),S.disque(7.6,56,1.5),S.disque(6.3,54.4,1.5),S.disque(6.3,57.6,1.5)),W),c:"blanc",contour:"vert"},
+      {f:S.miroir(S.disque(6.3,56,.9),W),c:"jaune",contour:false},
+      // queue
+      {f:S.poly([[42,37],[47.5,36.5],[45.5,30]]),c:"rose fuchsia"},
+      {f:S.ou(S.disque(31,48,5),S.disque(35.5,48.5,4.5),S.disque(39.5,47,4),S.disque(42.5,44,3.4),S.disque(44,40.5,2.8),S.disque(44.6,37.5,2.2)),c:"mauve",ombre:{c:"violet",dx:1.2,dy:1.2}},
+      // ailes
+      {f:S.miroir(S.poly([[15,31],[3,17],[5.5,25],[1.5,28],[7,31.5],[3.5,36],[14,37]]),W),c:"rose",ombre:{c:"rose fuchsia",dx:1.5,dy:1.5}},
+      {f:S.miroir(S.ou(S.trait(13,32,5,24,.8),S.trait(13,34,6,32,.8)),W),c:"rose fuchsia",contour:false},
+      // pieds
+      {f:S.ou(S.ellipse(17,51,4.6,3),S.ellipse(31,51,4.6,3)),c:"mauve",ombre:{c:"violet",dx:1,dy:1}},
+      {f:S.ou(S.disque(14.5,52.6,1),S.disque(17,53,1),S.disque(19.5,52.6,1),S.disque(28.5,52.6,1),S.disque(31,53,1),S.disque(33.5,52.6,1)),c:"beige",contour:false},
+      // corps
+      {f:S.ellipse(24,41,11.5,10.5),c:"mauve",ombre:{c:"violet",dx:2,dy:2}},
+      {f:S.ellipse(24,43.5,7,7.5),c:"jaune pâle",ombre:{c:"ocre",dx:1.2,dy:1.2},motif:function(x,y){return y%5===0?"ocre":null}},
+      {f:S.miroir(S.ellipse(14.6,40,2.6,4.2,-.5),W),c:"mauve",ombre:{c:"violet",dx:.8,dy:.8}},
+      // cornes, crête, oreilles
+      {f:S.miroir(S.poly([[12.5,14],[8.5,2.5],[17.5,10.5]]),W),c:"beige",ombre:{c:"ocre",dx:1.2,dy:1.2}},
+      {f:S.ou(S.poly([[21.5,11],[24,5.5],[26.5,11]]),S.miroir(S.poly([[16.5,12],[17.5,7.5],[20.5,11]]),W)),c:"rose fuchsia"},
+      {f:S.miroir(S.poly([[11,19],[2.5,15.5],[5,21],[3,25],[11,25]]),W),c:"rose",ombre:{c:"rose fuchsia",dx:1,dy:1}},
+      // tête
+      {f:S.ellipse(24,21.5,14,11.5),c:"mauve",ombre:{c:"violet",dx:2,dy:2}},
+      {f:S.ellipse(24,28,7.5,4.2),c:"mauve",ombre:{c:"violet",dx:1,dy:1}},
+      {f:S.ou(S.ellipse(21.4,26.6,.9,.6),S.ellipse(26.6,26.6,.9,.6)),c:"noir",contour:false},
+      {f:S.arc(24,27.8,3.2,1,.35,2.8),c:"noir",contour:false},
+      {f:S.et(S.disque(24,30.6,1.6),function(x,y){return y>30.6}),c:"rose fuchsia",contour:false},
+      {f:S.miroir(S.ellipse(12.8,26.2,2.4,1.4),W),c:"rose",contour:false}
+    ].concat(oeil(17.6,20.5,4.4,5.2,"bleu","bleu foncé"),oeil(30.4,20.5,4.4,5.2,"bleu","bleu foncé"));
+    dessin("Bébé dragon",W,60,"bleu ciel",calques,4/3);
+  })();
+
+  // ===== FÉE (48 × 60 → 64 × 80) =====
+  (function(){var W=48,S=F;
+    var etoiles=[[5,6,2.2],[42,5,2],[8,46,1.6],[43,50,1.8],[38,33,1.4],[4,30,1.8],[17,3,1.8]];
+    var calques=[
+      {f:S.ou.apply(null,etoiles.map(function(e){return S.etoile(e[0],e[1],e[2],e[2]*.35,4)})),c:"jaune",contour:false},
+      {f:S.sauf(S.disque(38,12,4.5),S.disque(40.2,10.6,4)),c:"jaune pâle",contour:false},
+      // ailes
+      {f:S.miroir(S.ellipse(12,29,10,6.5,-.65),W),c:"bleu ciel",contour:"bleu",ombre:{c:"turquoise",dx:1.5,dy:1.5},
+        motif:function(x,y){return (x*5+y*3)%19===0?"blanc":null}},
+      {f:S.miroir(S.ellipse(14,40,6,4,.55),W),c:"bleu ciel",contour:"bleu",ombre:{c:"turquoise",dx:1,dy:1}},
+      // cheveux longs (derrière)
+      {f:S.ou(S.ellipse(24,21,14.5,13.5),S.miroir(S.ellipse(12.5,31,4.2,9),W)),c:"rose",ombre:{c:"rose fuchsia",dx:1.5,dy:1.5}},
+      // jambes et chaussons
+      {f:S.ou(S.rect(20,47,2.6,7),S.rect(25.4,47,2.6,7)),c:"couleur peau",ombre:{c:"saumon",dx:.8,dy:0}},
+      {f:S.ou(S.ellipse(20.6,54.8,2.8,1.7),S.ellipse(27.4,54.8,2.8,1.7)),c:"rose fuchsia"},
+      // robe
+      {f:S.ou(S.poly([[18.5,33.5],[29.5,33.5],[35,48],[13,48]]),S.ou(S.disque(15,48,2.2),S.disque(19.5,48.4,2.2),S.disque(24,48.6,2.2),S.disque(28.5,48.4,2.2),S.disque(33,48,2.2))),c:"turquoise",ombre:{c:"bleu",dx:1.6,dy:1.6},
+        motif:function(x,y){return ((x%6===2&&y%6===2)||(x%6===5&&y%6===5))?"blanc":null}},
+      {f:S.rect(18.5,38,11,1.6),c:"rose fuchsia",contour:false},
+      // bras + baguette
+      {f:S.trait(18.5,35.5,13,42,3),c:"couleur peau"},{f:S.disque(12.6,42.4,1.8),c:"couleur peau"},
+      {f:S.trait(39.5,19,36,30,1.3),c:"marron clair"},
+      {f:S.trait(29.5,35.5,35.5,30,3),c:"couleur peau"},{f:S.disque(36,29.6,1.9),c:"couleur peau"},
+      {f:S.etoile(40.5,16,5,2.2,5),c:"jaune",ombre:{c:"ocre",dx:1,dy:1}},
+      // cou, oreilles, visage
+      {f:S.rect(22.6,30,2.8,4.5),c:"couleur peau",contour:false},
+      {f:S.miroir(S.poly([[14,21.5],[9.5,17.5],[14.5,25.5]]),W),c:"couleur peau"},
+      {f:S.ellipse(24,22.5,10.4,9.6),c:"couleur peau",ombre:{c:"saumon",dx:1,dy:1}},
+      // frange
+      {f:S.poly([[12.5,21],[13,12],[18,7.5],[24,6.5],[30,7.5],[35,12],[35.5,21],[32.5,16],[29.5,19],[27,14.5],[24,18],[21,14.5],[18.5,19],[15.5,16]]),c:"rose",ombre:{c:"rose fuchsia",dx:1,dy:1}},
+      // fleur dans les cheveux
+      {f:S.ou(S.disque(33,9,1.7),S.disque(36,9,1.7),S.disque(34.5,6.6,1.7),S.disque(34.5,11.4,1.7)),c:"blanc"},
+      {f:S.disque(34.5,9,1.1),c:"jaune",contour:false},
+      // visage
+      {f:S.miroir(S.ellipse(16,27.4,1.9,1.1),W),c:"saumon",contour:false},
+      {f:S.arc(24,26.8,1.8,1,.5,2.6),c:"rose fuchsia",contour:false}
+    ].concat(oeil(19.4,23,3.3,4.1,"mauve","violet"),oeil(28.6,23,3.3,4.1,"mauve","violet"));
+    dessin("Fée",W,60,"bleu foncé",calques,4/3);
   })();
 
   window.PIXEL_DESSINS=D;
