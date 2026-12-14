@@ -80,9 +80,10 @@ label{cursor:pointer}
       <p class="muted petit-txt"><b>Un modèle tout prêt</b>, dessiné pour remplir tout le verso. Clique dessus pour le choisir (le nombre de questions s’adapte à son nombre de couleurs).</p>
       <div id="modeles"><p class="muted">Préparation des modèles…</p></div>
       <div class="ou">ou ta propre image</div>
-      <div id="depot">Clique ici pour choisir une image (ou glisse-la ici).<br><span class="muted">Elle reste sur ton ordinateur : rien n’est envoyé.</span></div>
+      <div id="depot">Clique ici pour choisir une image (ou glisse-la ici).<br><span class="muted">Un pixel art trouvé sur internet (même avec son quadrillage) est reconnu et recopié case par case. L’image reste sur ton ordinateur : rien n’est envoyé.</span></div>
       <input type="file" id="fichier" accept="image/*" class="hide">
       <div class="ligne">
+        <label id="lExact" class="hide"><input type="checkbox" id="exact" checked> <b>pixel art exact</b> (garde les cases de l’image)</label>
         <label>Largeur de la grille <select id="larg"></select></label>
         <label><input type="checkbox" id="vives" checked> couleurs plus vives</label>
         <label><input type="checkbox" id="nettoyer" checked> nettoyer les pixels isolés</label>
@@ -152,7 +153,72 @@ label{cursor:pointer}
 
   function charger(f){
     if(!f||!/^image\//.test(f.type))return;
-    var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){img=im;recadre=null;modele=null;afficherModeles();calculer()};im.src=r.result};r.readAsDataURL(f);
+    var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){img=im;recadre=null;modele=null;
+      pixArt=detecterGrille(im);$("lExact").classList.toggle("hide",!pixArt);$("exact").checked=!!pixArt;
+      afficherModeles();calculer()};im.src=r.result};r.readAsDataURL(f);
+  }
+
+  // ----- Image qui est déjà un pixel art (trouvée sur internet…) : on retrouve son quadrillage d'origine -----
+  // Les bords des cases forment un motif régulier : on cherche la période p (en pixels) où se placent les
+  // changements de couleur, puis on lit la couleur au centre de chaque case (le quadrillage dessiné est évité).
+  var pixArt=null;
+  function periode(E){
+    var n=E.length,tot=0,i;for(i=0;i<n;i++)tot+=E[i];if(tot<n)return null;
+    function score(p){var re=0,im=0;for(var i=0;i<n;i++)if(E[i]){var a=2*Math.PI*i/p;re+=E[i]*Math.cos(a);im+=E[i]*Math.sin(a)}return {p:p,s:Math.sqrt(re*re+im*im)/tot,re:re,im:im}}
+    var L=[];for(var p=2.5;p<=n/8;p*=1.003)L.push(score(p));if(L.length<3)return null;
+    var smax=Math.max.apply(null,L.map(function(o){return o.s}));if(smax<.45)return null;
+    var choix=null;
+    for(i=1;i<L.length-1;i++)if(L[i].s>=Math.max(.45,.8*smax)&&L[i].s>=L[i-1].s&&L[i].s>=L[i+1].s)choix=L[i];   // la plus grande période (les autres sont des « harmoniques »)
+    if(!choix)return null;
+    for(var q=choix.p*.996;q<=choix.p*1.004;q*=1.0003){var o=score(q);if(o.s>choix.s)choix=o}
+    var ph=Math.atan2(choix.im,choix.re)/(2*Math.PI)*choix.p,o0=((ph%choix.p)+choix.p)%choix.p;
+    // vérification : presque tous les changements de couleur doivent tomber sur les lignes du quadrillage,
+    // et sur beaucoup de lignes différentes (sinon c'est une photo ou un dessin lisse)
+    var tol=Math.max(1.2,choix.p*.15),sur=0,lignes={};
+    for(i=0;i<n;i++)if(E[i]){var e=((i-o0)%choix.p+choix.p)%choix.p,dd=Math.min(e,choix.p-e);if(dd<=tol){sur+=E[i];lignes[Math.round((i-o0)/choix.p)]=1}}
+    if(sur/tot<.8||Object.keys(lignes).length<6)return null;
+    return {p:choix.p,o:o0,s:choix.s};
+  }
+  function detecterGrille(im){
+    var w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height,k=Math.min(1,2400/Math.max(w0,h0));
+    var W=Math.round(w0*k),Hh=Math.round(h0*k);if(W<40||Hh<40)return null;
+    var c=document.createElement("canvas");c.width=W;c.height=Hh;var x=c.getContext("2d");
+    x.fillStyle="#fff";x.fillRect(0,0,W,Hh);x.imageSmoothingEnabled=false;x.drawImage(im,0,0,W,Hh);
+    var d=x.getImageData(0,0,W,Hh).data;
+    function diff(i,j){return Math.abs(d[i]-d[j])+Math.abs(d[i+1]-d[j+1])+Math.abs(d[i+2]-d[j+2])}
+    var Ex=new Float64Array(W),Ey=new Float64Array(Hh),xx,y,i;
+    for(y=0;y<Hh;y++)for(xx=1;xx<W;xx++){i=4*(y*W+xx);if(diff(i,i-4)>48)Ex[xx]++}
+    for(y=1;y<Hh;y++)for(xx=0;xx<W;xx++){i=4*(y*W+xx);if(diff(i,i-4*W)>48)Ey[y]++}
+    var ax=periode(Ex),ay=periode(Ey);
+    if(!ax||!ay||Math.abs(ax.p-ay.p)/Math.max(ax.p,ay.p)>.15)return null;   // les cases doivent être carrées
+    function centres(a,n){var l=[];for(var k2=-1;;k2++){var m=a.o+(k2+.5)*a.p;if(m>=n)break;if(m>=0)l.push(m)}return l}
+    var cx=centres(ax,W),cy=centres(ay,Hh),r=Math.max(0,Math.floor(.28*Math.min(ax.p,ay.p))),rgb=[],homog=0;
+    cy.forEach(function(Y){cx.forEach(function(X){
+      var bins={},best=null,pts=[];
+      for(var b=-r;b<=r;b++)for(var a=-r;a<=r;a++){var px=Math.round(X+a),py=Math.round(Y+b);if(px<0||py<0||px>=W||py>=Hh)continue;
+        var j=4*(py*W+px),kk=(d[j]>>5)<<6|(d[j+1]>>5)<<3|(d[j+2]>>5),o=bins[kk]||(bins[kk]={n:0,s:[0,0,0]});pts.push(j);
+        o.n++;o.s[0]+=d[j];o.s[1]+=d[j+1];o.s[2]+=d[j+2];if(!best||o.n>best.n)best=o}
+      var moy=best.s.map(function(v){return Math.round(v/best.n)}),pres=0;   // part des points proches de la couleur retenue (une case unie ≈ 1)
+      pts.forEach(function(j){if(Math.abs(d[j]-moy[0])+Math.abs(d[j+1]-moy[1])+Math.abs(d[j+2]-moy[2])<60)pres++});
+      homog+=pres/pts.length;rgb.push(moy);
+    })});
+    if(homog/rgb.length<.55)return null;          // pas des cases de couleur unie : ce n'est pas un pixel art
+    var NW=cx.length,NH=cy.length;
+    // le fond (couleur des bords, relié au bord) devient blanc, et on enlève les lignes / colonnes de fond autour du dessin
+    var cpt={},bg=null;
+    function cle(v){return (v[0]>>4)<<8|(v[1]>>4)<<4|(v[2]>>4)}
+    for(i=0;i<NW*NH;i++){var ix=i%NW,iy=Math.floor(i/NW);if(ix&&iy&&ix<NW-1&&iy<NH-1)continue;var kk2=cle(rgb[i]);cpt[kk2]=(cpt[kk2]||0)+1;if(!bg||cpt[kk2]>cpt[cle(bg)])bg=rgb[i]}
+    function proche(v){return Math.abs(v[0]-bg[0])+Math.abs(v[1]-bg[1])+Math.abs(v[2]-bg[2])<45}
+    var fond=new Array(NW*NH),pile=[];
+    for(i=0;i<NW*NH;i++){var ix2=i%NW,iy2=Math.floor(i/NW);if((!ix2||!iy2||ix2===NW-1||iy2===NH-1)&&proche(rgb[i])){fond[i]=true;pile.push(i)}}
+    while(pile.length){var p0=pile.pop(),px0=p0%NW,py0=Math.floor(p0/NW);
+      [[1,0],[-1,0],[0,1],[0,-1]].forEach(function(v){var a=px0+v[0],b=py0+v[1];if(a<0||b<0||a>=NW||b>=NH)return;var q=b*NW+a;if(!fond[q]&&proche(rgb[q])){fond[q]=true;pile.push(q)}})}
+    var x0=NW,x1=-1,y0=NH,y1=-1;
+    for(i=0;i<NW*NH;i++){if(fond[i])rgb[i]=[255,255,255];else{var a2=i%NW,b2=Math.floor(i/NW);x0=Math.min(x0,a2);x1=Math.max(x1,a2);y0=Math.min(y0,b2);y1=Math.max(y1,b2)}}
+    if(x1<0)return null;
+    var out=[];for(y=y0;y<=y1;y++)for(xx=x0;xx<=x1;xx++)out.push(rgb[y*NW+xx]);
+    var G={W:x1-x0+1,H:y1-y0+1,rgb:out,cx:cx.slice(x0,x1+1).map(function(v){return v/k}),cy:cy.slice(y0,y1+1).map(function(v){return v/k})};
+    return G.W>=8&&G.H>=8?G:null;
   }
   $("depot").addEventListener("click",function(){$("fichier").click()});
   $("fichier").addEventListener("change",function(){charger(this.files[0])});
@@ -190,6 +256,7 @@ label{cursor:pointer}
   $("larg").addEventListener("change",function(){if(img)calculer()});
   $("vives").addEventListener("change",function(){if(img)calculer()});
   $("nettoyer").addEventListener("change",function(){if(img)calculer()});
+  $("exact").addEventListener("change",function(){if(img)calculer()});
 
   // ----- Recadrage : on trace un rectangle sur l'image d'origine -----
   var recadre=null,echSrc=1,trace=null;   // recadre : {x,y,w,h} en pixels de l'image (null = toute l'image)
@@ -220,14 +287,25 @@ label{cursor:pointer}
     $("blocSrc").classList.remove("hide");
     var N=+$("nbq").value,W=+$("larg").value;
     var R=recadre||{x:0,y:0,w:img.width,h:img.height};
-    var Hh=Math.max(6,Math.min(90,Math.round(W*R.h/R.w)));
+    var ex=!!(pixArt&&$("exact").checked),Hh,S,c,x;
+    $("larg").disabled=ex;$("nettoyer").disabled=ex;$("vives").disabled=ex;
     dessinerSource();
+    if(ex){
+      // pixel art reconnu : une case de l'image = une case de la fiche (on garde les cases dont le centre est dans le cadre)
+      var ci=[],ri=[];
+      pixArt.cx.forEach(function(v,i){if(v>=R.x&&v<=R.x+R.w)ci.push(i)});pixArt.cy.forEach(function(v,i){if(v>=R.y&&v<=R.y+R.h)ri.push(i)});
+      if(ci.length<4||ri.length<4){ci=pixArt.cx.map(function(v,i){return i});ri=pixArt.cy.map(function(v,i){return i})}
+      W=ci.length;Hh=ri.length;S=2;c=document.createElement("canvas");c.width=W*S;c.height=Hh*S;x=c.getContext("2d");
+      ri.forEach(function(r0,j){ci.forEach(function(q,i){x.fillStyle="rgb("+pixArt.rgb[r0*pixArt.W+q].join(",")+")";x.fillRect(i*S,j*S,S,S)})});
+    }else{
+    Hh=Math.max(6,Math.min(90,Math.round(W*R.h/R.w)));
     // L'image est lue en 6 × 6 points par case : chaque case prendra la couleur MAJORITAIRE de ses points
     // (et pas la moyenne, qui mélange les couleurs sur les bords et crée des couleurs parasites).
-    var S=W*Hh>2000?4:6,c=document.createElement("canvas");c.width=W*S;c.height=Hh*S;var x=c.getContext("2d");
+    S=W*Hh>2000?4:6;c=document.createElement("canvas");c.width=W*S;c.height=Hh*S;x=c.getContext("2d");
     x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
     x.drawImage(img,R.x,R.y,R.w,R.h,0,0,c.width,c.height);
-    var vif=$("vives").checked?1.3:1,bits=W*Hh>2000?4:5,pas=1<<(8-bits);   // couleurs plus vives : on éloigne du gris
+    }
+    var vif=(!ex&&$("vives").checked)?1.3:1,bits=W*Hh>2000?4:5,pas=1<<(8-bits);   // couleurs plus vives : on éloigne du gris
     var dat=x.getImageData(0,0,c.width,c.height).data;
     // couleurs distinctes (arrondies) avec leur poids, et pour chaque point l'indice de sa couleur
     var index={},D=[],poids=[],ptCoul=new Array(c.width*c.height);
@@ -263,7 +341,7 @@ label{cursor:pointer}
     }
     // pixels isolés (aucune case voisine de la même couleur) : ils prennent la couleur la plus présente autour
     // (et aussi les petits points : une case qui n'a qu'une voisine pareille, entourée surtout d'une autre couleur) ; 2 passages
-    if($("nettoyer").checked)for(var passeN=0;passeN<2;passeN++){
+    if(!ex&&$("nettoyer").checked)for(var passeN=0;passeN<2;passeN++){
       var avant=crayon.slice();
       for(var yy2=0;yy2<Hh;yy2++)for(var xx2=0;xx2<W;xx2++){
         var ici=avant[yy2*W+xx2],cpt2={},pareil=0,mx=0,maj=ici;
@@ -290,7 +368,7 @@ label{cursor:pointer}
     grille={W:W,H:Hh,lettreDe:lettreDe,lettres:groupes};
     dessinerApercu();
     var mp=miseEnPage(W,Hh);
-    $("infoImg").innerHTML=W+" × "+Hh+" cases · cases de "+mp.mm.toFixed(1).replace(".",",")+" mm sur la feuille ("+(mp.paysage?"paysage":"portrait")+")"+
+    $("infoImg").innerHTML=(ex?"<b>Pixel art reconnu</b> : on garde son quadrillage d’origine · ":"")+W+" × "+Hh+" cases · cases de "+mp.mm.toFixed(1).replace(".",",")+" mm sur la feuille ("+(mp.paysage?"paysage":"portrait")+")"+
       (mp.mm<3.2?' · <span class="alerte">cases très petites : choisis une grille moins large si c’est trop dur à colorier</span>':"")+" · "+groupes.length+" lettres"+(nbCouleurs<groupes.length?' · <span class="alerte">l’image n’a que '+nbCouleurs+' couleurs bien distinctes : certaines couleurs ont deux lettres (les zones sont coupées en deux).</span>':"");
     preparerQuestions();
   }
