@@ -49,6 +49,12 @@ label{cursor:pointer}
 .alerte{color:#fbbf24}
 .boutons{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
 #verrou{max-width:26rem}
+#modeles{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5rem,1fr));gap:.6rem;margin:.6rem 0}
+.modele{background:none;border:2px solid var(--line);border-radius:12px;padding:.35rem;cursor:pointer;color:var(--ink);font-size:.78rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.25rem}
+.modele:hover{border-color:var(--btn)}
+.modele.choisi{border-color:#fbbf24;box-shadow:0 0 0 2px rgba(251,191,36,.4)}
+.modele canvas{width:100%;height:auto;image-rendering:pixelated;border-radius:6px}
+.ou{display:flex;align-items:center;gap:.8rem;color:var(--muted);margin:.8rem 0 .2rem}.ou::before,.ou::after{content:"";flex:1;border-top:1px solid var(--line)}
 .hide{display:none!important}
 </style>
 </head>
@@ -67,19 +73,22 @@ label{cursor:pointer}
   <div id="outil" class="hide">
     <section class="etape">
       <h2>1. L’image</h2>
+      <div class="ligne">
+        <label>Nombre de questions (= de couleurs) <select id="nbq"></select></label>
+        <label>Titre de la fiche <input type="text" id="titre" value="Pixel art mathématique" size="28"></label>
+      </div>
+      <p class="muted petit-txt"><b>Un modèle tout prêt</b> (dessiné pour le pixel art : il a exactement autant de couleurs que de questions). Clique dessus pour le choisir.</p>
+      <div id="modeles"><p class="muted">Préparation des modèles…</p></div>
+      <div class="ou">ou ta propre image</div>
       <div id="depot">Clique ici pour choisir une image (ou glisse-la ici).<br><span class="muted">Elle reste sur ton ordinateur : rien n’est envoyé.</span></div>
       <input type="file" id="fichier" accept="image/*" class="hide">
       <div class="ligne">
-        <label>Nombre de questions (= de lettres) <select id="nbq"></select></label>
         <label>Largeur de la grille <select id="larg"></select></label>
-        <label>Titre de la fiche <input type="text" id="titre" value="Pixel art mathématique" size="28"></label>
-      </div>
-      <div class="ligne">
         <label><input type="checkbox" id="vives" checked> couleurs plus vives</label>
         <label><input type="checkbox" id="nettoyer" checked> nettoyer les pixels isolés</label>
       </div>
       <div class="apercus hide" id="apercus">
-        <div><p class="muted petit-txt">Ton image : <b>glisse la souris</b> pour garder seulement une partie (le sujet), le pixel art sera bien plus net. <button type="button" class="sec petit" id="toutImg">Toute l’image</button></p><canvas id="src"></canvas></div>
+        <div id="blocSrc"><p class="muted petit-txt">Ton image : <b>glisse la souris</b> pour garder seulement une partie (le sujet), le pixel art sera bien plus net. <button type="button" class="sec petit" id="toutImg">Toute l’image</button></p><canvas id="src"></canvas></div>
         <div><p class="muted petit-txt">Le pixel art :</p><canvas id="cv"></canvas></div>
         <div id="legende"></div>
       </div>
@@ -105,13 +114,14 @@ label{cursor:pointer}
 <script src="../6eme/questions-flash/commun/test-niveau.js"></script>
 <script src="../6eme/questions-flash/commun/problemes.js"></script>
 <script src="../6eme/questions-flash/chapitres.js"></script>
+<script src="modeles.js"></script>
 <script>
 (function(){
   var H=FLASH.outils,$=function(id){return document.getElementById(id)};
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 
   // ===== Mot de passe (le même que l'espace prof) =====
-  function demarrer(){$("verrou").classList.add("hide");$("outil").classList.remove("hide")}
+  function demarrer(){$("verrou").classList.add("hide");$("outil").classList.remove("hide");setTimeout(afficherModeles,30)}
   if(FLASH.prof.ouvert())demarrer();else $("verrou").classList.remove("hide");
   $("fverrou").addEventListener("submit",function(e){e.preventDefault();
     FLASH.prof.verifier($("mdp").value).then(function(ok){if(ok)demarrer();else $("mdpko").classList.remove("hide")})});
@@ -132,6 +142,7 @@ label{cursor:pointer}
     var f=function(t){return t>0.008856?Math.cbrt(t):7.787*t+16/116};
     return [116*f(Y)-16,500*(f(X)-f(Y)),200*(f(Y)-f(Z))];
   }
+  var INDEX_COUL={};PALETTE.forEach(function(p,i){INDEX_COUL[p[0]]=i});
   var PLAB=PALETTE.map(function(p){return lab(hexRgb(p[1]))});
   function d2(a,b){var x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2];return x*x+y*y+z*z}
 
@@ -141,14 +152,40 @@ label{cursor:pointer}
 
   function charger(f){
     if(!f||!/^image\//.test(f.type))return;
-    var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){img=im;recadre=null;calculer()};im.src=r.result};r.readAsDataURL(f);
+    var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){img=im;recadre=null;modele=null;afficherModeles();calculer()};im.src=r.result};r.readAsDataURL(f);
   }
   $("depot").addEventListener("click",function(){$("fichier").click()});
   $("fichier").addEventListener("change",function(){charger(this.files[0])});
   ["dragover","dragenter"].forEach(function(t){$("depot").addEventListener(t,function(e){e.preventDefault();this.classList.add("survol")})});
   ["dragleave","drop"].forEach(function(t){$("depot").addEventListener(t,function(e){e.preventDefault();this.classList.remove("survol")})});
   $("depot").addEventListener("drop",function(e){charger(e.dataTransfer.files[0])});
-  $("nbq").addEventListener("change",function(){if(img)calculer()});
+  $("nbq").addEventListener("change",function(){if(modele){modele=null;grille=null;$("apercus").classList.add("hide");$("infoImg").textContent="";$("etapeQ").classList.add("hide");$("etapeF").classList.add("hide")}
+    afficherModeles();if(img)calculer()});
+
+  // ----- Modèles tout prêts (modeles.js) -----
+  var modele=null;
+  function vignette(m,t){var c=document.createElement("canvas");c.width=m.W*t;c.height=m.H*t;var x=c.getContext("2d");
+    m.cases.forEach(function(nom,i){x.fillStyle=(PALETTE[INDEX_COUL[nom]]||["","#f0f"])[1];x.fillRect((i%m.W)*t,Math.floor(i/m.W)*t,t,t)});return c}
+  function afficherModeles(){
+    var l=PIXEL_MODELES.liste(+$("nbq").value),box=$("modeles");box.innerHTML="";
+    l.forEach(function(m){var b=document.createElement("button");b.type="button";b.className="modele"+(modele===m?" choisi":"");
+      b.appendChild(vignette(m,3));b.appendChild(document.createTextNode(m.sujet));b.title=m.nom;
+      b.addEventListener("click",function(){choisirModele(m)});box.appendChild(b)});
+  }
+  function choisirModele(m){
+    modele=m;img=null;recadre=null;$("blocSrc").classList.add("hide");afficherModeles();
+    var cpt={};m.cases.forEach(function(nom){cpt[nom]=(cpt[nom]||0)+1});
+    var groupes=Object.keys(cpt).sort(function(a,b){return cpt[b]-cpt[a]}).map(function(nom){return {coul:INDEX_COUL[nom],cases:[]}});
+    var pos={};groupes.forEach(function(g,j){pos[PALETTE[g.coul][0]]=j;g.l=LETTRES[j]});
+    var lettreDe=m.cases.map(function(nom,i){var j=pos[nom];groupes[j].cases.push(i);return j});
+    grille={W:m.W,H:m.H,lettreDe:lettreDe,lettres:groupes};
+    dessinerApercu();
+    var mp=miseEnPage(m.W,m.H);
+    $("infoImg").innerHTML="Modèle « "+esc(m.nom)+" » · "+m.W+" × "+m.H+" cases · cases de "+mp.mm.toFixed(1).replace(".",",")+" mm sur la feuille ("+(mp.paysage?"paysage":"portrait")+") · "+groupes.length+" lettres";
+    if($("titre").value==="Pixel art mathématique"||/^Pixel art : /.test($("titre").value))$("titre").value="Pixel art : "+m.sujet.toLowerCase();
+    preparerQuestions();
+    $("apercus").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
   $("larg").addEventListener("change",function(){if(img)calculer()});
   $("vives").addEventListener("change",function(){if(img)calculer()});
   $("nettoyer").addEventListener("change",function(){if(img)calculer()});
@@ -179,6 +216,7 @@ label{cursor:pointer}
     return pay>por*1.04?{paysage:true,mm:pay}:{paysage:false,mm:por}}
 
   function calculer(){
+    $("blocSrc").classList.remove("hide");
     var N=+$("nbq").value,W=+$("larg").value;
     var R=recadre||{x:0,y:0,w:img.width,h:img.height};
     var Hh=Math.max(6,Math.min(90,Math.round(W*R.h/R.w)));
