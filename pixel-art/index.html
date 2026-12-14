@@ -341,8 +341,10 @@ label{cursor:pointer}
   function reponsesPrises(sauf){var s={};cartes.forEach(function(c,i){if(i!==sauf&&c.q)s[cleReponse(c.q.rep)]=1});return s}
 
   // tire une question (promesse) pour la carte i, différente des réponses des autres lettres
-  function tirer(i){
-    var c=cartes[i],prises=reponsesPrises(i);
+  function tirer(i){var c=cartes[i];return tirerDe(c.chap,c.mode,c.theme,reponsesPrises(i))}
+  // dernierePartie : pour les questions bonus (un peu plus dures), on prend la fin du chapitre
+  function tirerDe(chap,mode,theme,prises,dernierePartie){
+    var c={chap:chap,mode:mode,theme:theme};
     if(c.mode==="probleme"){
       var themes=PROBLEMES_6E[c.chap]||[];
       var th=c.theme==="tout"?themes:themes.filter(function(t){return t.nom===c.theme});
@@ -357,6 +359,7 @@ label{cursor:pointer}
     }
     return chapitre(c.chap).then(function(parties){
       var ps=c.theme==="tout"?parties:parties.filter(function(p){return p.nom===c.theme});
+      if(dernierePartie&&parties.length>1)ps=parties.slice(Math.floor(parties.length/2));
       var types=[];ps.forEach(function(p){p.types.forEach(function(t){types.push(t)})});
       for(var e=0;e<80;e++){
         var q=essai(H.choix(types));
@@ -457,18 +460,32 @@ label{cursor:pointer}
   $("creer").addEventListener("click",function(){
     var w=window.open("","_blank");
     if(!w){alert("Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour ce site.");return}
+    w.document.write('<p style="font:16px sans-serif;padding:2em">Préparation de la fiche…</p>');
+    // questions bonus (un peu plus dures, mêmes chapitres) : on en prépare 8, la fiche n'en garde que ce qui tient sur le recto
+    var prises=reponsesPrises(-1),chaps=[];
+    cartes.forEach(function(c){if(chaps.indexOf(c.chap)<0)chaps.push(c.chap)});
+    var bonus=[],essais=[];
+    for(var k=0;k<8;k++)(function(k){var ch=chaps[k%chaps.length];
+      essais.push(tirerDe(ch,PROBLEMES_6E[ch]?"probleme":"directe","tout",prises,true).then(function(q){if(q&&!prises[cleReponse(q.rep)]){prises[cleReponse(q.rep)]=1;bonus.push(q)}}).catch(function(){}))})(k);
+    Promise.all(essais).then(function(){ecrireFiche(w,bonus)});
+  });
+  function ecrireFiche(w,bonus){
     var g=grille,titre=$("titre").value||"Pixel art mathématique";
     var mp=miseEnPage(g.W,g.H),mm=mp.mm,mmC=Math.min(150/g.W,120/g.H);
     var qs=cartes.map(function(c,i){return {l:g.lettres[i].l,coul:g.lettres[i].coul,q:c.q}});
     var corps=FLASH.figuresPapier(qs.map(function(x){return '<li class="pa-q"><b class="pa-l">'+x.l+'</b><div class="pa-e">'+x.q.q+'</div><div class="pa-rep">Réponse : …………………</div></li>'}).join(""));
+    var corpsBonus=bonus.length?FLASH.figuresPapier(bonus.map(function(q,i){return '<li class="pa-q" data-b="'+i+'"><b class="pa-l pa-lb">'+(i+1)+'</b><div class="pa-e">'+q.q+'</div><div class="pa-rep">Réponse : …………………</div></li>'}).join("")):"";
     var code=qs.slice().sort(function(a,b){return valeur(a.q.rep)-valeur(b.q.rep)});
     // code des couleurs : des petites cases côte à côte (couleur en haut, réponse en bas)
-    var tableau='<div class="pa-code">'+code.map(function(x){var nom=PALETTE[x.coul][0];
-      return '<div class="pa-c"><div class="pa-cn"><span class="pa-p" style="background:'+PALETTE[x.coul][1]+'"></span>'+(nom==="blanc"?"blanc (ne colorie pas)":nom)+'</div><div class="pa-cv">'+x.q.rep+'</div></div>'}).join("")+'</div>';
+    var tableau='<div class="pa-code" style="grid-template-columns:repeat('+Math.ceil(code.length/2)+',1fr)">'+code.map(function(x){var nom=PALETTE[x.coul][0];
+      return '<div class="pa-c"><div class="pa-cn"><span class="pa-p" style="background:'+PALETTE[x.coul][1]+'"></span>'+(nom==="blanc"?"blanc<small>(ne colorie pas)</small>":nom)+'</div><div class="pa-cv">'+x.q.rep+'</div></div>'}).join("")+'</div>';
     var cor='<ol class="pa-cor">'+qs.map(function(x){return '<li><b>'+x.l+'</b> : '+x.q.rep+' → '+PALETTE[x.coul][0]+(x.q.correction?'<br><span>'+x.q.correction+'</span>':"")+'</li>'}).join("")+'</ol>';
-    var style='@page{size:A4;margin:11mm 12mm}@page paysage{size:A4 landscape;margin:8mm}@page grille{size:A4;margin:8mm}.pg-paysage{page:paysage}.pg-grille{page:grille}'+
-      '.pg-grille .tete,.pg-paysage .tete{margin-bottom:.3em;padding-bottom:.15em}.pg-grille .tete b,.pg-paysage .tete b{font-size:11pt}'+'*{box-sizing:border-box}body{margin:0;font:10.5pt/1.35 "Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}'+
-      '@media screen{body{width:290mm;margin:1em auto;padding:0 4mm}.page{box-shadow:0 0 0 1px #e4e4ee;margin:0 auto 1.5em;padding:4mm;width:194mm}.pg-paysage{width:285mm}}'+
+    var corB=bonus.length?'<div class="pa-corb"><h2>Questions bonus</h2><ol class="pa-cor">'+bonus.map(function(q,i){return '<li data-b="'+i+'"><b>Bonus '+(i+1)+'</b> : '+q.rep+(q.correction?'<br><span>'+q.correction+'</span>':"")+'</li>'}).join("")+'</ol></div>':"";
+    // marges de page à 0 : le navigateur n'imprime plus ni date, ni adresse, ni numéro de page ; les marges sont dans .page
+    var style='@page{size:A4;margin:0}@page paysage{size:A4 landscape;margin:0}.pg-paysage{page:paysage}'+
+      '*{box-sizing:border-box}body{margin:0;font:10.5pt/1.35 "Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}'+
+      '.page{width:210mm;padding:9mm 12mm}.pg-grille{padding:8mm}.pg-paysage{width:297mm;padding:8mm}'+
+      '@media screen{body{width:300mm;margin:1em auto}.page{box-shadow:0 0 0 1px #e4e4ee;margin:0 auto 1.5em}}'+
       '.page{break-after:page}.page:last-child{break-after:auto}'+
       '.tete{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:.3em;margin-bottom:.6em}.tete b{font-size:14pt}.tete span{font-size:9.5pt}'+
       '.consigne{font-size:9.5pt;color:#333;margin:.2em 0 .6em}'+
@@ -478,7 +495,8 @@ label{cursor:pointer}
       '.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em}.frac>span:first-child{padding:0 .2em .05em;border-bottom:1px solid currentColor}.frac>span:last-child{padding:.05em .2em 0}'+
       '.nw{white-space:nowrap}table{border-collapse:collapse}.pa-e td,.pa-e th{border:1px solid #333;padding:.1em .5em}'+
       '.bande{width:100%;table-layout:fixed;margin:0 0 2mm;font-size:9pt}.bande th,.bande td{border:1px solid #333;text-align:center;padding:.1em}.bande th{width:16mm;background:#f1f1f4;font-weight:600}.bande tr:last-child td{height:7mm}'+
-      '.pa-code{display:flex;flex-wrap:wrap;gap:1.5mm;margin:.4em 0 0}.pa-c{border:1px solid #333;break-inside:avoid;min-width:30mm;flex:1 0 30mm;text-align:center}.pa-cn{background:#f1f1f4;border-bottom:1px solid #333;padding:.15em .3em;font-size:9pt;white-space:nowrap}.pa-cv{padding:.2em .3em;font-weight:700}'+(qs.length>10?'.recto{font-size:9.5pt}.recto .pa-q{margin-bottom:.4em;padding-bottom:.3em}.recto .pa-e svg{max-height:30mm}':'')+''+
+      '.pa-code{display:grid;gap:1.2mm;margin:.3em 0 0}.pa-c{border:1px solid #333;text-align:center;min-width:0}.pa-cn{background:#f1f1f4;border-bottom:1px solid #333;padding:.12em .2em;font-size:8pt;line-height:1.15}.pa-cn small{display:block;font-size:6.5pt}.pa-cv{padding:.15em .2em;font-weight:700;font-size:9.5pt}.pa-p{width:.9em;height:.9em;margin-right:.25em}'+
+      '.pa-lb{border-style:dashed;font-size:9pt}.pa-bonus{margin-top:.2em}'+(qs.length>10?'.recto{font-size:9.5pt}.recto .pa-q{margin-bottom:.4em;padding-bottom:.3em}.recto .pa-e svg{max-height:30mm}':'')+''+
       '.pa-p{display:inline-block;width:1.1em;height:1.1em;border:1px solid #333;border-radius:3px;vertical-align:-.2em;margin-right:.45em}'+
       '.pa-cor{columns:2;column-gap:1.4em;font-size:9.5pt;padding-left:1.2em}.pa-cor li{break-inside:avoid;margin-bottom:.4em;list-style:none}.pa-cor span{color:#444}'+
       'h2{font-size:12pt;margin:.8em 0 .3em}'+
@@ -487,16 +505,20 @@ label{cursor:pointer}
       '@media print{.barre{display:none}}';
     var html='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title><style>'+style+'</style></head><body>'+
       '<div class="barre"><button onclick="window.print()">Imprimer ou enregistrer en PDF</button><span>Recto : questions et code couleurs · verso : la grille · page 3 : corrigé (n’imprime que les pages 1 et 2 pour les élèves)</span></div>'+
-      '<section class="page recto"><div class="tete"><b>'+esc(titre)+'</b><span>Nom : ……………………… Classe : ……… Date : ………</span></div>'+
-        '<p class="consigne">Réponds à chaque question. Cherche ta réponse dans le tableau des couleurs, puis, au verso, colorie toutes les cases qui portent la lettre de la question.</p>'+
-        '<ol class="pa-liste">'+corps+'</ol><h2>Le code des couleurs</h2>'+tableau+'</section>'+
-      '<section class="page '+(mp.paysage?"pg-paysage":"pg-grille")+'"><div class="tete"><b>'+esc(titre)+'</b><span>Nom : ……………………</span></div>'+
+      '<section class="page recto"><ol class="pa-liste">'+corps+'</ol><h2>Code des couleurs</h2>'+tableau+
+        (corpsBonus?'<div class="pa-bonus"><h2>Questions bonus</h2><ol class="pa-liste">'+corpsBonus+'</ol></div>':"")+'</section>'+
+      '<section class="page '+(mp.paysage?"pg-paysage":"pg-grille")+'">'+
         '<table class="bande"><tr><th>Lettre</th>'+qs.map(function(x){return '<td><b>'+x.l+'</b></td>'}).join("")+'</tr><tr><th>Couleur</th>'+qs.map(function(){return '<td></td>'}).join("")+'</tr></table>'+
         svgGrille(true,false,mm)+'</section>'+
-      '<section class="page"><div class="tete"><b>Corrigé · '+esc(titre)+'</b><span></span></div>'+svgGrille(false,true,mmC)+'<h2>Réponses</h2>'+cor+'</section>'+
+      '<section class="page"><div class="tete"><b>Corrigé · '+esc(titre)+'</b><span></span></div>'+svgGrille(false,true,mmC)+'<h2>Réponses</h2>'+cor+corB+'</section>'+
+      // on garde seulement les questions bonus qui tiennent sur le recto (une page A4)
+      '<scr'+'ipt>(function(){var r=document.querySelector(".recto"),t=document.createElement("div");t.style.cssText="height:100mm;position:absolute";document.body.appendChild(t);var mm=t.offsetHeight/100;t.remove();'+
+      'function h(){return r.getBoundingClientRect().height/mm}var b=[].slice.call(r.querySelectorAll(".pa-bonus li"));'+
+      'while(b.length&&h()>292){var x=b.pop(),i=x.getAttribute("data-b");x.remove();var c=document.querySelector(".pa-corb li[data-b=\\""+i+"\\"]");if(c)c.remove()}'+
+      'if(!b.length){[].forEach.call(document.querySelectorAll(".pa-bonus,.pa-corb"),function(e){e.remove()})}})()</scr'+'ipt>'+
       '</body></html>';
     w.document.open();w.document.write(html);w.document.close();
-  });
+  }
 })();
 </script>
 </body>
