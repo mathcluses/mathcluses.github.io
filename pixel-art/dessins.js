@@ -152,5 +152,130 @@
     dessin("Fée",W,60,"bleu foncé",calques,4/3);
   })();
 
+  // ===== LICORNE sur un nuage =====
+  (function(){var W=48,S=F;
+    var et=[[6,6,2],[41,7,2.2],[5,28,1.8],[43,26,1.8],[12,2.5,1.5]];
+    var calques=[
+      {f:S.ou.apply(null,et.map(function(e){return S.etoile(e[0],e[1],e[2],e[2]*.35,4)})),c:"jaune",contour:false},
+      // nuage
+      {f:S.ou(S.ellipse(24,57,22,5),S.disque(9,53,5),S.disque(17,51,6),S.disque(28,50.5,6.5),S.disque(38,53,5.5)),c:"blanc",contour:"bleu clair"},
+      // queue (mèches)
+      {f:S.ellipse(39.5,49.5,5,2.3,-.3),c:"mauve",ombre:{c:"violet",dx:.6,dy:.6}},
+      {f:S.ellipse(40.5,40.5,5.2,2.3,-1.3),c:"turquoise",ombre:{c:"bleu",dx:.6,dy:.6}},
+      {f:S.ellipse(37.5,45.5,5.2,2.5,-.85),c:"rose",ombre:{c:"rose fuchsia",dx:.6,dy:.6}},
+      // corps, cou, pattes
+      {f:S.ellipse(25,43,11.5,8.5),c:"blanc",ombre:{c:"gris clair",dx:1.6,dy:1.6}},
+      {f:S.ou(S.rect(17.5,45,4.6,10),S.rect(25.5,45,4.6,10)),c:"blanc",ombre:{c:"gris clair",dx:.9,dy:0}},
+      {f:S.ou(S.rect(17.5,52.5,4.6,2.5),S.rect(25.5,52.5,4.6,2.5)),c:"mauve",ombre:{c:"violet",dx:0,dy:.8}},
+      {f:S.poly([[17.5,27],[30.5,27],[31.5,38],[17,38]]),c:"blanc",ombre:{c:"gris clair",dx:1,dy:0}},
+      // oreilles
+      {f:S.miroir(S.poly([[14,12.5],[11.5,2.5],[19.5,9]]),W),c:"blanc",ombre:{c:"gris clair",dx:.8,dy:.8}},
+      {f:S.miroir(S.poly([[14.5,10.5],[12.8,5],[17.5,8.8]]),W),c:"rose",contour:false},
+      // tête + museau
+      {f:S.ellipse(24,20.5,12.5,10.5),c:"blanc",ombre:{c:"gris clair",dx:1.4,dy:1.4}},
+      {f:S.ellipse(24,28,7.5,4.8),c:"blanc",ombre:{c:"gris clair",dx:.8,dy:.8}},
+      {f:S.miroir(S.ellipse(21.4,27.6,.8,.6),W),c:"noir",contour:false},
+      {f:S.arc(24,29.2,1.9,1,.5,2.65),c:"noir",contour:false},
+      // crinière arc-en-ciel (mèches qui ondulent)
+      {f:S.ellipse(17.5,9.5,5,2.6,-.45),c:"rose",ombre:{c:"rose fuchsia",dx:.6,dy:.6}},
+      {f:S.ellipse(12.4,13.5,5.2,2.6,-1),c:"mauve",ombre:{c:"violet",dx:.6,dy:.6}},
+      {f:S.ellipse(9.6,20,5.6,2.6,-1.45),c:"turquoise",ombre:{c:"bleu",dx:.6,dy:.6}},
+      {f:S.ellipse(9.4,27,5.4,2.6,1.4),c:"rose",ombre:{c:"rose fuchsia",dx:.6,dy:.6}},
+      {f:S.ellipse(11.2,33.4,5,2.4,.95),c:"mauve",ombre:{c:"violet",dx:.6,dy:.6}},
+      {f:S.ellipse(29.6,9.4,4.4,2.3,.45),c:"turquoise",ombre:{c:"bleu",dx:.6,dy:.6}},
+      // corne
+      {f:S.poly([[21.8,11],[24,1.2],[26.2,11]]),c:"jaune",ombre:{c:"ocre",dx:.6,dy:.6},motif:function(x,y){return (x+2*y)%5===0?"ocre":null}},
+      {f:S.miroir(S.ellipse(14.6,25.2,2.3,1.3),W),c:"rose",contour:false}
+    ].concat(oeil(18.6,19.6,3.7,4.5,"mauve","violet"),oeil(29.4,19.6,3.7,4.5,"mauve","violet"));
+    dessin("Licorne",W,60,"bleu ciel",calques,4/3);
+  })();
+
+  // ===== SIRÈNE =====
+  (function(){var W=48,S=F;
+    var bulles=[[7,9,1.8],[5,15,1.2],[9,20,1],[41,6,2],[43,13,1.3],[39,19,1.1],[44,30,1.4]];
+    function algue(x0){var p=[];for(var i=0;i<=8;i++){var y=60-i*3.2;p.push(S.disque(x0+(i%2?1.3:-1.3),y,1.7))}return S.ou.apply(null,p)}
+    var calques=[
+      {f:S.ou.apply(null,bulles.map(function(b){return S.disque(b[0],b[1],b[2])})),c:"bleu ciel",contour:false},
+      {f:S.ou(algue(4),algue(44.5)),c:"vert",contour:"vert foncé"},
+      // rocher
+      {f:S.ellipse(24,56,20,8),c:"gris",ombre:{c:"gris foncé",dx:2,dy:2}},
+      // queue et nageoire
+      {f:S.poly([[31,47],[43,40.5],[41.5,47.5],[45.5,53],[32.5,51.5]]),c:"vert d’eau",ombre:{c:"turquoise",dx:1,dy:1}},
+      {f:S.ou(S.ellipse(24,42,7.5,5),S.poly([[17,42],[30,40],[35,48],[29,51],[22,47]])),c:"vert d’eau",ombre:{c:"turquoise",dx:1.4,dy:1.4},
+        motif:function(x,y){return ((x+(Math.floor(y/2)%2?1:0))%4===0&&y%2===0)?"turquoise":null}},
+      // cheveux longs (derrière)
+      {f:S.ou(S.ellipse(24,20,13.5,12.5),S.miroir(S.ellipse(13,31,4.5,11),W)),c:"jaune",ombre:{c:"ocre",dx:1.4,dy:1.4}},
+      // buste
+      {f:S.poly([[19.5,28.5],[28.5,28.5],[30,39.5],[18,39.5]]),c:"couleur peau",ombre:{c:"saumon",dx:1,dy:0}},
+      {f:S.ou(S.disque(21.3,32.2,2.7),S.disque(26.7,32.2,2.7)),c:"rose",ombre:{c:"rose fuchsia",dx:.7,dy:.7}},
+      // bras
+      {f:S.trait(19.5,30.5,14.5,41,2.8),c:"couleur peau"},{f:S.disque(14.2,41.4,1.7),c:"couleur peau"},
+      {f:S.trait(28.5,30.5,33.5,40,2.8),c:"couleur peau"},{f:S.disque(33.8,40.4,1.7),c:"couleur peau"},
+      // cou, visage, frange
+      {f:S.rect(22.6,28,2.8,4),c:"couleur peau",contour:false},
+      {f:S.ellipse(24,21,9.6,9),c:"couleur peau",ombre:{c:"saumon",dx:1,dy:1}},
+      {f:S.poly([[13.5,20],[14,11.5],[19,7.5],[25,6.5],[31,8],[35,12.5],[35,21],[32,15],[27,16.5],[29,12],[23,15],[18,13.5],[16,17.5]]),c:"jaune",ombre:{c:"ocre",dx:1,dy:1}},
+      // coquillage dans les cheveux
+      {f:S.et(S.disque(32.5,9.5,2.6),function(x,y){return y<10.3}),c:"rose",ombre:{c:"rose fuchsia",dx:.6,dy:.6}},
+      {f:S.miroir(S.ellipse(16.5,25.6,1.8,1.05),W),c:"saumon",contour:false},
+      {f:S.arc(24,25.3,1.7,1,.5,2.6),c:"rose fuchsia",contour:false}
+    ].concat(oeil(19.8,21.4,3.1,3.9,"vert d’eau","turquoise"),oeil(28.2,21.4,3.1,3.9,"vert d’eau","turquoise"));
+    dessin("Sirène",W,60,"bleu",calques,4/3);
+  })();
+
+  // ===== RENARDEAU DE FEU (créature) =====
+  (function(){var W=48,S=F;
+    var calques=[
+      {f:S.ellipse(24,66,42,16),c:"vert clair",ombre:{c:"vert",dx:2,dy:2}},
+      // queue de flammes
+      {f:S.poly([[29,49],[41,46],[46,36],[44,25],[41.5,31],[40,21],[36.5,29],[34,23],[33,33],[30,38]]),c:"orange",ombre:{c:"rouge",dx:1.6,dy:1.6}},
+      {f:S.poly([[32,46],[39.5,43.5],[42.5,36],[41,30],[39,35],[37.5,29],[35.5,35],[33,38]]),c:"jaune",contour:false},
+      {f:S.poly([[34.5,44],[38.5,42],[40,37.5],[37.5,39],[36,35.5],[35,40]]),c:"jaune pâle",contour:false},
+      // pattes, corps, poitrail
+      {f:S.ou(S.ellipse(18.5,51,4.2,2.8),S.ellipse(29.5,51,4.2,2.8)),c:"orange",ombre:{c:"rouge orangé",dx:.8,dy:.8}},
+      {f:S.ou(S.ellipse(18.5,52,2.6,1.4),S.ellipse(29.5,52,2.6,1.4)),c:"blanc",contour:false},
+      {f:S.ellipse(24,42.5,10,9),c:"orange",ombre:{c:"rouge orangé",dx:1.6,dy:1.6}},
+      {f:S.ou(S.ellipse(24,41,5.5,5.5),S.poly([[19,43],[24,50],[29,43]])),c:"blanc",ombre:{c:"gris clair",dx:.8,dy:.8}},
+      // oreilles
+      {f:S.miroir(S.poly([[12,16.5],[7,1.5],[20.5,12]]),W),c:"orange",ombre:{c:"rouge orangé",dx:1,dy:1},motif:function(x,y){return y<9?"rouge":null}},
+      {f:S.miroir(S.poly([[12.8,14.5],[9.6,5.5],[17.8,11.8]]),W),c:"rose",contour:false},
+      // tête
+      {f:S.ou(S.ellipse(24,23,13,11),S.miroir(S.poly([[12,22],[6,29],[14,30]]),W)),c:"orange",ombre:{c:"rouge orangé",dx:1.6,dy:1.6}},
+      {f:S.ou(S.ellipse(24,28.5,7.5,4.6),S.miroir(S.poly([[11.5,25],[7.5,29],[13.5,29.5]]),W)),c:"blanc",contour:false},
+      {f:S.poly([[22,14],[24,8.5],[26,14],[24,16]]),c:"jaune",ombre:{c:"orange",dx:.5,dy:.5}},
+      {f:S.ellipse(24,26.4,1.5,1),c:"noir",contour:false},
+      {f:S.ou(S.arc(22.5,27.6,1.6,1,.2,2.9),S.arc(25.5,27.6,1.6,1,.25,2.95)),c:"noir",contour:false},
+      {f:S.miroir(S.ellipse(14.5,26,2.2,1.3),W),c:"rose",contour:false}
+    ].concat(oeil(18,21.6,4.2,5,"ocre","marron"),oeil(30,21.6,4.2,5,"ocre","marron"));
+    dessin("Renardeau de feu",W,60,"bleu ciel",calques,4/3);
+  })();
+
+  // ===== AXOLOTL =====
+  (function(){var W=48,S=F;
+    var bulles=[[8,8,2],[6,14,1.3],[40,9,1.8],[43,15,1.2],[42,30,1.3]];
+    function algue(x0){var p=[];for(var i=0;i<=6;i++){var y=56-i*3.2;p.push(S.disque(x0+(i%2?1.3:-1.3),y,1.7))}return S.ou.apply(null,p)}
+    var calques=[
+      {f:S.ou.apply(null,bulles.map(function(b){return S.disque(b[0],b[1],b[2])})),c:"bleu ciel",contour:"blanc"},
+      {f:S.ou(algue(5),algue(43)),c:"vert",contour:"vert foncé"},
+      {f:S.ellipse(24,66,42,15),c:"jaune pâle",ombre:{c:"ocre",dx:2,dy:2}},
+      {f:S.ou(S.ellipse(8,57.5,2.2,1.4),S.ellipse(40,58.5,2.6,1.5),S.ellipse(13,59.5,1.5,1)),c:"gris"},
+      // queue
+      {f:S.poly([[32,47],[43,41],[46,44.5],[36,51]]),c:"rose",ombre:{c:"rose fuchsia",dx:1,dy:1},motif:function(x,y){return y<58?"mauve":null}},
+      // pattes, corps, ventre
+      {f:S.ou(S.ellipse(17.5,51,4,2.6),S.ellipse(30.5,51,4,2.6)),c:"rose",ombre:{c:"rose fuchsia",dx:.8,dy:.8}},
+      {f:S.ellipse(24,43,11.5,9.5),c:"rose",ombre:{c:"rose fuchsia",dx:1.6,dy:1.6}},
+      {f:S.ellipse(24,45,6.5,6),c:"saumon",contour:false},
+      {f:S.miroir(S.ellipse(13.4,44,2.4,3.6,-.6),W),c:"rose",ombre:{c:"rose fuchsia",dx:.6,dy:.6}},
+      // branchies
+      {f:S.miroir(S.ou(S.ellipse(7.5,16.5,4.6,1.9,-.65),S.ellipse(5,23,4.8,1.9,0),S.ellipse(7.5,29.5,4.6,1.9,.65)),W),c:"rose fuchsia",ombre:{c:"prune",dx:.6,dy:.6}},
+      // tête
+      {f:S.ellipse(24,24,14.5,11),c:"rose",ombre:{c:"rose fuchsia",dx:1.6,dy:1.6}},
+      {f:S.ou(S.disque(20,15.5,1.2),S.disque(28,15.5,1.2),S.disque(24,14,1.3)),c:"mauve",contour:false},
+      {f:S.arc(24,25.5,5.5,1,.45,2.7),c:"noir",contour:false},
+      {f:S.miroir(S.ellipse(12.5,29,2.3,1.3),W),c:"saumon",contour:false}
+    ].concat(oeil(15.8,23.6,3.6,4.3,"bleu","bleu foncé"),oeil(32.2,23.6,3.6,4.3,"bleu","bleu foncé"));
+    dessin("Axolotl",W,60,"bleu clair",calques,4/3);
+  })();
+
   window.PIXEL_DESSINS=D;
 })();
