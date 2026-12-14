@@ -78,4 +78,5 @@
     });
   }
   FLASH.testNiveau=testNiveau;
+  FLASH.lireChapitre=lireChapitre;   // aussi pour l'outil pixel art
 })();

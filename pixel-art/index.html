@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace prof · Pixel art mathématique</title>
+<!--
+  OUTIL PROF : PIXEL ART MATHÉMATIQUE
+  1. On choisit une image (elle reste sur l'ordinateur : rien n'est envoyé sur internet).
+  2. L'outil la réduit en une grille de cases et la colorie avec 8 à 16 couleurs de crayons (une lettre par couleur).
+  3. Pour chaque lettre, on choisit une question : chapitre de 6e, thème, « question directe » ou « problème ».
+     « Autre question » en tire une nouvelle, « Valider » passe à la lettre suivante (mêmes réglages proposés).
+  4. « Créer la fiche » : grille à colorier (lettres), questions, tableau réponse → couleur, et corrigé.
+  Les questions directes sont lues dans les chapitres eux-mêmes (comme les tests de fin d'année) ;
+  les problèmes sont dans 6eme/questions-flash/commun/problemes.js.
+  Réservé aux profs : même mot de passe que l'espace prof des questions flash.
+-->
+<link rel="stylesheet" href="../6eme/questions-flash/commun/flash.css">
+<style>
+main{max-width:64rem;margin:0 auto;padding:1rem 1rem 4rem}
+h1{margin:.4rem 0 .2rem;font-size:1.7rem}
+h2{font-size:1.2rem;margin:0 0 .6rem}
+.retour{display:inline-block;margin:.4rem 0;color:var(--muted)}
+.etape{background:rgba(22,29,53,.85);border:1px solid var(--line);border-radius:16px;padding:1rem 1.1rem;margin:1rem 0}
+.ligne{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem;align-items:center;margin:.4rem 0}
+select,input[type=text],input[type=password]{font:inherit;padding:.35rem .5rem;border-radius:10px;border:1px solid var(--line);background:#0f1530;color:var(--ink)}
+label{cursor:pointer}
+#depot{border:2px dashed var(--line);border-radius:14px;padding:1.2rem;text-align:center;cursor:pointer}
+#depot.survol{border-color:var(--btn);background:rgba(129,140,248,.08)}
+.apercus{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start;margin-top:.8rem}
+.apercus canvas{image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}
+#legende{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.35rem;flex:1;min-width:16rem}
+.coul{display:flex;align-items:center;gap:.45rem;font-size:.92rem}
+.pastille{width:1.4rem;height:1.4rem;border-radius:5px;border:1px solid rgba(255,255,255,.5);flex:none}
+.lettre{display:inline-flex;align-items:center;justify-content:center;width:1.7rem;height:1.7rem;border-radius:8px;background:#e8ecff;color:#0b1020;font-weight:800}
+.qcarte{border:1px solid var(--line);border-radius:14px;padding:.7rem .9rem;margin:.6rem 0;background:rgba(11,16,32,.5)}
+.qcarte.active{border-color:var(--btn);box-shadow:0 0 0 2px rgba(129,140,248,.35)}
+.qcarte.ok{opacity:.92}
+.qtete{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.qtete .resume{flex:1;min-width:10rem;color:var(--muted);font-size:.92rem}
+.qcorps{margin-top:.6rem}
+.enonce{background:#f7f8ff;color:#111;border-radius:10px;padding:.6rem .8rem;margin:.6rem 0;font-weight:600}
+.enonce svg{max-width:100%;height:auto;max-height:12rem;display:block}
+.enonce .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em}
+.enonce .frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .2em}
+.reponse{color:var(--ok);font-weight:700}
+.alerte{color:#fbbf24}
+.boutons{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
+#verrou{max-width:26rem}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <a class="retour" href="../index.html">← Catalogue</a>
+  <h1>Pixel art mathématique</h1>
+  <p class="muted">Espace prof · une image, 8 à 16 questions, une fiche à colorier.</p>
+
+  <section id="verrou" class="etape hide">
+    <h2>Réservé aux profs</h2>
+    <form id="fverrou" class="ligne"><input type="password" id="mdp" placeholder="Mot de passe" autocomplete="current-password"><button>Entrer</button></form>
+    <p id="mdpko" class="alerte hide">Ce n’est pas le bon mot de passe.</p>
+  </section>
+
+  <div id="outil" class="hide">
+    <section class="etape">
+      <h2>1. L’image</h2>
+      <div id="depot">Clique ici pour choisir une image (ou glisse-la ici).<br><span class="muted">Elle reste sur ton ordinateur : rien n’est envoyé.</span></div>
+      <input type="file" id="fichier" accept="image/*" class="hide">
+      <div class="ligne">
+        <label>Nombre de questions (= de lettres) <select id="nbq"></select></label>
+        <label>Largeur de la grille <select id="larg"></select></label>
+        <label>Titre de la fiche <input type="text" id="titre" value="Pixel art mathématique" size="28"></label>
+      </div>
+      <div class="apercus hide" id="apercus">
+        <canvas id="cv"></canvas>
+        <div id="legende"></div>
+      </div>
+      <p id="infoImg" class="muted"></p>
+    </section>
+
+    <section class="etape hide" id="etapeQ">
+      <h2>2. Les questions</h2>
+      <p class="muted">Pour chaque lettre : choisis le chapitre, le thème, question directe ou problème. « Autre question » jusqu’à ce qu’elle te plaise, puis « Valider ». La lettre suivante reprend les mêmes réglages. Deux lettres n’ont jamais la même réponse.</p>
+      <div id="questions"></div>
+    </section>
+
+    <section class="etape hide" id="etapeF">
+      <h2>3. La fiche</h2>
+      <p id="manque" class="muted"></p>
+      <div class="boutons"><button id="creer" disabled>Créer la fiche</button></div>
+      <p class="muted">Page 1 : la grille à colorier. Page 2 : les questions et le tableau « réponse → couleur ». Page 3 : le corrigé.</p>
+    </section>
+  </div>
+</main>
+
+<script src="../6eme/questions-flash/commun/flash.js"></script>
+<script src="../6eme/questions-flash/commun/test-niveau.js"></script>
+<script src="../6eme/questions-flash/commun/problemes.js"></script>
+<script src="../6eme/questions-flash/chapitres.js"></script>
+<script>
+(function(){
+  var H=FLASH.outils,$=function(id){return document.getElementById(id)};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  // ===== Mot de passe (le même que l'espace prof) =====
+  function demarrer(){$("verrou").classList.add("hide");$("outil").classList.remove("hide")}
+  if(FLASH.prof.ouvert())demarrer();else $("verrou").classList.remove("hide");
+  $("fverrou").addEventListener("submit",function(e){e.preventDefault();
+    FLASH.prof.verifier($("mdp").value).then(function(ok){if(ok)demarrer();else $("mdpko").classList.remove("hide")})});
+
+  // ===== 1. Image → grille en couleurs de crayons =====
+  // Couleurs de crayons, avec leur nom (écrit sur la fiche)
+  var PALETTE=[["blanc","#ffffff"],["noir","#1c1c1c"],["gris","#9a9a9a"],["gris clair","#cfcfcf"],
+    ["rouge","#d7262e"],["bordeaux","#7d1a2a"],["orange","#f57c00"],["jaune","#fbd31d"],["beige","#ecd6b0"],["couleur peau","#f4c6a0"],
+    ["rose","#f48fb1"],["rose fuchsia","#d6247a"],["violet","#7b2fa6"],["mauve","#b59ad8"],
+    ["bleu clair","#6ab7f0"],["bleu","#1f5fc8"],["bleu foncé","#16236e"],["turquoise","#18b5bd"],
+    ["vert clair","#9bd45a"],["vert","#2c9a3e"],["vert foncé","#1b5424"],["marron","#6d4426"],["marron clair","#b47a45"]];
+  function hexRgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+  function lab(c){                                          // sRGB → Lab (distance proche de l'œil)
+    var v=c.map(function(x){x/=255;return x>0.04045?Math.pow((x+0.055)/1.055,2.4):x/12.92});
+    var X=(v[0]*0.4124+v[1]*0.3576+v[2]*0.1805)/0.95047,Y=v[0]*0.2126+v[1]*0.7152+v[2]*0.0722,Z=(v[0]*0.0193+v[1]*0.1192+v[2]*0.9505)/1.08883;
+    var f=function(t){return t>0.008856?Math.cbrt(t):7.787*t+16/116};
+    return [116*f(Y)-16,500*(f(X)-f(Y)),200*(f(Y)-f(Z))];
+  }
+  var PLAB=PALETTE.map(function(p){return lab(hexRgb(p[1]))});
+  function d2(a,b){var x=a[0]-b[0],y=a[1]-b[1],z=a[2]-b[2];return x*x+y*y+z*z}
+
+  var LETTRES="ABCDEFGHIJKLMNOP".split(""),img=null,grille=null;   // grille : {W,H,lettreDe:[...], lettres:[{l,coul,cases}]}
+  for(var n=8;n<=16;n++)$("nbq").insertAdjacentHTML("beforeend",'<option'+(n===10?" selected":"")+'>'+n+'</option>');
+  [16,20,24,28,32,36,40].forEach(function(w){$("larg").insertAdjacentHTML("beforeend",'<option value="'+w+'"'+(w===24?" selected":"")+'>'+w+' cases</option>')});
+
+  function charger(f){
+    if(!f||!/^image\//.test(f.type))return;
+    var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){img=im;calculer()};im.src=r.result};r.readAsDataURL(f);
+  }
+  $("depot").addEventListener("click",function(){$("fichier").click()});
+  $("fichier").addEventListener("change",function(){charger(this.files[0])});
+  ["dragover","dragenter"].forEach(function(t){$("depot").addEventListener(t,function(e){e.preventDefault();this.classList.add("survol")})});
+  ["dragleave","drop"].forEach(function(t){$("depot").addEventListener(t,function(e){e.preventDefault();this.classList.remove("survol")})});
+  $("depot").addEventListener("drop",function(e){charger(e.dataTransfer.files[0])});
+  $("nbq").addEventListener("change",function(){if(img)calculer()});
+  $("larg").addEventListener("change",function(){if(img)calculer()});
+
+  function calculer(){
+    var N=+$("nbq").value,W=+$("larg").value,Hh=Math.max(6,Math.min(48,Math.round(W*img.height/img.width)));
+    // L'image est lue en 6 × 6 points par case : chaque case prendra la couleur MAJORITAIRE de ses points
+    // (et pas la moyenne, qui mélange les couleurs sur les bords et crée des couleurs parasites).
+    var S=6,c=document.createElement("canvas");c.width=W*S;c.height=Hh*S;var x=c.getContext("2d");
+    x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";
+    x.drawImage(img,0,0,c.width,c.height);
+    var dat=x.getImageData(0,0,c.width,c.height).data;
+    // couleurs distinctes (arrondies) avec leur poids, et pour chaque point l'indice de sa couleur
+    var index={},D=[],poids=[],ptCoul=new Array(c.width*c.height);
+    for(var i=0;i<ptCoul.length;i++){
+      var r=dat[4*i]>>3,g=dat[4*i+1]>>3,b=dat[4*i+2]>>3,k=(r<<10)|(g<<5)|b;
+      if(index[k]===undefined){index[k]=D.length;var l=lab([r*8+4,g*8+4,b*8+4]);D.push(PLAB.map(function(q){return d2(l,q)}));poids.push(0)}
+      poids[index[k]]++;ptCoul[i]=index[k];
+    }
+    function erreur(sel){var s=0;for(var i=0;i<D.length;i++){var m=1e18;for(var k=0;k<sel.length;k++)if(D[i][sel[k]]<m)m=D[i][sel[k]];s+=m*poids[i]}return s}
+    // départ : les crayons les plus « votés », puis on échange tant que ça rapproche de l'image
+    var votes=PALETTE.map(function(){return 0});D.forEach(function(d,i){votes[d.indexOf(Math.min.apply(null,d))]+=poids[i]});
+    // un crayon qui ne couvre presque rien (moins d'un tiers de case) n'est pas pris au départ
+    votes=votes.map(function(v){return v<S*S/3?0:v});
+    var ordre=votes.map(function(v,k){return [v,k]}).sort(function(a,b){return b[0]-a[0]});
+    var sel=ordre.filter(function(o){return o[0]>0}).slice(0,N).map(function(o){return o[1]});
+    var E=erreur(sel);
+    for(var passe=0;passe<3;passe++){var mieux=false;
+      for(var a=0;a<sel.length;a++)for(var k=0;k<PALETTE.length;k++){if(sel.indexOf(k)>=0)continue;
+        var t=sel.slice();t[a]=k;var e=erreur(t);if(e<E*0.995){E=e;sel=t;mieux=true}}
+      if(!mieux)break}
+    // chaque point prend le crayon choisi le plus proche ; chaque case, le crayon le plus présent parmi ses points
+    var proche=D.map(function(d){var b=sel[0];sel.forEach(function(k){if(d[k]<d[b])b=k});return b});
+    var crayon=[];
+    for(var cy=0;cy<Hh;cy++)for(var cx=0;cx<W;cx++){
+      var cpt={},best=-1,nb=0;
+      for(var yy=0;yy<S;yy++)for(var xx=0;xx<S;xx++){var k2=proche[ptCoul[(cy*S+yy)*c.width+cx*S+xx]];cpt[k2]=(cpt[k2]||0)+1;if(cpt[k2]>nb){nb=cpt[k2];best=k2}}
+      crayon.push(best);
+    }
+    var groupes=sel.map(function(k){return {coul:k,cases:[]}});
+    crayon.forEach(function(k,i){groupes[sel.indexOf(k)].cases.push(i)});
+    groupes=groupes.filter(function(g){return g.cases.length}).sort(function(a,b){return b.cases.length-a.cases.length});
+    var nbCouleurs=groupes.length;
+    // moins de couleurs que de questions : on coupe les plus grandes zones en deux (même couleur, deux lettres)
+    var sens=0;
+    while(groupes.length<N){
+      var g=groupes.reduce(function(a,b){return b.cases.length>a.cases.length?b:a});
+      if(g.cases.length<2)break;
+      var cle=sens++%2?function(i){return Math.floor(i/W)}:function(i){return i%W};
+      var tri=g.cases.slice().sort(function(a,b){return cle(a)-cle(b)||a-b}),m=Math.floor(tri.length/2);
+      g.cases=tri.slice(0,m);groupes.push({coul:g.coul,cases:tri.slice(m)});
+    }
+    var lettreDe=new Array(W*Hh);
+    groupes.forEach(function(g,j){g.l=LETTRES[j];g.cases.forEach(function(i){lettreDe[i]=j})});
+    grille={W:W,H:Hh,lettreDe:lettreDe,lettres:groupes};
+    dessinerApercu();
+    $("infoImg").innerHTML=W+" × "+Hh+" cases · "+groupes.length+" lettres"+(nbCouleurs<groupes.length?' · <span class="alerte">l’image n’a que '+nbCouleurs+' couleurs bien distinctes : certaines couleurs ont deux lettres (les zones sont coupées en deux).</span>':"");
+    preparerQuestions();
+  }
+  function dessinerApercu(){
+    var g=grille,cv=$("cv"),t=Math.max(8,Math.floor(Math.min(420/g.W,420/g.H)));
+    cv.width=g.W*t;cv.height=g.H*t;var x=cv.getContext("2d");
+    for(var i=0;i<g.W*g.H;i++){x.fillStyle=PALETTE[g.lettres[g.lettreDe[i]].coul][1];x.fillRect((i%g.W)*t,Math.floor(i/g.W)*t,t,t)}
+    x.strokeStyle="rgba(0,0,0,.18)";x.lineWidth=1;
+    for(var a=0;a<=g.W;a++){x.beginPath();x.moveTo(a*t+.5,0);x.lineTo(a*t+.5,g.H*t);x.stroke()}
+    for(var b=0;b<=g.H;b++){x.beginPath();x.moveTo(0,b*t+.5);x.lineTo(g.W*t,b*t+.5);x.stroke()}
+    $("legende").innerHTML=g.lettres.map(function(l){return '<div class="coul"><span class="lettre">'+l.l+'</span><span class="pastille" style="background:'+PALETTE[l.coul][1]+'"></span>'+PALETTE[l.coul][0]+' <span class="muted">('+l.cases.length+')</span></div>'}).join("");
+    $("apercus").classList.remove("hide");
+  }
+
+  // ===== 2. Les questions, lettre par lettre =====
+  var CHAPS=[];
+  CHAPITRES_6E.forEach(function(dom){if(/Test/.test(dom.domaine))return;dom.chapitres.forEach(function(c){if(c.pret&&c.dossier)CHAPS.push({titre:c.titre,dossier:c.dossier,domaine:dom.domaine})})});
+  var defs={};    // dossier → promesse de la définition du chapitre (lue dans sa page)
+  function chapitre(dossier){
+    if(!defs[dossier])defs[dossier]=FLASH.lireChapitre("../6eme/questions-flash/"+dossier).then(function(d){
+      var parties=[];
+      (d.sections||[{nom:d.titre,types:d.types||[]}]).forEach(function(s){
+        if(s.test||!s.types)return;
+        // on ne garde que les types qui donnent des questions utilisables (pas de tracé, pas de oui/non…)
+        var types=s.types.filter(function(t){if(t.widget||t.horsTest)return false;for(var k=0;k<12;k++)if(essai(t))return true;return false});
+        if(types.length)parties.push({nom:s.nom,types:types});
+      });
+      return parties;
+    });
+    return defs[dossier];
+  }
+  // une question tirée d'un type, avec sa réponse (q.rep), ou null si elle ne convient pas au pixel art
+  function essai(t){
+    var q;try{q=t.gen(H)}catch(_){return null}
+    if(q.widget&&!q.liste)return null;                                   // à manipuler (tracé…)
+    if(/juste \?|Laquelle|Lequel|Quelle écriture|parmi|Parmi|ci-dessous/.test(q.q))return null;   // a besoin des propositions
+    if(q.liste)q.rep=q.liste[q.liste.length-1].r;
+    else{FLASH.preparer(q);q.rep=q.r}
+    if(q.rep===undefined||q.rep===null)return null;
+    var txt=String(q.rep).replace(/<[^>]*>/g,"").trim();
+    if(INTERDITES.test(txt)||txt.length>22)return null;                  // oui/non… ou réponse trop longue pour le tableau
+    if(/(…|\.\.\.)\s*\??\s*$/.test(q.q.replace(/<[^>]*>/g,""))&&!/\d/.test(txt))return null;   // « … est… » + mot à choisir dans une liste
+    return q;
+  }
+  var cartes=[];   // une par lettre : {chap, mode:"directe"|"probleme", theme, q (question tirée), ok}
+  var INTERDITES=/^(oui|non|vrai|faux|<|>|=|≤|≥)$/i;
+  function cleReponse(r){return String(r).replace(/<[^>]*>/g,"/").replace(/\s| /g,"").toLowerCase()}
+  function reponsesPrises(sauf){var s={};cartes.forEach(function(c,i){if(i!==sauf&&c.q)s[cleReponse(c.q.rep)]=1});return s}
+
+  // tire une question (promesse) pour la carte i, différente des réponses des autres lettres
+  function tirer(i){
+    var c=cartes[i],prises=reponsesPrises(i);
+    if(c.mode==="probleme"){
+      var themes=PROBLEMES_6E[c.chap]||[];
+      var th=c.theme==="tout"?themes:themes.filter(function(t){return t.nom===c.theme});
+      var gens=[];th.forEach(function(t){t.gens.forEach(function(g){gens.push(g)})});
+      for(var e=0;e<60;e++){
+        var p=H.choix(gens)(H),q={q:p.q,correction:p.correction};
+        if(p.fraction){q.fraction=p.fraction;FLASH.preparer(q);q.rep=q.r}
+        else q.rep=PROBLEMES_CENTIMES(H.nb(p.r)+(p.unite?" "+p.unite:""));
+        if(!prises[cleReponse(q.rep)])return Promise.resolve(q);
+      }
+      return Promise.resolve(null);
+    }
+    return chapitre(c.chap).then(function(parties){
+      var ps=c.theme==="tout"?parties:parties.filter(function(p){return p.nom===c.theme});
+      var types=[];ps.forEach(function(p){p.types.forEach(function(t){types.push(t)})});
+      for(var e=0;e<80;e++){
+        var q=essai(H.choix(types));
+        if(q&&!prises[cleReponse(q.rep)])return q;
+      }
+      return null;
+    });
+  }
+
+  function preparerQuestions(){
+    var N=grille.lettres.length,anciennes=cartes;
+    cartes=grille.lettres.map(function(l,i){return anciennes[i]||{chap:CHAPS[0].dossier,mode:"directe",theme:"tout",q:null,ok:false}});
+    $("etapeQ").classList.remove("hide");$("etapeF").classList.remove("hide");
+    var act=cartes.findIndex(function(c){return !c.ok});
+    afficherCartes(act<0?-1:act);
+    if(act>=0&&!cartes[act].q)nouvelle(act);
+  }
+  function optsChap(sel){
+    var html="",dom="";
+    CHAPS.forEach(function(c){
+      if(c.domaine!==dom){if(dom)html+="</optgroup>";dom=c.domaine;html+='<optgroup label="'+esc(dom)+'">'}
+      html+='<option value="'+c.dossier+'"'+(c.dossier===sel?" selected":"")+'>'+esc(c.titre)+(PROBLEMES_6E[c.dossier]?" (+ problèmes)":"")+'</option>';
+    });
+    return html+"</optgroup>";
+  }
+  function titreChap(d){var c=CHAPS.find(function(x){return x.dossier===d});return c?c.titre:d}
+  var active=-1;
+  function afficherCartes(a){
+    active=a;
+    $("questions").innerHTML=cartes.map(function(c,i){
+      var l=grille.lettres[i],coul=PALETTE[l.coul];
+      var tete='<div class="qtete"><span class="lettre">'+l.l+'</span><span class="pastille" style="background:'+coul[1]+'"></span>'+
+        '<span class="resume">'+(c.q?(c.ok?"✓ ":"")+esc(titreChap(c.chap))+(c.mode==="probleme"?" · problème":"")+' — réponse : <span class="reponse">'+c.q.rep+'</span>':"à choisir")+'</span>'+
+        (i!==a?'<button class="sec petit" data-ouvrir="'+i+'">'+(c.ok?"Modifier":"Choisir")+'</button>':"")+'</div>';
+      if(i!==a)return '<div class="qcarte'+(c.ok?" ok":"")+'">'+tete+'</div>';
+      var aPb=!!PROBLEMES_6E[c.chap];
+      return '<div class="qcarte active" id="carte-active">'+tete+'<div class="qcorps">'+
+        '<div class="ligne"><label>Chapitre <select id="q-chap">'+optsChap(c.chap)+'</select></label>'+
+        '<label><input type="radio" name="q-mode" value="directe"'+(c.mode==="directe"?" checked":"")+'> question directe</label>'+
+        '<label'+(aPb?"":' class="muted" title="Pas encore de problèmes pour ce chapitre"')+'><input type="radio" name="q-mode" value="probleme"'+(c.mode==="probleme"?" checked":"")+(aPb?"":" disabled")+'> problème</label></div>'+
+        '<div class="ligne"><label>Thème <select id="q-theme"><option value="tout">Tout le chapitre</option></select></label></div>'+
+        '<div id="q-apercu">'+apercu(c)+'</div>'+
+        '<div class="boutons"><button class="sec" id="q-autre">↻ Autre question</button><button id="q-ok">✓ Valider '+l.l+'</button></div></div></div>';
+    }).join("");
+    [].forEach.call(document.querySelectorAll("[data-ouvrir]"),function(b){b.addEventListener("click",function(){var i=+this.dataset.ouvrir;cartes[i].ok=false;afficherCartes(i);if(!cartes[i].q)nouvelle(i)})});
+    majFiche();
+    if(a<0)return;
+    var c=cartes[a];
+    remplirThemes(a);
+    $("q-chap").addEventListener("change",function(){c.chap=this.value;c.theme="tout";if(c.mode==="probleme"&&!PROBLEMES_6E[c.chap])c.mode="directe";afficherCartes(a);nouvelle(a)});
+    [].forEach.call(document.querySelectorAll('input[name="q-mode"]'),function(r){r.addEventListener("change",function(){c.mode=this.value;c.theme="tout";afficherCartes(a);nouvelle(a)})});
+    $("q-theme").addEventListener("change",function(){c.theme=this.value;nouvelle(a)});
+    $("q-autre").addEventListener("click",function(){nouvelle(a)});
+    $("q-ok").addEventListener("click",function(){
+      if(!c.q)return;c.ok=true;
+      var s=cartes.findIndex(function(x,j){return j>a&&!x.ok});if(s<0)s=cartes.findIndex(function(x){return !x.ok});
+      if(s>=0&&!cartes[s].q){cartes[s].chap=c.chap;cartes[s].mode=c.mode;cartes[s].theme=c.theme}   // mêmes réglages pour la suivante
+      afficherCartes(s);
+      if(s>=0){if(!cartes[s].q)nouvelle(s);$("carte-active").scrollIntoView({behavior:"smooth",block:"center"})}
+    });
+  }
+  function remplirThemes(a){
+    var c=cartes[a],sel=$("q-theme");
+    function mettre(noms){sel.innerHTML='<option value="tout">Tout le chapitre</option>'+noms.map(function(n){return '<option'+(n===c.theme?" selected":"")+'>'+esc(n)+'</option>'}).join("")}
+    if(c.mode==="probleme")mettre((PROBLEMES_6E[c.chap]||[]).map(function(t){return t.nom}));
+    else chapitre(c.chap).then(function(ps){if(active===a&&$("q-theme"))mettre(ps.map(function(p){return p.nom}))});
+  }
+  function apercu(c){
+    if(!c.q)return '<p class="muted">'+(c.vide?'<span class="alerte">Pas de question possible ici (réponses déjà prises ou thème à manipuler) : change de thème.</span>':"Chargement…")+'</p>';
+    return '<div class="enonce">'+c.q.q+'</div><p>Réponse : <span class="reponse">'+c.q.rep+'</span></p>';
+  }
+  function nouvelle(i){
+    var c=cartes[i];c.q=null;c.vide=false;
+    if($("q-apercu")&&active===i)$("q-apercu").innerHTML=apercu(c);
+    Promise.resolve(tirer(i)).then(function(q){
+      c.q=q;c.vide=!q;
+      if(active===i){$("q-apercu").innerHTML=apercu(c);
+        var r=document.querySelector("#carte-active .resume");if(r)r.innerHTML=q?esc(titreChap(c.chap))+(c.mode==="probleme"?" · problème":"")+' — réponse : <span class="reponse">'+q.rep+'</span>':"à choisir"}
+      majFiche();
+    }).catch(function(e){c.vide=true;if(active===i)$("q-apercu").innerHTML='<p class="alerte">Impossible de lire ce chapitre : '+esc(e.message||e)+'</p>'});
+  }
+  function majFiche(){
+    var reste=cartes.filter(function(c){return !c.ok}).length;
+    $("creer").disabled=reste>0;
+    $("manque").textContent=reste?"Encore "+reste+" lettre"+(reste>1?"s":"")+" à valider.":"Tout est prêt.";
+  }
+
+  // ===== 3. La fiche à imprimer =====
+  function valeur(r){var t=String(r).replace(/<span class="frac"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g,function(_,a,b){return "("+a+"/"+b+")"}).replace(/<[^>]*>/g,"").replace(/\s| /g,"").replace(",",".");
+    var m=/^-?\d+(\.\d+)?/.exec(t);if(m)return parseFloat(m[0]);var f=/^\((\d+)\/(\d+)\)/.exec(t);return f?f[1]/f[2]:1e9}
+  function svgGrille(avecLettres,couleurs,mm){
+    var g=grille,s='<svg viewBox="0 0 '+g.W+' '+g.H+'" width="'+(g.W*mm)+'mm" height="'+(g.H*mm)+'mm" style="display:block;margin:0 auto">';
+    for(var i=0;i<g.W*g.H;i++){var x=i%g.W,y=Math.floor(i/g.W),l=g.lettres[g.lettreDe[i]];
+      s+='<rect x="'+x+'" y="'+y+'" width="1" height="1" fill="'+(couleurs?PALETTE[l.coul][1]:"#fff")+'" stroke="#888" stroke-width="0.04"/>';
+      if(avecLettres)s+='<text x="'+(x+.5)+'" y="'+(y+.68)+'" font-size="0.5" text-anchor="middle" fill="#333" font-family="Arial,sans-serif">'+l.l+'</text>'}
+    return s+'<rect x="0" y="0" width="'+g.W+'" height="'+g.H+'" fill="none" stroke="#222" stroke-width="0.08"/></svg>';
+  }
+  $("creer").addEventListener("click",function(){
+    var w=window.open("","_blank");
+    if(!w){alert("Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour ce site.");return}
+    var g=grille,titre=$("titre").value||"Pixel art mathématique";
+    var mm=Math.min(186/g.W,232/g.H),mmC=Math.min(110/g.W,110/g.H);
+    var qs=cartes.map(function(c,i){return {l:g.lettres[i].l,coul:g.lettres[i].coul,q:c.q}});
+    var corps=FLASH.figuresPapier(qs.map(function(x){return '<li class="pa-q"><b class="pa-l">'+x.l+'</b><div class="pa-e">'+x.q.q+'</div><div class="pa-rep">Réponse : …………………</div></li>'}).join(""));
+    var code=qs.slice().sort(function(a,b){return valeur(a.q.rep)-valeur(b.q.rep)});
+    var tableau='<table class="pa-code"><tr><th>Si ta réponse est…</th><th>colorie en…</th></tr>'+code.map(function(x){
+      return '<tr><td>'+x.q.rep+'</td><td><span class="pa-p" style="background:'+PALETTE[x.coul][1]+'"></span>'+(PALETTE[x.coul][0]==="blanc"?"ne colorie pas (blanc)":PALETTE[x.coul][0])+'</td></tr>'}).join("")+'</table>';
+    var cor='<ol class="pa-cor">'+qs.map(function(x){return '<li><b>'+x.l+'</b> : '+x.q.rep+' → '+PALETTE[x.coul][0]+(x.q.correction?'<br><span>'+x.q.correction+'</span>':"")+'</li>'}).join("")+'</ol>';
+    var style='@page{size:A4;margin:11mm 12mm}*{box-sizing:border-box}body{margin:0;font:10.5pt/1.35 "Segoe UI",Roboto,Arial,sans-serif;color:#111;background:#fff}'+
+      '@media screen{body{width:194mm;margin:1em auto;padding:0 4mm}.page{box-shadow:0 0 0 1px #e4e4ee;margin-bottom:1.5em;padding:2mm}}'+
+      '.page{break-after:page}.page:last-child{break-after:auto}'+
+      '.tete{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:.3em;margin-bottom:.6em}.tete b{font-size:14pt}.tete span{font-size:9.5pt}'+
+      '.consigne{font-size:9.5pt;color:#333;margin:.2em 0 .6em}'+
+      '.pa-liste{list-style:none;margin:0;padding:0;columns:2;column-gap:1.4em}.pa-q{break-inside:avoid;display:flex;gap:.5em;margin-bottom:.6em;padding-bottom:.45em;border-bottom:1px dashed #bbb;flex-wrap:wrap}'+
+      '.pa-l{display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border:1.5px solid #111;border-radius:5px;flex:none}'+
+      '.pa-e{flex:1;min-width:0;font-weight:600}.pa-e svg{display:block;max-width:100%;height:auto;max-height:38mm}.pa-rep{width:100%;padding-left:2.1em;color:#444}'+
+      '.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .12em}.frac>span:first-child{padding:0 .2em .05em;border-bottom:1px solid currentColor}.frac>span:last-child{padding:.05em .2em 0}'+
+      '.nw{white-space:nowrap}table{border-collapse:collapse}.pa-e td,.pa-e th{border:1px solid #333;padding:.1em .5em}'+
+      '.pa-code{margin:.8em auto 0;font-size:10.5pt}.pa-code th,.pa-code td{border:1px solid #333;padding:.25em .8em;text-align:center}.pa-code th{background:#f1f1f4}'+
+      '.pa-p{display:inline-block;width:1.1em;height:1.1em;border:1px solid #333;border-radius:3px;vertical-align:-.2em;margin-right:.45em}'+
+      '.pa-cor{columns:2;column-gap:1.4em;font-size:9.5pt;padding-left:1.2em}.pa-cor li{break-inside:avoid;margin-bottom:.4em;list-style:none}.pa-cor span{color:#444}'+
+      'h2{font-size:12pt;margin:.8em 0 .3em}'+
+      '.barre{position:sticky;top:0;background:#eef0ff;border:1px solid #c9cdf5;border-radius:10px;padding:.6em .8em;margin-bottom:1em;display:flex;gap:.8em;align-items:center}'+
+      '.barre button{font:inherit;font-weight:700;padding:.5em 1em;border-radius:8px;border:1px solid #5b5bd6;background:#5b5bd6;color:#fff;cursor:pointer}'+
+      '@media print{.barre{display:none}}';
+    var html='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>'+esc(titre)+'</title><style>'+style+'</style></head><body>'+
+      '<div class="barre"><button onclick="window.print()">Imprimer ou enregistrer en PDF</button><span>Page 1 : grille · page 2 : questions et code couleurs · page 3 : corrigé</span></div>'+
+      '<section class="page"><div class="tete"><b>'+esc(titre)+'</b><span>Nom : ……………………… Classe : ……… Date : ………</span></div>'+
+        '<p class="consigne">Réponds à chaque question (page suivante). Cherche ta réponse dans le tableau des couleurs, puis colorie toutes les cases qui portent la lettre de la question.</p>'+
+        svgGrille(true,false,mm)+'</section>'+
+      '<section class="page"><div class="tete"><b>'+esc(titre)+' · les questions</b><span>'+qs.length+' questions</span></div>'+
+        '<ol class="pa-liste">'+corps+'</ol><h2>Le code des couleurs</h2>'+tableau+'</section>'+
+      '<section class="page"><div class="tete"><b>Corrigé · '+esc(titre)+'</b><span></span></div>'+svgGrille(false,true,mmC)+'<h2>Réponses</h2>'+cor+'</section>'+
+      '</body></html>';
+    w.document.open();w.document.write(html);w.document.close();
+  });
+})();
+</script>
+</body>
+</html>

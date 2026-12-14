@@ -26,7 +26,7 @@
   // un élève pourrait encore voir l'ancienne version. À chaque page, on relit ce fichier-ci SANS cache (petite requête) :
   // si sa VERSION est différente de celle qui tourne, on retélécharge les fichiers de la page et on la recharge, une fois.
   // ► À CHAQUE MISE EN LIGNE : changer VERSION (n'importe quelle valeur nouvelle, par exemple la date et une lettre).
-  var VERSION="2026-12-09n";
+  var VERSION="2026-12-14a";
   (function(){
     var moi=document.currentScript&&document.currentScript.src;
     if(!moi||!window.fetch||location.protocol==="file:")return;
@@ -1121,5 +1121,8 @@
     if(sections.length===1)nouvelleSerie(0);       // chapitre sans parties : la série démarre directement
   }
 
-  window.FLASH={chapitre:chapitre,outils:H,medailles:afficherMedailles};
+  // prof : pour les outils réservés aux profs (pixel art…), même mot de passe que l'espace prof
+  var prof={ouvert:profOuvert,verifier:function(t){return empreinte(String(t).trim()).then(function(h){
+    if(h!==EMPREINTE_PROF)return false;try{localStorage.setItem("flash-prof",h)}catch(_){}return true})}};
+  window.FLASH={chapitre:chapitre,outils:H,medailles:afficherMedailles,preparer:preparer,figuresPapier:figuresPapier,prof:prof};
 })();
