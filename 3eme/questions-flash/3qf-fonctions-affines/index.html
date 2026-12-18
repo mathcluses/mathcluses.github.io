@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Fonctions linéaires et affines</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : FONCTIONS LINÉAIRES ET AFFINES
+  Chapitre 13 du cours de 3e : f(x) = ax + b (affine), f(x) = ax (linéaire : proportionnalité), f(x) = b (constante) ;
+  coefficient directeur et ordonnée à l'origine, sens de variation, représentation graphique (droite),
+  calcul de a à partir de deux images, problème des tarifs (stade).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script src="../../../6eme/questions-flash/commun/algebre.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils,A=ALG;
+  function n(x){return O.nb(x).replace(/-/g,"−")}
+  function np(x){return x<0?"("+n(x)+")":n(x)}
+  function rel(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
+  var NOMS=["f","g","h"];
+  // droite y = a x + b dans un repère de −4 à 4
+  function droite(a,b,nom){
+    var u=26,o=4*u+16,s='<svg class="fig" viewBox="0 0 '+(8*u+32)+' '+(8*u+32)+'" width="'+(8*u+32)+'" role="img" aria-label="droite représentant '+nom+'">';
+    function X(x){return o+x*u}function Y(y){return o-y*u}
+    for(var i=-4;i<=4;i++){s+='<line x1="'+X(i)+'" y1="'+Y(-4)+'" x2="'+X(i)+'" y2="'+Y(4)+'" stroke="#2c3760"/><line x1="'+X(-4)+'" y1="'+Y(i)+'" x2="'+X(4)+'" y2="'+Y(i)+'" stroke="#2c3760"/>'}
+    s+='<line x1="'+X(-4)+'" y1="'+Y(0)+'" x2="'+X(4)+'" y2="'+Y(0)+'" stroke="#e8ecff" stroke-width="1.5"/><line x1="'+X(0)+'" y1="'+Y(-4)+'" x2="'+X(0)+'" y2="'+Y(4)+'" stroke="#e8ecff" stroke-width="1.5"/>';
+    s+='<text x="'+(X(1)-4)+'" y="'+(Y(0)+16)+'" font-size="12">1</text><text x="'+(X(0)-14)+'" y="'+(Y(1)+5)+'" font-size="12">1</text><text x="'+(X(0)-14)+'" y="'+(Y(0)+16)+'" font-size="12">0</text>';
+    // on coupe la droite au cadre [−4 ; 4] × [−4 ; 4]
+    var x1=-4,x2=4;
+    if(a!==0){var xa=(4-b)/a,xb=(-4-b)/a;x1=Math.max(-4,Math.min(xa,xb));x2=Math.min(4,Math.max(xa,xb))}
+    s+='<defs><clipPath id="cad"><rect x="'+X(-4)+'" y="'+Y(4)+'" width="'+8*u+'" height="'+8*u+'"/></clipPath></defs>';
+    s+='<line clip-path="url(#cad)" x1="'+X(x1)+'" y1="'+Y(a*x1+b)+'" x2="'+X(x2)+'" y2="'+Y(a*x2+b)+'" stroke="#ffd166" stroke-width="2.5"/>';
+    var xt=x2>3?3:x2-0.5;
+    s+='<text x="'+(X(xt)+6)+'" y="'+(Y(a*xt+b)-8)+'" font-weight="700" fill="#ffd166">'+nom+'</text>';
+    return s+'</svg>';
+  }
+  function nature(a,b){return a===0?"constante":b===0?"linéaire":"affine"}
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Fonctions linéaires et affines",
+    image: '<span class="ill-dec">ax + b</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis fonctions affines", medaille:["PERMIS","AFFINES","ax+b"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Coefficient directeur, ordonnée à l’origine, droites : maîtrisés.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Définitions", nom: "Reconnaître une fonction", image: "ax + b", types: [
+        { nom: "Quelle nature ?",
+          gen: function(h){
+            var t=h.rnd(0,3),a=rel(h,-9,9),b=rel(h,-9,9),f=h.choix(NOMS),e,r;
+            if(t===0){e=A.lin(a,0);r="linéaire"}else if(t===1){e=A.lin(a,b);r="affine"}else if(t===2){e=n(b);r="constante"}
+            else{e=h.choix([A.poly([a,0,b]),n(a)+" ÷ x","x² + x"]);r="ni affine, ni linéaire"}
+            return { q: "La fonction "+f+"(x) = "+e+" est…", choix:["linéaire","affine","constante","ni affine, ni linéaire"], r:r, large:true,
+                     correction: {linéaire:"De la forme ax (ici a = "+n(a)+") : linéaire. (Une fonction linéaire est aussi affine, avec b = 0.)",affine:"De la forme ax + b avec a = "+n(a)+" et b = "+n(b)+" : affine.",constante:"De la forme b : constante (affine avec a = 0).","ni affine, ni linéaire":"Il y a un x² ou un x au dénominateur : ce n’est pas une fonction affine."}[r] };
+          } },
+        { nom: "Coefficients a et b",
+          gen: function(h){
+            var a=rel(h,-9,9),b=rel(h,-9,9),f=h.choix(NOMS),dem=h.choix(["a","b"]),ordre=h.choix([true,false]);
+            var e=ordre?A.lin(a,b):(n(b)+(a<0?" − ":" + ")+(Math.abs(a)===1?"":Math.abs(a))+"x"),r=dem==="a"?a:b;
+            return { q: "On écrit "+f+"(x) = "+e+" sous la forme ax + b. Combien vaut "+dem+" ?", r:r, pieges:[dem==="a"?b:a,-r].filter(function(v){return v!==r}),
+                     correction: f+"(x) = "+A.lin(a,b)+" : a = "+n(a)+" (devant x) et b = "+n(b)+" (le nombre seul)." };
+          } },
+        { nom: "Proportionnalité",
+          gen: function(h){
+            var c=h.choix([["Le prix payé pour des pommes à 2 € le kg, en fonction de la masse.","oui","Prix = 2 × masse : fonction linéaire, donc proportionnalité."],
+                           ["Le prix d’un taxi : 3 € de prise en charge puis 1,50 € par km.","non","Prix = 1,5x + 3 : affine mais pas linéaire, ce n’est pas proportionnel."],
+                           ["Le périmètre d’un carré en fonction de son côté.","oui","P = 4 × c : fonction linéaire."],
+                           ["L’aire d’un carré en fonction de son côté.","non","A = c² : ce n’est pas une fonction linéaire."],
+                           ["Le prix de places à 6 € l’entrée, en fonction du nombre d’entrées.","oui","Prix = 6x : fonction linéaire."]]);
+            return { q: c[0]+" Est-ce une situation de proportionnalité ?", choix:["oui","non"], r:c[1], correction:c[2] };
+          } }
+      ]},
+
+      { groupe: "Calculer", nom: "Images et coefficient", image: "f(2) = ?", types: [
+        { nom: "Calculer une image",
+          gen: function(h){
+            var a=rel(h,-6,6),b=rel(h,-9,9),x=rel(h,-5,5),f=h.choix(NOMS),r=a*x+b;
+            return { q: f+"(x) = "+A.lin(a,b)+". Calcule "+f+"("+n(x)+").", r:r, pieges:[a*x-b,a+x+b,-r].filter(function(v){return v!==r}),
+                     correction: f+"("+n(x)+") = "+n(a)+" × "+np(x)+(b<0?" − "+(-b):" + "+b)+" = "+n(r)+"." };
+          } },
+        { nom: "Fonction linéaire : trouver a",
+          gen: function(h){
+            var a=rel(h,-8,8),x=h.rnd(2,6),f=h.choix(NOMS),y=a*x;
+            return { q: f+" est une fonction linéaire et "+f+"("+x+") = "+n(y)+". Combien vaut a ?", r:a, pieges:[y-x,x,y].filter(function(v){return v!==a}),
+                     correction: f+"(x) = ax, donc a × "+x+" = "+n(y)+" et a = "+n(y)+" ÷ "+x+" = "+n(a)+"." };
+          } },
+        { nom: "Fonction affine : trouver a",
+          gen: function(h){
+            var a=rel(h,-5,5),b=rel(h,-9,9),x1=h.rnd(-3,2),x2=x1+h.rnd(1,4),f=h.choix(NOMS),y1=a*x1+b,y2=a*x2+b;
+            return { q: f+" est affine, "+f+"("+n(x1)+") = "+n(y1)+" et "+f+"("+n(x2)+") = "+n(y2)+". Quel est le coefficient directeur a ?", r:a, pieges:[y2-y1,(x2-x1)/(y2-y1),-a].filter(function(v){return v!==a&&isFinite(v)}),
+                     correction: "a = "+O.frac(n(y2)+" − "+np(y1),n(x2)+" − "+np(x1))+" = "+O.frac(n(y2-y1),n(x2-x1))+" = "+n(a)+"." };
+          } },
+        { nom: "Croissante ou décroissante ?",
+          gen: function(h){
+            var a=h.rnd(-6,6),b=rel(h,-9,9),f=h.choix(NOMS),r=a>0?"croissante":a<0?"décroissante":"constante";
+            return { q: "La fonction "+f+"(x) = "+(a===0?n(b):A.lin(a,b))+" est…", choix:["croissante","décroissante","constante"], r:r,
+                     correction: a===0?"a = 0 : la fonction est constante.":"a = "+n(a)+(a>0?" > 0 : la fonction est croissante (la droite monte).":" < 0 : la fonction est décroissante (la droite descend).") };
+          } }
+      ]},
+
+      { groupe: "Représentation graphique", nom: "Lire une droite", image: "/", types: [
+        { nom: "Ordonnée à l’origine",
+          gen: function(h){
+            var a=h.choix([-2,-1,1,2,0.5,-0.5]),b=h.rnd(-3,3),f=h.choix(NOMS);
+            return { q: "Voici la représentation de la fonction affine "+f+". Quelle est son ordonnée à l’origine b ?"+droite(a,b,f), r:b, pieges:[a,-b,b+1,b-1].filter(function(v){return v!==b}),
+                     correction: "La droite coupe l’axe vertical en "+n(b)+" : b = "+n(b)+"." };
+          } },
+        { nom: "Coefficient directeur",
+          gen: function(h){
+            var a=h.choix([-3,-2,-1,1,2,3,0.5,-0.5]),b=h.rnd(-2,2),f=h.choix(NOMS);
+            return { q: "Voici la représentation de la fonction affine "+f+". Quel est son coefficient directeur a ?"+droite(a,b,f), r:a, pieges:[-a,1/a,b].filter(function(v){return v!==a}),
+                     correction: "Quand on avance de 1 vers la droite, la droite "+(a>0?"monte":"descend")+" de "+n(Math.abs(a))+" : a = "+n(a)+"." };
+          } },
+        { nom: "Quelle droite ?",
+          gen: function(h){
+            var c=h.choix([["linéaire","une droite qui passe par l’origine du repère"],["constante","une droite parallèle à l’axe des abscisses"],["affine","une droite (qui ne passe pas forcément par l’origine)"]]);
+            return { q: "La représentation graphique d’une fonction "+c[0]+" est…", choix:O.melange(["une droite qui passe par l’origine du repère","une droite parallèle à l’axe des abscisses","une droite (qui ne passe pas forcément par l’origine)","une courbe en forme de U"]), r:c[1], large:true,
+                     correction: "Fonction "+c[0]+" : "+c[1]+"." };
+          } },
+        { nom: "Le point est-il sur la droite ?",
+          gen: function(h){
+            var a=rel(h,-5,5),b=rel(h,-9,9),x=rel(h,-5,5),f=h.choix(NOMS),oui=h.choix([true,false]),y=a*x+b+(oui?0:h.choix([-2,-1,1,2]));
+            return { q: "Le point de coordonnées ("+n(x)+" ; "+n(y)+") est-il sur la droite représentant "+f+"(x) = "+A.lin(a,b)+" ?", choix:["oui","non"], r:oui?"oui":"non",
+                     correction: f+"("+n(x)+") = "+n(a*x+b)+(oui?" : oui, le point est sur la droite.":" ≠ "+n(y)+" : non.") };
+          } }
+      ]},
+
+      { groupe: "Problèmes", nom: "Exercice type brevet : les tarifs", image: "€", types: [
+        { nom: "Tarif le plus avantageux",
+          gen: function(h){
+            var p,q,c,abo,x,tA,tB,tC,m;
+            do{p=h.choix([5,6,7]);q=p-h.rnd(1,3);c=h.choix([20,30,40]);abo=h.choix([100,120,150]);x=h.rnd(5,30);tA=p*x;tB=q*x+c;tC=abo;m=Math.min(tA,tB,tC)}
+            while([tA,tB,tC].filter(function(v){return v===m}).length>1);
+            var r=m===tA?"tarif A":m===tB?"tarif B":"tarif C";
+            return { q: "Au stade : tarif A "+p+" € l’entrée ; tarif B "+q+" € l’entrée avec une carte à "+c+" € ; tarif C abonnement à "+abo+" € pour la saison. Quel est le tarif le moins cher pour "+x+" entrées ?",
+                     choix:["tarif A","tarif B","tarif C"], r:r,
+                     correction: "A : "+p+" × "+x+" = "+tA+" € ; B : "+q+" × "+x+" + "+c+" = "+tB+" € ; C : "+tC+" €. Le moins cher : "+r+"." };
+          } },
+        { nom: "Quelle fonction pour quel tarif ?",
+          gen: function(h){
+            var p=h.choix([5,6,7]),q=p-h.rnd(1,3),c=h.choix([20,30,40]),abo=h.choix([100,120,150]),t=h.choix(["A","B","C"]);
+            var r={A:n(p)+"x",B:n(q)+"x + "+c,C:String(abo)}[t];
+            return { q: "Tarif A "+p+" € l’entrée ; tarif B "+q+" € l’entrée + carte à "+c+" € ; tarif C abonnement à "+abo+" €. On note x le nombre d’entrées. Quelle fonction donne le prix du tarif "+t+" ?",
+                     choix:O.melange([n(p)+"x",n(q)+"x + "+c,String(abo),n(c)+"x + "+q]), r:r, large:true,
+                     correction: "Tarif "+t+" : "+r+" ("+{A:"fonction linéaire",B:"fonction affine",C:"fonction constante"}[t]+")." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

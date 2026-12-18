@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Rappels Pythagore</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : RAPPELS PYTHAGORE
+  Chapitre 3 du cours de 3e : racines carrées (racines à connaître, racine d'un nombre négatif),
+  est-ce que le triangle est rectangle ? (réciproque), calcul de la longueur d'un côté (en étapes).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils, R=FRAC;
+  function n(x){return O.nb(x)}
+  var TRIPLETS=[[3,4,5],[6,8,10],[5,12,13],[8,15,17],[9,12,15],[7,24,25],[12,16,20],[20,21,29],[15,20,25],[10,24,26],[9,40,41],[12,35,37]];
+  var NOMS=[["A","B","C"],["E","F","G"],["R","S","T"],["M","N","P"],["I","J","K"]];
+  function triangle(h){return O.melange(h.choix(NOMS))}
+  function figure(D,E,F,l1,l2,l3){
+    return '<svg class="fig" viewBox="-20 0 280 170" width="280" role="img" aria-label="triangle rectangle">'+
+      '<path class="trait" d="M40 140 L40 30 L220 140 Z" fill="none"/><path class="trait" d="M40 126 h14 v14" fill="none"/>'+
+      '<text x="24" y="152" font-weight="700">'+D+'</text><text x="30" y="24" font-weight="700">'+E+'</text><text x="226" y="152" font-weight="700">'+F+'</text>'+
+      '<text x="32" y="90" text-anchor="end">'+l1+'</text><text x="120" y="160" text-anchor="middle">'+l2+'</text><text x="140" y="78">'+l3+'</text></svg>';
+  }
+  var ET={avant:"donc"};
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Rappels Pythagore",
+    image: '<span class="ill-dec">a²+b²=c²</span>',
+    nbQuestions: 8,
+    nbTest: 16,
+    titres: [{ nom:"Permis Pythagore 3e", medaille:["PERMIS","PYTHAGORE 3e","a²+b²"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:13},
+      condition:"Réussis le test du chapitre (16 questions) 2 fois d’affilée :", bravo:"Tu maîtrises le théorème de Pythagore et sa réciproque.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "La racine carrée", nom: "Racines carrées", image: "√81 = 9", types: [
+        { nom: "Racine à connaître",
+          gen: function(h){
+            var a=h.choix([1,2,3,4,5,6,7,8,9,10,11,12,13,15,20]);
+            return { q: "√"+(a*a)+" = ?", r:a, pieges:[a*a/2,a+1,a-1,a*a].filter(function(x){return x>0&&x!==a}),
+                     correction: a+" × "+a+" = "+(a*a)+", donc √"+(a*a)+" = "+a+"." };
+          } },
+        { nom: "Racine d’un nombre négatif",
+          gen: function(h){
+            var a=h.rnd(2,10),neg=h.choix([true,false]),x=neg?-a*a:a*a;
+            var l=[n(a),n(-a),"n’existe pas"],bon=neg?"n’existe pas":n(a);
+            return { q: "√"+(neg?"(−"+(a*a)+")":a*a)+" = ?", choix:l, r:bon,
+                     correction: neg?"Un carré n’est jamais négatif : la racine carrée d’un nombre négatif n’existe pas.":"√"+(a*a)+" = "+a+" (une racine carrée est toujours positive)." };
+          } },
+        { nom: "Encadrer une racine",
+          gen: function(h){
+            var a=h.rnd(2,11),x=a*a+h.rnd(1,2*a);
+            var l=[a+" et "+(a+1),(a-1)+" et "+a,(a+1)+" et "+(a+2),Math.floor(x/2)+" et "+(Math.floor(x/2)+1)].filter(function(v,i,t){return t.indexOf(v)===i});
+            return { q: "Entre quels entiers consécutifs se trouve √"+x+" ?", choix:l, r:l[0],
+                     correction: a+"² = "+(a*a)+" &lt; "+x+" &lt; "+((a+1)*(a+1))+" = "+(a+1)+"², donc √"+x+" est entre "+a+" et "+(a+1)+"." };
+          } }
+      ]},
+
+      { groupe: "Le triangle est-il rectangle ?", nom: "Est-ce que le triangle est rectangle ?", affiche: "Le triangle est-il rectangle ?", image: "5²=3²+4² ?", types: [
+        { nom: "Réciproque",
+          gen: function(h){
+            var tr=h.choix(TRIPLETS),ok=h.choix([true,false]),a=tr[0],b=tr[1],c=ok?tr[2]:tr[2]+h.choix([1,-1]);
+            var t=triangle(h);
+            return { q: "Le triangle "+t.join("")+" a pour côtés "+a+" cm, "+b+"&nbsp;cm et "+c+" cm. Est-il rectangle ?", choix:["oui","non"], r:ok?"oui":"non",
+                     correction: "Le plus grand côté : "+c+"² = "+(c*c)+". Les deux autres : "+a+"² + "+b+"² = "+(a*a)+" + "+(b*b)+" = "+(a*a+b*b)+". "+(ok?"Égalité : le triangle est rectangle.":"Pas égal : le triangle n’est pas rectangle.") };
+          } },
+        { nom: "Rectangle en quel sommet ?",
+          gen: function(h){
+            var tr=h.choix(TRIPLETS),t=triangle(h),D=t[0],E=t[1],F=t[2];   // rectangle en D : EF est l'hypoténuse
+            return { q: "Dans le triangle "+D+E+F+" : "+D+E+" = "+tr[0]+" cm, "+D+F+" = "+tr[1]+" cm et "+E+F+" = "+tr[2]+" cm. Il est rectangle en…", choix:[D,E,F], r:D,
+                     correction: "Le plus long côté ["+E+F+"] est l’hypoténuse ("+tr[2]+"² = "+tr[0]+"² + "+tr[1]+"²). L’angle droit est en face : en "+D+"." };
+          } }
+      ]},
+
+      { groupe: "Calculer une longueur", nom: "Calculer l’hypoténuse (en étapes)", affiche: "Calculer l’hypoténuse · en étapes", nb: 6, image: "BC = ?", types: [
+        { nom: "Hypoténuse",
+          gen: function(h){
+            var tr=h.choix(TRIPLETS),a=tr[0],b=tr[1],c=tr[2],t=triangle(h),D=t[0],E=t[1],F=t[2];
+            var et=[
+              R.etape("Le triangle est rectangle en "+D+" : on écrit l’égalité de Pythagore",[E+F+"² = "+D+E+"² + "+D+F+"²",null],
+                [[D+E+"² = "+E+F+"² + "+D+F+"²",null],[D+F+"² = "+D+E+"² + "+E+F+"²",null],[E+F+" = "+D+E+" + "+D+F,null]],
+                "L’hypoténuse est ["+E+F+"], le côté opposé à l’angle droit.",{avant:""}),
+              R.etape("On remplace par les longueurs",[E+F+"² = "+a+"² + "+b+"²",null],
+                [[E+F+"² = "+a+" + "+b,null],[E+F+"² = "+a+" × 2 + "+b+" × 2",null],[E+F+"² = "+b+"² − "+a+"²",null]],
+                D+E+" = "+a+" et "+D+F+" = "+b+".",ET),
+              R.etape("On calcule",[E+F+"² = "+(c*c),c*c],
+                [[E+F+"² = "+(a+b),a+b],[E+F+"² = "+(2*a+2*b),2*a+2*b],[E+F+"² = "+((a+b)*(a+b)),(a+b)*(a+b)],[E+F+"² = "+(b*b-a*a),b*b-a*a]],
+                a+"² + "+b+"² = "+(a*a)+" + "+(b*b)+" = "+(c*c)+".",ET),
+              R.etape("On prend la racine carrée",[E+F+" = "+c+" cm",c],
+                [[E+F+" = "+n(c*c/2)+" cm",c*c/2],[E+F+" = "+(c*c)+" cm",c*c],[E+F+" = "+(a+b)+" cm",a+b],[E+F+" = "+(c+1)+" cm",c+1]],
+                c+" × "+c+" = "+(c*c)+", donc "+E+F+" = √"+(c*c)+" = "+c+" cm.",ET)];
+            var q=R.question("",et);
+            q.q="Le triangle "+D+E+F+" est rectangle en "+D+", "+D+E+" = "+a+"&nbsp;cm et "+D+F+" = "+b+"&nbsp;cm. Calcule "+E+F+"."+figure(D,E,F,a+" cm",b+" cm","?");
+            q.correction=E+F+"² = "+D+E+"² + "+D+F+"² = "+a+"² + "+b+"² = "+(c*c)+", donc "+E+F+" = √"+(c*c)+" = "+c+" cm.";
+            return q;
+          } }
+      ]},
+
+      { groupe: "Calculer une longueur", nom: "Calculer un autre côté (en étapes)", affiche: "Calculer un côté de l’angle droit · en étapes", nb: 6, image: "AB = ?", types: [
+        { nom: "Côté de l’angle droit",
+          gen: function(h){
+            var tr=h.choix(TRIPLETS),a=tr[0],b=tr[1],c=tr[2],t=triangle(h),D=t[0],E=t[1],F=t[2];
+            var et=[
+              R.etape("On écrit l’égalité de Pythagore",[E+F+"² = "+D+E+"² + "+D+F+"²",null],
+                [[D+E+"² = "+E+F+"² + "+D+F+"²",null],[D+F+"² = "+D+E+"² + "+E+F+"²",null],[E+F+" = "+D+E+" + "+D+F,null]],
+                "L’hypoténuse est ["+E+F+"].",{avant:""}),
+              R.etape("On remplace par les longueurs",[c+"² = "+D+E+"² + "+b+"²",null],
+                [[D+E+"² = "+c+"² + "+b+"²",null],[c+" = "+D+E+" + "+b,null],[b+"² = "+D+E+"² + "+c+"²",null]],
+                E+F+" = "+c+" et "+D+F+" = "+b+".",ET),
+              R.etape("On isole "+D+E+"²",[D+E+"² = "+c+"² − "+b+"²",null],
+                [[D+E+"² = "+c+"² + "+b+"²",null],[D+E+"² = "+b+"² − "+c+"²",null],[D+E+"² = "+c+" − "+b,null]],
+                "On soustrait "+b+"² des deux côtés.",ET),
+              R.etape("On calcule",[D+E+"² = "+(a*a),a*a],
+                [[D+E+"² = "+(c*c+b*b),c*c+b*b],[D+E+"² = "+(c-b),c-b],[D+E+"² = "+((c-b)*(c-b)),(c-b)*(c-b)],[D+E+"² = "+(a*a+1),a*a+1]],
+                (c*c)+" − "+(b*b)+" = "+(a*a)+".",ET),
+              R.etape("On prend la racine carrée",[D+E+" = "+a+" cm",a],
+                [[D+E+" = "+(a*a)+" cm",a*a],[D+E+" = "+n(a*a/2)+" cm",a*a/2],[D+E+" = "+(c-b)+" cm",c-b],[D+E+" = "+(a+1)+" cm",a+1]],
+                "√"+(a*a)+" = "+a+".",ET)];
+            var q=R.question("",et);
+            q.q="Le triangle "+D+E+F+" est rectangle en "+D+", "+E+F+" = "+c+"&nbsp;cm et "+D+F+" = "+b+"&nbsp;cm. Calcule "+D+E+"."+figure(D,E,F,"?",b+" cm",c+" cm");
+            q.correction=D+E+"² = "+E+F+"² − "+D+F+"² = "+(c*c)+" − "+(b*b)+" = "+(a*a)+", donc "+D+E+" = "+a+" cm.";
+            return q;
+          } },
+        { nom: "Arrondir une longueur",
+          gen: function(h){
+            var a=h.rnd(2,9),b=h.rnd(2,9),s=a*a+b*b,r=Math.sqrt(s);
+            if(Math.abs(r-Math.round(r))<1e-9)return this.gen(h);
+            var v=Math.round(r*10)/10,t=triangle(h);
+            return { q: "Le triangle "+t.join("")+" est rectangle en "+t[0]+", avec des côtés de l’angle droit de "+a+" cm et "+b+" cm. L’hypoténuse mesure, au dixième près :", r:v, pieges:[Math.round(s/2*10)/10,a+b,Math.floor(r*10)/10===v?v+0.1:Math.floor(r*10)/10],
+                     correction: "Hypoténuse² = "+a+"² + "+b+"² = "+s+", donc hypoténuse = √"+s+" ≈ "+n(v)+" cm." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

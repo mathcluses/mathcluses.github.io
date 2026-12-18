@@ -9,8 +9,9 @@
 <body>
 <!--
   QUESTIONS FLASH 3e : ARITHMÉTIQUE
-  Programme du cycle 4 (3e) : nombres premiers, décomposition en produit de facteurs premiers,
-  plus grand diviseur commun, fractions irréductibles, problèmes de partage (« le plus grand nombre de… »).
+  Chapitre 8 du cours de 3e : critères de divisibilité, liste des diviseurs, nombres premiers,
+  décomposition en produit de facteurs premiers, fractions irréductibles,
+  exercices type brevet (paquets / lots identiques, retour à la case départ).
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
@@ -26,7 +27,7 @@
               [169,"13 × 13"],[187,"11 × 17"],[49,"7 × 7"],[77,"7 × 11"],[111,"3 × 37"],[121,"11 × 11"],[39,"3 × 13"],[69,"3 × 23"],[203,"7 × 29"],[209,"11 × 19"]];
   function estPremier(x){if(x<2)return false;for(var d=2;d*d<=x;d++)if(x%d===0)return false;return true}
   function petitDiviseur(x){for(var d=2;d*d<=x;d++)if(x%d===0)return d;return x}
-  var EXP=["","","²","³","⁴","⁵","⁶"];
+  var EXP=["","","²","³","⁴","⁵","⁶","⁷","⁸"];
   // {2:3, 3:1, 5:0, 7:1} → « 2³ × 3 × 7 »
   function ecrire(e){return [2,3,5,7,11,13].filter(function(p){return e[p]}).map(function(p){return p+EXP[e[p]]}).join(" × ")}
   function valeur(e){var v=1;for(var p in e)v*=Math.pow(+p,e[p]);return v}
@@ -56,6 +57,36 @@
       condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu sais décomposer un nombre et simplifier une fraction.", tampon:"Validé" }],
     sections: [
 
+      { groupe: "Rappels", nom: "Critères de divisibilité", image: "÷ 2, 3, 5, 9", types: [
+        { nom: "Divisible par… ?",
+          gen: function(h){
+            var d=h.choix([2,3,5,9,10]),oui=h.choix([true,false]),x;
+            do{x=h.rnd(100,99999)}while((x%d===0)!==oui);
+            var ch=String(x).split(""),somme=ch.reduce(function(a,c){return a+(+c)},0),fin=ch[ch.length-1];
+            var raison={2:"il se termine par "+fin+(oui?" (chiffre pair)":" (chiffre impair)"),5:"il se termine par "+fin,10:"il se termine par "+fin,
+                        3:"la somme de ses chiffres vaut "+ch.join(" + ")+" = "+somme+(oui?", qui est divisible par 3":", qui n’est pas divisible par 3"),
+                        9:"la somme de ses chiffres vaut "+ch.join(" + ")+" = "+somme+(oui?", qui est divisible par 9":", qui n’est pas divisible par 9")}[d];
+            return { q: n(x)+" est-il divisible par "+d+" ?", choix:["oui","non"], r:oui?"oui":"non",
+                     correction: (oui?"Oui : ":"Non : ")+raison+"." };
+          } },
+        { nom: "Lequel est divisible par 3 ?",
+          gen: function(h){
+            var d=h.choix([3,9]),bon,l=[];
+            do{bon=h.rnd(100,9999)}while(bon%d!==0||bon%2===0&&h.rnd(0,1));
+            while(l.length<3){var x=h.rnd(100,9999);if(x%3!==0&&l.indexOf(n(x))<0)l.push(n(x))}
+            var somme=String(bon).split("").reduce(function(a,c){return a+(+c)},0);
+            return { q: "Lequel de ces nombres est divisible par "+d+" ?", choix:[n(bon)].concat(l), r:n(bon),
+                     correction: "Pour "+n(bon)+", la somme des chiffres vaut "+somme+", qui est divisible par "+d+". Pour les autres, elle ne l’est pas (même pas par 3)." };
+          } },
+        { nom: "Combien de diviseurs ?",
+          gen: function(h){
+            var x=h.choix([12,18,20,24,28,30,36,40,42,45,48,50,54,60,63,72,75,80,84,90,96,100]),l=[];
+            for(var d=1;d<=x;d++)if(x%d===0)l.push(d);
+            return { q: "Combien "+n(x)+" a-t-il de diviseurs ?", r:l.length, pieges:[l.length-2,l.length-1,l.length+1,l.length-2>0?l.length-2:3].filter(function(v){return v>0&&v!==l.length}),
+                     correction: "Les diviseurs de "+n(x)+" : "+l.join(" ; ")+". Il y en a "+l.length+" (sans oublier 1 et "+x+")." };
+          } }
+      ]},
+
       { groupe: "Nombres premiers", nom: "Reconnaître un nombre premier", image: "17 ?", types: [
         { nom: "Est-il premier ?",
           gen: function(h){
@@ -81,7 +112,7 @@
           } }
       ]},
 
-      { groupe: "Décomposer", nom: "Décomposition en facteurs premiers", image: "360 = 2³×3²×5", types: [
+      { groupe: "Décomposer", nom: "Décomposition en facteurs premiers", image: "2³×3²×5", types: [
         { nom: "Décomposer un nombre",
           gen: function(h){
             var e=decomposition(h),v=valeur(e),bon=ecrire(e),faux=[];
@@ -135,13 +166,21 @@
           } }
       ]},
 
-      { groupe: "Problèmes", nom: "Partages et paquets identiques", image: "🌹🌷", types: [
+      { groupe: "Problèmes", nom: "Exercices type brevet", image: "🌹🌷", types: [
         { nom: "Nombre de bouquets",
           gen: function(h){
             var c=couple(h,3,14),obj=h.choix([["roses","tulipes","bouquets identiques"],["billes rouges","billes bleues","sachets identiques"],["crayons","gommes","lots identiques"]]);
             return { q: "Avec "+c.a+" "+obj[0]+" et "+c.b+" "+obj[1]+", on fait le plus grand nombre possible de "+obj[2]+", sans rien laisser. Combien ?", r:c.g,
                      pieges:[c.a1,c.b1,c.a+c.b].filter(function(x){return x!==c.g}),
                      correction: "Le nombre de paquets divise "+c.a+" et "+c.b+" : on cherche leur plus grand diviseur commun. "+c.a+" = "+c.g+" × "+c.a1+" et "+c.b+" = "+c.g+" × "+c.b1+" : "+c.g+" paquets." };
+          } },
+        { nom: "Retour à la case départ",
+          gen: function(h){
+            var a,b,g;do{a=h.rnd(4,20);b=h.rnd(a+1,30);g=O.pgcd(a,b)}while(g===1&&a*b>300||a*b/g>240||g===a);
+            var p=a*b/g,ctx=h.choix([["Deux bus partent ensemble du terminus. Le premier revient toutes les "," minutes, le second toutes les "," minutes. Dans combien de minutes repartiront-ils ensemble pour la première fois ?"],
+              ["Deux coureurs partent ensemble de la ligne. L’un fait un tour en "," secondes, l’autre en "," secondes. Au bout de combien de secondes repasseront-ils ensemble sur la ligne ?"]]);
+            return { q: ctx[0]+a+ctx[1]+b+ctx[2], r:p, pieges:[a*b,a+b,g,b].filter(function(x){return x!==p}),
+                     correction: "On cherche le plus petit nombre qui est à la fois un multiple de "+a+" et de "+b+". Multiples de "+b+" : "+[1,2,3,4].map(function(k){return b*k}).join(", ")+"… Le premier qui est aussi un multiple de "+a+" est "+p+"." };
           } },
         { nom: "Composition d’un paquet",
           gen: function(h){

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Espace et formules</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : ESPACE ET FORMULES
+  Chapitre 14 du cours de 3e : rappels (unités d'aire et de volume, aires et volumes des solides usuels),
+  sphère et boule (aire 4πr², volume 4/3 πr³), sections de solides par un plan.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function n(x){return O.nb(Math.round(x*1e6)/1e6)}
+  function arr(x,p){var m=Math.pow(10,p);return Math.round(x*m)/m}
+  var PI=Math.PI;
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Espace et formules",
+    image: '<span class="ill-dec">4/3 πr³</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis espace 3e", medaille:["PERMIS","ESPACE 3e","◯"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Unités, formules, sphère et sections : tu sais tout.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Rappels", nom: "Unités", image: "cm³ → L", types: [
+        { nom: "Convertir des volumes",
+          gen: function(h){
+            var c=h.choix([["dm³","L",1],["cm³","mL",1],["m³","L",1000],["L","cm³",1000],["dm³","cm³",1000],["cm³","L",0.001],["m³","dm³",1000],["mL","L",0.001]]);
+            var v=h.choix([1,2,3.5,5,12,25,250,1500]),r=v*c[2];
+            return { q: n(v)+" "+c[0]+" = … "+c[1], r:r, pieges:[v*c[2]*10,v*c[2]/10,v*(c[2]===1?1000:1)].filter(function(x){return Math.abs(x-r)>1e-9}),
+                     correction: "1 dm³ = 1 L, 1 cm³ = 1 mL, 1 m³ = 1 000 L = 1 000 dm³. Donc "+n(v)+" "+c[0]+" = "+n(r)+" "+c[1]+"." };
+          } },
+        { nom: "Convertir des aires",
+          gen: function(h){
+            var c=h.choix([["m²","dm²",100],["m²","cm²",10000],["dm²","cm²",100],["cm²","mm²",100],["cm²","m²",0.0001],["km²","m²",1000000]]);
+            var v=h.choix([1,2,3,5,1.5,12]),r=v*c[2];
+            return { q: n(v)+" "+c[0]+" = … "+c[1], r:r, pieges:[v*Math.sqrt(c[2]),v*c[2]*10,v*c[2]/10].filter(function(x){return Math.abs(x-r)>1e-9}),
+                     correction: "Pour les aires, on multiplie par 100 à chaque unité (on compte deux chiffres par unité) : "+n(r)+" "+c[1]+"." };
+          } }
+      ]},
+
+      { groupe: "Rappels", nom: "Formules des solides", image: "V = B × h", types: [
+        { nom: "Quelle formule ?",
+          gen: function(h){
+            var F=[["d’un pavé droit","L × l × h"],["d’un cylindre","π × r² × h"],["d’un cône","1/3 × π × r² × h"],["d’une pyramide","1/3 × aire de la base × h"],["d’une boule","4/3 × π × r³"],["d’un prisme droit","aire de la base × h"]];
+            var k=h.rnd(0,F.length-1),l=[F[k][1]].concat(O.melange(F.filter(function(f,i){return i!==k}).map(function(f){return f[1]})).slice(0,3));
+            return { q: "Quelle est la formule du volume "+F[k][0]+" ?", choix:O.melange(l), r:F[k][1], large:true, correction: "Volume "+F[k][0]+" : "+F[k][1]+"." };
+          } },
+        { nom: "Volume d’un pavé ou d’un prisme",
+          gen: function(h){
+            var L=h.rnd(2,10),l=h.rnd(2,8),H=h.rnd(2,10),r=L*l*H;
+            return { q: "Un pavé droit mesure "+L+" cm sur "+l+" cm et "+H+" cm de haut. Quel est son volume (en cm³) ?", r:r, pieges:[L+l+H,2*(L*l+L*H+l*H),L*l].filter(function(x){return x!==r}),
+                     correction: "V = "+L+" × "+l+" × "+H+" = "+r+" cm³." };
+          } },
+        { nom: "Volume d’une pyramide",
+          gen: function(h){
+            var c=h.rnd(2,9),H=3*h.rnd(1,5),r=c*c*H/3;
+            return { q: "Une pyramide a pour base un carré de côté "+c+" cm et pour hauteur "+H+" cm. Quel est son volume (en cm³) ?", r:r, pieges:[c*c*H,c*H/3,c*c*H/2].filter(function(x){return Math.abs(x-r)>1e-9}),
+                     correction: "V = 1/3 × aire de la base × h = 1/3 × "+c*c+" × "+H+" = "+n(r)+" cm³." };
+          } },
+        { nom: "Volume d’un cylindre (arrondi)",
+          gen: function(h){
+            var R=h.rnd(1,6),H=h.rnd(2,12),v=arr(PI*R*R*H,1);
+            return { q: "Un cylindre a un rayon de "+R+" cm et une hauteur de "+H+" cm. Son volume, au dixième de cm³, est :", r:v, pieges:[arr(2*PI*R*H,1),arr(PI*R*H,1),arr(PI*R*R*H/3,1)].filter(function(x){return Math.abs(x-v)>1e-9}),
+                     correction: "V = π × r² × h = π × "+R+"² × "+H+" ≈ "+n(v)+" cm³." };
+          } }
+      ]},
+
+      { groupe: "La sphère", nom: "Sphère et boule", image: "◯", types: [
+        { nom: "Sphère ou boule ?",
+          gen: function(h){
+            var c=h.choix([["Le volume d’une balle pleine.","la boule"],["L’enveloppe d’un ballon de foot (seulement la surface).","la sphère"],["La Terre, avec tout son intérieur.","la boule"],["La peau d’une orange (seulement la surface).","la sphère"]]);
+            return { q: c[0]+" On parle de…", choix:["la sphère","la boule"], r:c[1], correction: "La sphère est la surface ; la boule est la sphère avec tout son intérieur." };
+          } },
+        { nom: "Aire de la sphère",
+          gen: function(h){
+            var R=h.rnd(1,10),v=arr(4*PI*R*R,1);
+            return { q: "Quelle est l’aire d’une sphère de rayon "+R+" cm, au dixième de cm² ?", r:v, pieges:[arr(PI*R*R,1),arr(4/3*PI*R*R*R,1),arr(2*PI*R,1)].filter(function(x){return Math.abs(x-v)>1e-9}),
+                     correction: "A = 4 × π × r² = 4 × π × "+R+"² ≈ "+n(v)+" cm²." };
+          } },
+        { nom: "Volume de la boule",
+          gen: function(h){
+            var R=h.rnd(1,9),v=arr(4/3*PI*R*R*R,1);
+            return { q: "Quel est le volume d’une boule de rayon "+R+" cm, au dixième de cm³ ?", r:v, pieges:[arr(4*PI*R*R,1),arr(4/3*PI*R*R,1),arr(PI*R*R*R,1)].filter(function(x){return Math.abs(x-v)>1e-9}),
+                     correction: "V = 4/3 × π × r³ = 4/3 × π × "+R+"³ ≈ "+n(v)+" cm³." };
+          } },
+        { nom: "Rayon ou diamètre ?",
+          gen: function(h){
+            var D=2*h.rnd(2,15),q=h.choix(["l’aire","le volume"]),r=q==="l’aire"?"4 × π × "+(D/2)+"²":"4/3 × π × "+(D/2)+"³";
+            var faux=q==="l’aire"?["4 × π × "+D+"²","π × "+(D/2)+"²","4 × π × "+D]:["4/3 × π × "+D+"³","4 × π × "+(D/2)+"²","π × "+(D/2)+"³"];
+            return { q: "Une boule a un diamètre de "+D+" cm. Quel calcul donne "+q+(q==="l’aire"?" de sa surface":"")+" ?", choix:O.melange([r].concat(faux)), r:r, large:true,
+                     correction: "Attention : les formules utilisent le rayon, r = "+D+" ÷ 2 = "+(D/2)+" cm. "+r+"." };
+          } }
+      ]},
+
+      { groupe: "Sections", nom: "Section par un plan", image: "▭", types: [
+        { nom: "Quelle est la section ?",
+          gen: function(h){
+            var c=h.choix([["Une sphère coupée par un plan","un cercle"],["Un cube coupé par un plan parallèle à une face","un carré"],
+                           ["Un pavé droit coupé par un plan parallèle à une face","un rectangle"],["Un cylindre coupé par un plan parallèle à sa base","un cercle"],
+                           ["Un cylindre coupé par un plan parallèle à son axe","un rectangle"],["Un cône coupé par un plan parallèle à sa base","un cercle"],
+                           ["Une pyramide à base carrée coupée par un plan parallèle à sa base","un carré"]]);
+            return { q: c[0]+". La section est…", choix:["un cercle","un carré","un rectangle","un triangle"], r:c[1],
+                     correction: c[0]+" donne "+c[1]+(c[0].indexOf("parallèle à sa base")>0&&c[0].indexOf("cylindre")<0?" (une réduction de la base)":"")+"." };
+          } },
+        { nom: "Rayon de la section d’une sphère",
+          gen: function(h){
+            var t=h.choix([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17]]),cas=h.choix([0,1]);
+            var R=t[2],d=t[cas],r=t[1-cas];
+            return { q: "Une sphère de rayon "+R+" cm est coupée par un plan situé à "+d+" cm de son centre. Quel est le rayon du cercle de section (en cm) ?", r:r, pieges:[R-d,R+d,R].filter(function(x){return x!==r}),
+                     correction: "Pythagore dans le triangle rectangle (centre, centre de la section, point du cercle) : r² = "+R+"² − "+d+"² = "+(R*R-d*d)+", donc r = "+r+" cm." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

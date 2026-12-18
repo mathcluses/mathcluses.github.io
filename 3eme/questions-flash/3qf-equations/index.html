@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Équations et mise en équations</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : ÉQUATIONS ET MISE EN ÉQUATIONS
+  Chapitre 2 du cours de 3e : rappels (calculs avec x, distributivité simple, factorisation simple),
+  équations du 1er degré (en étapes), équations produits (a × b = 0), mise en équation d'un problème.
+  Les étapes viennent de commun/algebre.js (ALG.etapesEquation).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script src="../../../6eme/questions-flash/commun/algebre.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils, A=ALG, R=FRAC;
+  function n(x){return O.nb(x)}
+  function p(x){return x<0?"("+n(x)+")":n(x)}
+  function rel(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
+  function choix(bonne,fausses){var l=[bonne];fausses.forEach(function(f){if(l.indexOf(f)<0&&l.length<6)l.push(f)});return l}
+  // « x = 3 ou x = −4 » (solutions rangées dans l'ordre croissant)
+  function sols(a,b){if(a===b)return "x = "+R.ecr(R.red(a),true);var u=a[0]/a[1],v=b[0]/b[1];if(u>v){var t=a;a=b;b=t}return "x = "+R.ecr(R.red(a),true)+" ou x = "+R.ecr(R.red(b),true)}
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Équations et mise en équations",
+    image: '<span class="ill-dec">3x+1=7</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis équations 3e", medaille:["PERMIS","ÉQUATIONS 3e","x = ?"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu sais résoudre une équation et une équation produit.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Rappels", nom: "Calculer avec x", image: "4x + 5x", types: [
+        { nom: "Additionner des x",
+          gen: function(h){
+            var a=rel(h,-9,9),b=rel(h,-9,9);if(a+b===0)b++;
+            var q=A.lin(a,0)+(b<0?" − "+A.lin(-b,0):" + "+A.lin(b,0)),r=A.lin(a+b,0);
+            return { q: "Réduis : "+O.nw(q), choix:choix(r,[A.lin(a-b,0),A.lin(a*b,0),A.poly([a+b,0,0]),A.lin(-(a+b),0),(a+b)+"x²"].filter(function(s){return s!==r})), r:r,
+                     correction: n(a)+" "+(b<0?"− "+(-b):"+ "+b)+" = "+n(a+b)+", donc "+r+"." };
+          } },
+        { nom: "Multiplier des x",
+          gen: function(h){
+            var a=rel(h,-6,6),b=rel(h,-6,6),q=A.lin(a,0)+" × "+(b<0?"("+A.lin(b,0)+")":A.lin(b,0)),r=A.poly([a*b,0,0]);
+            return { q: "Réduis : "+O.nw(q), choix:choix(r,[A.lin(a*b,0),A.poly([a+b,0,0]),A.poly([-a*b,0,0]),A.lin(a+b,0)]), r:r,
+                     correction: n(a)+" × "+p(b)+" = "+n(a*b)+" et x × x = x² : "+r+"." };
+          } },
+        { nom: "Distributivité simple",
+          gen: function(h){
+            var k=rel(h,-6,6);while(k===1)k=rel(h,-6,6);var a=rel(h,-6,6),b=rel(h,-9,9),avecX=h.choix([false,false,true]);
+            var q=(avecX?A.lin(k,0):(k===-1?"−":n(k)))+"("+A.lin(a,b)+")",r=avecX?A.poly([k*a,k*b,0]):A.lin(k*a,k*b);
+            var f=avecX?[A.poly([k*a,b,0]),A.poly([0,k*a,k*b]),A.poly([k*a,-k*b,0]),A.poly([-k*a,k*b,0])]:[A.lin(k*a,b),A.lin(k*a,-k*b),A.lin(-k*a,k*b),A.lin(k+a,k*b)];
+            return { q: "Développe : "+O.nw(q.replace(/^1x/,"x").replace(/^−1x/,"−x")), choix:choix(r,f), r:r,
+                     correction: "On multiplie chaque terme de la parenthèse par "+(avecX?A.lin(k,0):n(k))+" (règle des signes) : "+r+"." };
+          } },
+        { nom: "Factorisation simple",
+          gen: function(h){
+            var forme=h.choix([0,1]),k=forme?1:h.rnd(2,9),a=h.rnd(1,6),b=rel(h,-9,9);
+            if(Math.abs(a)===1&&Math.abs(b)===1)b=2;
+            var e,r,f;
+            if(forme){e=A.poly([a,b,0]);r="x("+A.lin(a,b)+")";f=["x("+A.lin(a,0)+" + "+b+"x)","x²("+A.lin(a,b)+")",A.lin(a,0)+"(x + "+n(b)+")","2x("+A.lin(a,b)+")"]}
+            else{e=A.lin(k*a,k*b);r=k+"("+A.lin(a,b)+")";f=[k+"("+A.lin(k*a,b)+")",k+"("+A.lin(a,k*b)+")",k+"("+A.lin(a,-b)+")",(k*a)+"x("+n(k*b)+")"]}
+            return { q: "Factorise : "+O.nw(e), choix:choix(r,f), r:r, large:true,
+                     correction: (forme?"x":k)+" est le facteur commun aux deux termes : "+e+" = "+r+"." };
+          } }
+      ]},
+
+      { groupe: "Équations", nom: "Équations du 1er degré (en étapes)", affiche: "ax + b = cx + d · en étapes", nb: 6, image: "4x+8=18", types: [
+        { nom: "a x + b = c",
+          gen: function(h){
+            var a=rel(h,-9,9),b=rel(h,-15,15),x=rel(h,-8,10);if(a===1)a=3;
+            return R.question(A.eq(a,b,0,a*x+b),A.etapesEquation(a,b,0,a*x+b),"Résous :");
+          } },
+        { nom: "a x + b = c x + d",
+          gen: function(h){
+            var a=h.rnd(2,9),c=rel(h,-6,8),b=rel(h,-12,12),x=rel(h,-6,8);
+            if(a===c||a-c===1)a=c+2+h.rnd(0,3);
+            var d=(a-c)*x+b;
+            return R.question(A.eq(a,b,c,d),A.etapesEquation(a,b,c,d),"Résous :");
+          } }
+      ]},
+
+      { groupe: "Équations", nom: "Est-ce une solution ?", image: "x = 3 ?", types: [
+        { nom: "Tester un nombre",
+          gen: function(h){
+            var a=rel(h,-6,6),b=rel(h,-9,9),c=rel(h,-6,6),x=rel(h,-5,5);
+            if(a===c)c++;
+            var d=(a-c)*x+b,t=h.choix([x,x,x+1,-x]),g=a*t+b,dr=c*t+d;
+            return { q: "x = "+n(t)+" est-il solution de "+A.eq(a,b,c,d)+" ?", choix:["oui","non"], r:g===dr?"oui":"non",
+                     correction: "À gauche : "+n(a)+" × "+p(t)+(b<0?" − "+(-b):" + "+b)+" = "+n(g)+". À droite : "+n(c)+" × "+p(t)+(d<0?" − "+(-d):" + "+d)+" = "+n(dr)+". "+(g===dr?"Égal : oui.":"Différent : non.") };
+          } },
+        { nom: "Tester dans une équation produit",
+          gen: function(h){
+            var a=rel(h,-9,9),b=rel(h,-9,9);if(a===b)b++;
+            var t=h.choix([-a,-b,a,b+1]),v=(t+a)*(t+b);
+            return { q: "x = "+n(t)+" est-il solution de (x "+(a<0?"− "+(-a):"+ "+a)+")(x "+(b<0?"− "+(-b):"+ "+b)+") = 0 ?", choix:["oui","non"], r:v===0?"oui":"non",
+                     correction: "("+n(t)+(a<0?" − "+(-a):" + "+a)+") × ("+n(t)+(b<0?" − "+(-b):" + "+b)+") = "+n(t+a)+" × "+p(t+b)+" = "+n(v)+". "+(v===0?"On trouve 0 : oui.":"On ne trouve pas 0 : non.") };
+          } }
+      ]},
+
+      { groupe: "Équations produits", nom: "Équations produits", image: "a × b = 0", types: [
+        { nom: "(x + a)(x + b) = 0",
+          gen: function(h){
+            var a=rel(h,-9,9),b=rel(h,-9,9);if(a===b)b=-b||1;
+            var bon=sols([-a,1],[-b,1]);
+            var l=choix(bon,[sols([a,1],[b,1]),sols([-a,1],[b,1]),"x = "+n(-a)+" seulement",sols([a,1],[-b,1]),"x = "+n(-a-b)]);
+            return { q: "Résous : (x "+(a<0?"− "+(-a):"+ "+a)+")(x "+(b<0?"− "+(-b):"+ "+b)+") = 0", choix:l, r:bon, large:true,
+                     correction: "Si a × b = 0, alors a = 0 ou b = 0. Donc x "+(a<0?"− "+(-a):"+ "+a)+" = 0 ou x "+(b<0?"− "+(-b):"+ "+b)+" = 0 : "+bon+"." };
+          } },
+        { nom: "(ax + b)(cx + d) = 0",
+          gen: function(h){
+            var a=h.rnd(2,5),b=rel(h,-12,12),c=h.choix([1,2,3]),d=rel(h,-9,9);
+            var s1=[-b,a],s2=[-d,c],bon=sols(s1,s2);
+            var l=choix(bon,[sols([b,a],[d,c]),sols([-a,b],[-c,d]),sols([-b,1],[-d,1]),sols([b,a],[-d,c]),sols([-b,a],[d,c])]);
+            return { q: "Résous : ("+A.lin(a,b)+")("+A.lin(c,d)+") = 0", choix:l, r:bon, large:true,
+                     correction: A.lin(a,b)+" = 0 donne x = "+O.frac(n(-b),a)+" ; "+A.lin(c,d)+" = 0 donne x = "+(c===1?n(-d):O.frac(n(-d),c))+". Donc "+bon+"." };
+          } },
+        { nom: "Nombre de solutions",
+          gen: function(h){
+            var a=rel(h,-9,9),b=h.choix([a,rel(h,-9,9)]),r=a===b?"1 solution":"2 solutions";
+            return { q: "Combien de solutions a l’équation (x "+(a<0?"− "+(-a):"+ "+a)+")(x "+(b<0?"− "+(-b):"+ "+b)+") = 0 ?", choix:["1 solution","2 solutions","aucune solution"], r:r,
+                     correction: a===b?"Les deux facteurs sont les mêmes : x = "+n(-a)+" est la seule solution.":"Chaque facteur donne une solution : x = "+n(-a)+" et x = "+n(-b)+"." };
+          } }
+      ]},
+
+      { groupe: "Problèmes", nom: "Mise en équation", image: "?", types: [
+        { nom: "L’âge de Pierre",
+          gen: function(h){
+            var k=h.choix([10,5,4,6]),x=3*k+h.choix([0,0])*0;   // il y a k ans : moitié de l'âge dans k ans → x − k = (x + k)/2 → x = 3k
+            var bon="x − "+k+" = (x + "+k+") ÷ 2";
+            var l=choix(bon,["x + "+k+" = (x − "+k+") ÷ 2","x − "+k+" = 2(x + "+k+")","x ÷ 2 = x + "+k,"x − "+k+" = x + "+k+" ÷ 2"]);
+            return { q: "Pierre dit : « Il y a "+k+" ans, j’avais la moitié de l’âge que j’aurai dans "+k+" ans. » On note x son âge. Quelle équation traduit sa phrase ?", choix:l, r:bon, large:true,
+                     correction: "Il y a "+k+" ans : x − "+k+". Dans "+k+" ans : x + "+k+". Le premier est la moitié du second : "+bon+" (et Pierre a "+x+" ans)." };
+          } },
+        { nom: "Nombre mystère",
+          gen: function(h){
+            var k=h.rnd(2,5),b=h.rnd(1,15),x=h.rnd(2,15),mot={2:"double",3:"triple",4:"quadruple",5:"quintuple"}[k];
+            var bon=k+"x + "+b+" = "+(k*x+b);
+            var l=choix(bon,["x + "+(k+b)+" = "+(k*x+b),k+"(x + "+b+") = "+(k*x+b),"x + "+b+" = "+k+" × "+(k*x+b)]);
+            return { q: "J’ajoute "+b+" au "+mot+" d’un nombre x et j’obtiens "+(k*x+b)+". Quelle équation traduit cette phrase ?", choix:l, r:bon, large:true,
+                     correction: "Le "+mot+" de x : "+k+"x ; on ajoute "+b+" : "+bon+" (et x = "+x+")." };
+          } },
+        { nom: "Deux champs de même aire",
+          gen: function(h){
+            var base=h.choix([60,80,100,120]),c=base/2;   // carré de côté x et triangle rectangle (base, hauteur x) : x² = base × x ÷ 2 → x = base/2
+            return { q: "Un champ carré de côté x et un champ en triangle rectangle de base "+base+" m et de hauteur x ont la même aire. Combien mesure x (en m) ?", r:c, pieges:[base,base*2,Math.round(Math.sqrt(base)*10)/10],
+                     correction: "Aire du carré : x². Aire du triangle : "+base+" × x ÷ 2 = "+c+"x. Donc x² = "+c+"x, soit x(x − "+c+") = 0 : x = 0 (impossible) ou x = "+c+" m." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

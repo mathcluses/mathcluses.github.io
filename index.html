@@ -95,10 +95,11 @@ div.carte.bientot:hover{border-color:var(--line)}
 
 <!-- Les données : un fichier à part, facile à modifier (voir le mode d'emploi dans LISEZ-MOI.txt) -->
 <script src="exercices.js"></script>
-<!-- Questions flash 6e, 5e, 4e : la liste des chapitres est dans ces fichiers (un chapitre = une carte, grisée tant qu'il n'est pas prêt) -->
+<!-- Questions flash 6e, 5e, 4e, 3e : la liste des chapitres est dans ces fichiers (un chapitre = une carte, grisée tant qu'il n'est pas prêt) -->
 <script src="6eme/questions-flash/chapitres.js"></script>
 <script src="5eme/questions-flash/chapitres.js"></script>
 <script src="4eme/questions-flash/chapitres.js"></script>
+<script src="3eme/questions-flash/chapitres.js"></script>
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
@@ -146,11 +147,11 @@ div.carte.bientot:hover{border-color:var(--line)}
     box.appendChild(st);box.appendChild(ul);box.className="alertes";
   }
 
-  // Questions flash 6e, 5e, 4e : une carte par chapitre, lue dans <niveau>/questions-flash/chapitres.js.
+  // Questions flash 6e, 5e, 4e, 3e : une carte par chapitre, lue dans <niveau>/questions-flash/chapitres.js.
   // Un chapitre pas encore prêt (pret: false) donne une carte grisée « En préparation », visible seulement
   // quand un niveau est choisi (pour ne pas encombrer « Tous niveaux »).
   // Les entrées « url » de ces listes renvoient aux exerciseurs déjà présents dans exercices.js : pas de carte en double.
-  var FLASH_NIV={"6eme":window.CHAPITRES_6E,"5eme":window.CHAPITRES_5E,"4eme":window.CHAPITRES_4E};
+  var FLASH_NIV={"6eme":window.CHAPITRES_6E,"5eme":window.CHAPITRES_5E,"4eme":window.CHAPITRES_4E,"3eme":window.CHAPITRES_3E};
   Object.keys(FLASH_NIV).forEach(function(niv){
     var L=FLASH_NIV[niv];if(!Array.isArray(L))return;
     L.forEach(function(d){
@@ -241,7 +242,7 @@ div.carte.bientot:hover{border-color:var(--line)}
   }
   function maj(){
     CHAMPS.forEach(majBoutons);
-    // Niveau 6eme, 5eme ou 4eme : présentation par domaine (Nombres et calculs, Espace et géométrie…), avec tous les
+    // Niveau 6eme, 5eme, 4eme ou 3eme : présentation par domaine (Nombres et calculs, Espace et géométrie…), avec tous les
     // chapitres des questions flash, prêts ou grisés. Le filtre « Thème » est alors caché.
     var domaines=Array.isArray(FLASH_NIV[sel.niveaux])?FLASH_NIV[sel.niveaux]:null,vue6=!!domaines;
     $("lthe").parentNode.className=vue6?"fgrp hide":"fgrp";

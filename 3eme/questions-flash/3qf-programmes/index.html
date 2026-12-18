@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Équations et programmes</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+<style>.prog{margin:.6rem 0;padding:.5rem .8rem .5rem 2rem;border:1px solid var(--line);border-radius:12px;text-align:left}.prog li{margin:.15rem 0}.prog .tt{font-weight:700;list-style:none;margin-left:-1.2rem}</style>
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : ÉQUATIONS ET PROGRAMMES DE CALCUL
+  Chapitre 10 du cours de 3e (les 5 questions type brevet) : appliquer un programme à un nombre, l'écrire en fonction de x,
+  trouver le nombre de départ, deux programmes qui donnent le même résultat, un programme qui donne 0 (équation produit).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script src="../../../6eme/questions-flash/commun/algebre.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils,A=ALG;
+  function n(x){return O.nb(x).replace(/-/g,"−")}
+  function np(x){return x<0?"("+n(x)+")":n(x)}
+  // programme affine : multiplier par a, ajouter b (b peut être négatif → soustraire), puis éventuellement multiplier par c
+  function prog(h,nom){
+    var a=h.rnd(2,6),b=h.rnd(-9,9)||3,c=h.choix([1,1,2,3]);
+    var et=["Choisir un nombre","Multiplier par "+a,b>0?"Ajouter "+b:"Soustraire "+(-b)];
+    if(c>1)et.push("Multiplier le résultat par "+c);
+    return {et:et,nom:nom,a:a,b:b,c:c,f:function(x){return c*(a*x+b)},A:c*a,B:c*b,
+            exp:c>1?n(c)+"("+A.lin(a,b)+")":A.lin(a,b),
+            html:function(){return '<ol class="prog">'+(nom?'<li class="tt">'+nom+'</li>':"")+et.map(function(e){return "<li>"+e+"</li>"}).join("")+"</ol>"}};
+  }
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Équations et programmes",
+    image: '<span class="ill-dec">×3 → +5</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis programmes de calcul", medaille:["PERMIS","PROGRAMMES","▶"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Les 5 questions type brevet sur les programmes de calcul : réussies !", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Programmes de calcul", nom: "Faire tourner le programme", image: "▶ 4", types: [
+        { nom: "Avec un nombre entier",
+          gen: function(h){
+            var P=prog(h),x=h.rnd(-5,8),r=P.f(x);
+            return { q: "Voici un programme de calcul :"+P.html()+"Quel résultat obtient-on en choisissant "+n(x)+" ?", r:r, pieges:[P.a*x+P.b,P.c*P.a*x+P.b,P.c*(P.a+x+P.b),P.c*(P.a*(x+P.b))].filter(function(v){return v!==r}),
+                     correction: n(x)+" × "+P.a+" = "+n(P.a*x)+" ; "+n(P.a*x)+(P.b>0?" + "+P.b:" − "+(-P.b))+" = "+n(P.a*x+P.b)+(P.c>1?" ; "+np(P.a*x+P.b)+" × "+P.c+" = "+n(r):"")+"." };
+          } },
+        { nom: "Avec un décimal",
+          gen: function(h){
+            var P=prog(h),x=h.choix([0.5,1.5,2.5,-0.5,0.1,1.2]),r=Math.round(P.f(x)*100)/100;
+            return { q: "Voici un programme de calcul :"+P.html()+"Quel résultat obtient-on en choisissant "+n(x)+" ?", r:r, pieges:[Math.round((P.a*x+P.b)*100)/100,Math.round(P.c*(P.a+x+P.b)*100)/100].filter(function(v){return Math.abs(v-r)>1e-9}),
+                     correction: n(x)+" × "+P.a+" = "+n(Math.round(P.a*x*100)/100)+" ; puis "+(P.b>0?"+ "+P.b:"− "+(-P.b))+(P.c>1?" puis × "+P.c:"")+" : "+n(r)+"." };
+          } },
+        { nom: "Avec un tableur",
+          gen: function(h){
+            var P=prog(h),col=h.choix(["A","B"]);P.c=1;
+            var bon="="+P.a+"*"+col+"2"+(P.b>0?"+"+P.b:"-"+(-P.b));
+            return { q: "Le nombre choisi est dans la cellule "+col+"2. Quelle formule écrire pour le programme « multiplier par "+P.a+" puis "+(P.b>0?"ajouter "+P.b:"soustraire "+(-P.b))+" » ?",
+                     choix:O.melange([bon,P.a+"*"+col+"2"+(P.b>0?"+"+P.b:"-"+(-P.b)),"="+P.a+"*("+col+"2"+(P.b>0?"+"+P.b:"-"+(-P.b))+")","="+P.a+col+"2"+(P.b>0?"+"+P.b:"-"+(-P.b))]), r:bon, large:true,
+                     correction: "Une formule commence par « = », et la multiplication s’écrit * : "+bon+"." };
+          } }
+      ]},
+
+      { groupe: "Programmes de calcul", nom: "Avec x", image: "x → ?", types: [
+        { nom: "Écrire en fonction de x",
+          gen: function(h){
+            var P=prog(h),bon=P.exp;
+            var faux=[P.c>1?n(P.c)+"x"+(P.b>0?" + ":" − ")+Math.abs(P.b)+" × "+P.a:A.lin(P.b,P.a),A.lin(P.a+P.b,0),P.c>1?A.lin(P.a,P.c*P.b):A.lin(P.a,-P.b),P.c>1?A.lin(P.c*P.a,P.b):P.a+"(x"+(P.b>0?" + ":" − ")+Math.abs(P.b)+")"];
+            return { q: "On choisit un nombre x. Quelle expression donne le résultat du programme ?"+P.html(), choix:O.melange([bon].concat(faux,[A.lin(P.a+1,P.b),A.lin(P.a,P.b+1)]).filter(function(v,i,t){return t.indexOf(v)===i}).slice(0,5)), r:bon, large:true,
+                     correction: "x → "+A.lin(P.a,0)+" → "+A.lin(P.a,P.b)+(P.c>1?" → "+bon+" = "+A.lin(P.A,P.B):"")+"." };
+          } },
+        { nom: "Trouver le nombre de départ",
+          gen: function(h){
+            var P=prog(h),x=h.rnd(-6,9),r=P.f(x);
+            return { q: "Quel nombre faut-il choisir au départ pour obtenir "+n(r)+" ?"+P.html(), r:x, pieges:[P.f(r),r-P.B,-x,x+1].filter(function(v){return v!==x&&v%1===0}),
+                     correction: "On résout "+A.lin(P.A,P.B)+" = "+n(r)+" : "+A.lin(P.A,0)+" = "+n(r-P.B)+" donc x = "+n(x)+"." };
+          } },
+        { nom: "Deux programmes, même résultat",
+          gen: function(h){
+            var P,Q,x;
+            do{P=prog(h,"Programme A");Q=prog(h,"Programme B");x=(Q.B-P.B)/(P.A-Q.A)}while(P.A===Q.A||x%1!==0||Math.abs(x)>12);
+            return { q: "Quel nombre faut-il choisir pour que les deux programmes donnent le même résultat ?"+P.html()+Q.html(), r:x, pieges:[-x,x+1,(Q.B+P.B)/(P.A-Q.A)].filter(function(v){return v!==x&&v%1===0}),
+                     correction: "On résout "+A.lin(P.A,P.B)+" = "+A.lin(Q.A,Q.B)+" : on trouve x = "+n(x)+". Vérification : les deux donnent "+n(P.f(x))+"." };
+          } },
+        { nom: "Prouver que le résultat est toujours…",
+          gen: function(h){
+            var k=h.rnd(2,6),b=h.rnd(1,9);
+            var et=["Choisir un nombre","Le multiplier par "+k,"Ajouter "+(k*b),"Diviser par "+k,"Soustraire le nombre de départ"];
+            return { q: "Que remarque-t-on avec ce programme, quel que soit le nombre choisi ?"+'<ol class="prog">'+et.map(function(e){return "<li>"+e+"</li>"}).join("")+"</ol>",
+                     choix:O.melange(["on obtient toujours "+b,"on obtient toujours "+(k*b),"on retrouve le nombre de départ","on obtient toujours 0"]), r:"on obtient toujours "+b, large:true,
+                     correction: "x → "+k+"x → "+k+"x + "+(k*b)+" → x + "+b+" → x + "+b+" − x = "+b+"." };
+          } }
+      ]},
+
+      { groupe: "Programmes de calcul", nom: "Obtenir 0 (équation produit)", image: "(x+a)(x−b)", types: [
+        { nom: "Écrire le produit",
+          gen: function(h){
+            var a=h.rnd(1,9),b=h.rnd(1,9);
+            var et=["Choisir un nombre","Lui ajouter "+a+" : on obtient un premier résultat","Lui soustraire "+b+" : on obtient un second résultat","Multiplier les deux résultats"];
+            var bon="(x + "+a+")(x − "+b+")";
+            return { q: "On choisit x. Quelle expression donne le résultat ?"+'<ol class="prog">'+et.map(function(e){return "<li>"+e+"</li>"}).join("")+"</ol>",
+                     choix:O.melange([bon,"x + "+a+" × x − "+b,"(x + "+a+") + (x − "+b+")","x(x + "+a+" − "+b+")"]), r:bon, large:true,
+                     correction: "Les deux résultats sont x + "+a+" et x − "+b+" ; leur produit : "+bon+"." };
+          } },
+        { nom: "Quels nombres donnent 0 ?",
+          gen: function(h){
+            var a=h.rnd(1,9),b=h.rnd(1,9);while(b===a)b=h.rnd(1,9);
+            var et=["Choisir un nombre","Lui ajouter "+a+" : premier résultat","Lui soustraire "+b+" : second résultat","Multiplier les deux résultats"];
+            var bon=n(-a)+" et "+b;
+            return { q: "Quels nombres faut-il choisir pour obtenir 0 ?"+'<ol class="prog">'+et.map(function(e){return "<li>"+e+"</li>"}).join("")+"</ol>",
+                     choix:O.melange([bon,a+" et "+n(-b),a+" et "+b,"seulement 0"]), r:bon, large:true,
+                     correction: "(x + "+a+")(x − "+b+") = 0 : un produit est nul si l’un des facteurs est nul. x + "+a+" = 0 donne x = "+n(-a)+" ; x − "+b+" = 0 donne x = "+b+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

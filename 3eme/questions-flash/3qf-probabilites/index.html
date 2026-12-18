@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Probabilités</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : PROBABILITÉS
+  Chapitre 4 du cours de 3e : vocabulaire (expérience aléatoire, issue, évènement, évènement contraire),
+  fréquence et probabilité, calcul d'une probabilité (issues équiprobables), p(Ā) = 1 − p(A),
+  expérience aléatoire à deux épreuves (tirages avec remise, tableau à double entrée).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function n(x){return O.nb(Math.round(x*1e6)/1e6)}
+  function F(a,b){return O.frac(a,b)}
+  function red(a,b){var g=O.pgcd(a,b);return [a/g,b/g]}
+  function fr(a,b){var f=red(a,b);return f[1]===1?String(f[0]):F(f[0],f[1])}
+  // évènements sur un dé à 6 faces : [texte, liste des faces]
+  var EV=[["un 6",[6]],["un nombre pair",[2,4,6]],["un nombre impair",[1,3,5]],["un nombre supérieur ou égal à 3",[3,4,5,6]],
+          ["un nombre inférieur à 3",[1,2]],["un multiple de 3",[3,6]],["la face 1 ou la face 2",[1,2]],["un nombre premier",[2,3,5]],["un nombre supérieur à 4",[5,6]]];
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Probabilités",
+    image: '<span class="ill-dec">p(A) = ?</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis probabilités", medaille:["PERMIS","PROBABILITÉS","⚀"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu sais calculer une probabilité, même avec deux épreuves.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Vocabulaire", nom: "Expérience aléatoire et évènements", image: "Ā", types: [
+        { nom: "Expérience aléatoire ?",
+          gen: function(h){
+            var oui=[["lancer un dé","on ne peut pas prévoir la face obtenue"],["tirer une carte dans un jeu mélangé","on ne sait pas quelle carte sortira"],["lancer une pièce","pile ou face : on ne peut pas prévoir"],["tirer une boule dans une urne sans regarder","on ne sait pas quelle boule sortira"]];
+            var non=[["calculer 3 × 4","le résultat est toujours 12"],["mesurer la longueur d’une table","on connaît le résultat"],["lâcher une balle et regarder si elle tombe","elle tombe à chaque fois"],["compter les jours d’une semaine","il y en a toujours 7"]];
+            var a=h.choix([true,false]),e=h.choix(a?oui:non);
+            return { q: "« "+e[0].charAt(0).toUpperCase()+e[0].slice(1)+" » est-il une expérience aléatoire ?", choix:["oui","non"], r:a?"oui":"non",
+                     correction: (a?"Oui : ":"Non : ")+e[1]+"." };
+          } },
+        { nom: "Évènement contraire",
+          gen: function(h){
+            var paires=[["obtenir un nombre pair","obtenir un nombre impair"],["obtenir un 6","ne pas obtenir de 6"],["obtenir un nombre supérieur ou égal à 3","obtenir 1 ou 2"],
+                        ["obtenir un multiple de 3","obtenir 1, 2, 4 ou 5"],["obtenir un nombre inférieur à 5","obtenir 5 ou 6"]];
+            var k=h.rnd(0,paires.length-1),bon=paires[k][1];
+            var l=[bon].concat(O.melange(paires.filter(function(p,i){return i!==k}).map(function(p){return p[1]})).slice(0,3));
+            return { q: "On lance un dé à 6 faces. A : « "+paires[k][0]+" ». Quel est l’évènement contraire Ā ?", choix:l, r:bon, large:true,
+                     correction: "Ā est réalisé exactement quand A ne l’est pas : « "+bon+" »." };
+          } },
+        { nom: "Fréquence ou probabilité ?",
+          gen: function(h){
+            var cas=[["On a lancé un dé 100 fois et obtenu 15 fois la face 2. 15 ÷ 100 = 0,15 est…","une fréquence","Elle vient de lancers réellement faits : c’est une fréquence (elle change d’une série à l’autre)."],
+                     ["Avec un dé équilibré, la face 2 a 1 chance sur 6 de sortir. 1/6 est…","une probabilité","C’est la chance théorique, calculée sans lancer : c’est une probabilité."],
+                     ["Sur 50 élèves interrogés, 20 viennent à vélo. 20 ÷ 50 = 0,4 est…","une fréquence","C’est calculé à partir de données observées : une fréquence."],
+                     ["Une urne contient 3 boules rouges sur 10. 3/10 est, pour une boule tirée au hasard,…","une probabilité","On le calcule sans faire de tirage : c’est une probabilité."]];
+            var c=h.choix(cas);
+            return { q: c[0], choix:["une fréquence","une probabilité"], r:c[1], correction: c[2] };
+          } },
+        { nom: "Calculer une fréquence",
+          gen: function(h){
+            var tot=h.choix([20,50,100,200]),e=h.rnd(2,tot/2);
+            return { q: "On lance un dé "+tot+" fois et on obtient "+e+" fois la face 4. Quelle est la fréquence de la face 4 ?", r:e/tot, pieges:[0.17,tot/e>=1?Math.round(tot/e*100)/100:2,e,e/1000].filter(function(x){return Math.abs(x-e/tot)>1e-9}),
+                     correction: "Fréquence = effectif ÷ effectif total = "+e+" ÷ "+tot+" = "+n(e/tot)+"." };
+          } }
+      ]},
+
+      { groupe: "Calculer une probabilité", nom: "Une seule épreuve", image: '<span class="ill-dec">1/6</span>', types: [
+        { nom: "Avec un dé",
+          gen: function(h){
+            var e=h.choix(EV),k=e[1].length;
+            return { q: "On lance un dé équilibré à 6 faces. Quelle est la probabilité d’obtenir "+e[0]+" ?", fraction:[k,6], pieges:[[1,k===1?2:k],[k,12],[6,k+6]],
+                     correction: "Issues favorables : "+e[1].join(", ")+" ("+k+" sur 6). p = "+F(k,6)+(O.pgcd(k,6)>1?" = "+fr(k,6):"")+"." };
+          } },
+        { nom: "Avec une urne",
+          gen: function(h){
+            var r=h.rnd(1,9),b=h.rnd(1,9),v=h.rnd(0,6),t=r+b+v,coul=h.choix([["rouge",r],["bleue",b]]);
+            return { q: "Une urne contient "+r+" boule"+(r>1?"s":"")+" rouge"+(r>1?"s":"")+", "+b+" bleue"+(b>1?"s":"")+(v?" et "+v+" verte"+(v>1?"s":""):"")+". On tire une boule au hasard. Probabilité qu’elle soit "+coul[0]+" ?",
+                     fraction:[coul[1],t], pieges:[[coul[1],t-coul[1]>1?t-coul[1]:t+1],[1,t],[coul[1],10]],
+                     correction: coul[1]+" boules "+coul[0]+"s sur "+t+" boules en tout : p = "+F(coul[1],t)+"." };
+          } },
+        { nom: "Évènement contraire",
+          gen: function(h){
+            var p=h.choix([0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.6,0.7,0.75,0.8,0.85,0.9]);
+            return { q: "p(A) = "+n(p)+". Combien vaut p(Ā) ?", r:Math.round((1-p)*100)/100, pieges:[p,-p,1+p].filter(function(x){return x>=0&&Math.abs(x-(1-p))>1e-9}),
+                     correction: "p(Ā) = 1 − p(A) = 1 − "+n(p)+" = "+n(1-p)+"." };
+          } },
+        { nom: "Contraire (en pourcentage)",
+          gen: function(h){
+            var p=h.choix([5,10,12,15,20,25,30,35,40,45,55,60,65,70,80,85,90,95]);
+            return { q: "La probabilité qu’il pleuve demain est de "+p+" %. Quelle est la probabilité (en %) qu’il ne pleuve pas ?", r:100-p, pieges:[p,1-p/100,100+p].filter(function(x){return x>=0}),
+                     correction: "100 % − "+p+" % = "+(100-p)+" %." };
+          } },
+        { nom: "Une probabilité possible ?",
+          gen: function(h){
+            var bons=[n(0.3),F(2,7),"45 %","0",n(1),n(0.99)],faux=[n(1.2),F(7,5),"130 %",n(-0.4)];
+            var oui=h.choix([true,false]),x=h.choix(oui?bons:faux);
+            return { q: "Une probabilité peut-elle être égale à "+x+" ?", choix:["oui","non"], r:oui?"oui":"non",
+                     correction: "Une probabilité est toujours comprise entre 0 et 1 (entre 0 % et 100 %). "+(oui?"C’est le cas ici.":"Ce n’est pas le cas ici.") };
+          } }
+      ]},
+
+      { groupe: "Calculer une probabilité", nom: "Deux épreuves", image: "🔵🔴🔴", types: [
+        { nom: "Nombre d’issues",
+          gen: function(h){
+            var c=h.choix([["On lance deux fois une pièce",2,2],["On lance un dé à 6 faces puis une pièce",6,2],["On lance deux dés à 6 faces",6,6],["On tire deux fois une boule (avec remise) dans une urne de 3 boules numérotées",3,3],["On lance deux fois un dé à 4 faces",4,4]]);
+            return { q: c[0]+". Combien y a-t-il d’issues possibles ?", r:c[1]*c[2], pieges:[c[1]+c[2],c[1],c[1]*c[2]/2].filter(function(x){return x%1===0}),
+                     correction: "Tableau à double entrée : "+c[1]+" lignes × "+c[2]+" colonnes = "+(c[1]*c[2])+" issues." };
+          } },
+        { nom: "Deux tirages avec remise",
+          gen: function(h){
+            var b=h.rnd(1,3),r=h.rnd(1,4),t=b+r,c=h.choix([["bleues",b],["rouges",r]]);
+            return { q: "Une urne contient "+b+" boule"+(b>1?"s":"")+" bleue"+(b>1?"s":"")+" et "+r+" rouge"+(r>1?"s":"")+". On tire une boule, on la remet, puis on en tire une deuxième. Probabilité d’obtenir deux boules "+c[0]+" ?",
+                     fraction:[c[1]*c[1],t*t], pieges:[[c[1],t],[2*c[1],t*t],[c[1]*c[1],2*t]],
+                     correction: "Il y a "+t+" × "+t+" = "+(t*t)+" issues ; "+c[1]+" × "+c[1]+" = "+(c[1]*c[1])+" donnent deux boules "+c[0]+". p = "+F(c[1]*c[1],t*t)+"." };
+          } },
+        { nom: "Au moins une",
+          gen: function(h){
+            var b=h.rnd(1,3),r=h.rnd(1,3),t=b+r;
+            var fav=t*t-b*b;
+            return { q: "Une urne contient "+b+" boule"+(b>1?"s":"")+" bleue"+(b>1?"s":"")+" et "+r+" rouge"+(r>1?"s":"")+". Deux tirages avec remise. Probabilité d’obtenir au moins une boule rouge ?",
+                     fraction:[fav,t*t], pieges:[[r*r,t*t],[r,t],[b*b,t*t]],
+                     correction: "« Au moins une rouge » est le contraire de « deux bleues » ("+b*b+" issues sur "+t*t+"). p = 1 − "+F(b*b,t*t)+" = "+F(fav,t*t)+"." };
+          } },
+        { nom: "Deux pièces",
+          gen: function(h){
+            var c=h.choix([["deux fois pile",1],["deux faces différentes",2],["au moins une fois face",3]]);
+            return { q: "On lance deux fois une pièce équilibrée. Probabilité d’obtenir "+c[0]+" ?", fraction:[c[1],4], pieges:[[1,2],[1,3],[2,3]],
+                     correction: "4 issues : PP, PF, FP, FF. "+c[1]+" conviennent : p = "+F(c[1],4)+(c[1]===2?" = "+F(1,2):"")+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

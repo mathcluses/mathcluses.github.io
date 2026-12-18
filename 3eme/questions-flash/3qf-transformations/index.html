@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Transformations</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : TRANSFORMATIONS ET HOMOTHÉTIE
+  Chapitre 12 du cours de 3e : symétrie axiale, symétrie centrale, translation, rotation (ce qu'elles conservent) ;
+  homothétie de rapport k : agrandissement (k > 1), réduction (0 < k < 1), retournement (k < 0) ;
+  longueurs × |k|, aires × k², volumes × |k|³.
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function n(x){return O.nb(Math.round(x*1e6)/1e6).replace(/-/g,"−")}
+  // quadrillage 8 × 8 : points marqués [x, y, nom, couleur]
+  function grille(points){
+    var u=30,s='<svg class="fig" viewBox="-10 -14 '+(9*u+24)+' '+(9*u+24)+'" width="'+(9*u+24)+'" role="img" aria-label="quadrillage">';
+    for(var i=0;i<=8;i++){s+='<line x1="'+(u/2+i*u)+'" y1="'+(u/2)+'" x2="'+(u/2+i*u)+'" y2="'+(u/2+8*u)+'" stroke="#2c3760"/><line x1="'+(u/2)+'" y1="'+(u/2+i*u)+'" x2="'+(u/2+8*u)+'" y2="'+(u/2+i*u)+'" stroke="#2c3760"/>'}
+    function X(x){return u/2+x*u}function Y(y){return u/2+(8-y)*u}
+    points.forEach(function(p){s+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="4.5" fill="'+p[3]+'"/><text x="'+(X(p[0])+7)+'" y="'+(Y(p[1])-6)+'" font-weight="700" fill="'+p[3]+'">'+p[2]+'</text>'});
+    return s+'</svg>';
+  }
+  function dedans(p){return p[0]>=0&&p[0]<=8&&p[1]>=0&&p[1]<=8}
+  var TRANSF=["la symétrie axiale","la symétrie centrale","la translation","la rotation","l’homothétie"];
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Transformations",
+    image: '<span class="ill-dec">↻ ×k</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis transformations 3e", medaille:["PERMIS","TRANSFOR. 3e","×k"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Symétries, translation, rotation, homothétie : tu les reconnais toutes.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Rappels", nom: "Reconnaître une transformation", image: "↔ ↻", types: [
+        { nom: "Quelle transformation ?",
+          gen: function(h){
+            var c=h.choix([["On « plie » la figure le long d’une droite.","la symétrie axiale"],["On fait un demi-tour autour d’un point.","la symétrie centrale"],
+                           ["On fait glisser la figure, sans la tourner.","la translation"],["On fait tourner la figure autour d’un point, d’un certain angle.","la rotation"],
+                           ["On agrandit ou on réduit la figure à partir d’un point.","l’homothétie"],["La figure est déplacée selon une flèche (un vecteur).","la translation"]]);
+            return { q: c[0]+" C’est…", choix:TRANSF, r:c[1], large:true, correction: "C’est "+c[1]+"." };
+          } },
+        { nom: "Ce qui est conservé",
+          gen: function(h){
+            var t=h.choix(["la symétrie axiale","la symétrie centrale","la translation","la rotation","une homothétie de rapport 3","une homothétie de rapport 0,5"]),prop=h.choix(["les longueurs","les angles","les aires"]);
+            var hom=t.indexOf("homothétie")>=0,oui=!hom||prop==="les angles";
+            return { q: (t.charAt(0)==="u"?"Est-ce qu’":"Est-ce que ")+t+" conserve "+prop+" ?", choix:["oui","non"], r:oui?"oui":"non",
+                     correction: hom?"Une homothétie conserve les angles (et l’alignement, le parallélisme), mais pas les longueurs ni les aires (sauf si k = 1 ou −1).":"Symétries, translations et rotations conservent les longueurs, les angles et les aires." };
+          } },
+        { nom: "Rotation dans un carré",
+          gen: function(h){
+            var L=["A","B","C","D"],i=h.rnd(0,3),c=h.choix([["90° dans le sens inverse des aiguilles d’une montre",1],["90° dans le sens des aiguilles d’une montre",3],["180°",2]]);
+            var r=L[(i+c[1])%4];
+            var s='<svg class="fig" viewBox="0 0 200 170" width="200" role="img" aria-label="carré ABCD de centre O"><polygon class="trait" points="40,140 160,140 160,20 40,20"/><line class="trait" x1="40" y1="140" x2="160" y2="20" stroke-dasharray="4 4"/><line class="trait" x1="160" y1="140" x2="40" y2="20" stroke-dasharray="4 4"/>'+
+                  '<text x="24" y="158" font-weight="700">A</text><text x="166" y="158" font-weight="700">B</text><text x="166" y="18" font-weight="700">C</text><text x="24" y="18" font-weight="700">D</text><text x="96" y="74" font-weight="700">O</text></svg>';
+            return { q: "ABCD est un carré de centre O. Quelle est l’image de "+L[i]+" par la rotation de centre O et d’angle "+c[0]+" ?"+s, choix:L, r:r,
+                     correction: "En tournant autour de O "+(c[1]===2?"d’un demi-tour":c[1]===1?"d’un quart de tour vers la gauche":"d’un quart de tour vers la droite")+", "+L[i]+" arrive sur "+r+"." };
+          } }
+      ]},
+
+      { groupe: "Homothétie", nom: "Le rapport k", image: "k = 2", types: [
+        { nom: "Agrandissement, réduction ?",
+          gen: function(h){
+            var k=h.choix([2,3,1.5,4,0.5,0.25,0.8,-2,-0.5,-1,-4,-3]);
+            var r=k>1?"un agrandissement":k>0?"une réduction":"un retournement";
+            var plus=k<0?(Math.abs(k)>1?" (avec agrandissement)":Math.abs(k)<1?" (avec réduction)":" (c’est la symétrie centrale)"):"";
+            return { q: "Une homothétie de rapport "+n(k)+" donne…", choix:["un agrandissement","une réduction","un retournement"], r:r,
+                     correction: "k > 1 : agrandissement ; 0 < k < 1 : réduction ; k < 0 : la figure est retournée de l’autre côté du centre"+plus+"." };
+          } },
+        { nom: "Longueur image",
+          gen: function(h){
+            var k=h.choix([2,3,1.5,0.5,-2,-0.5,-3,2.5]),L=h.rnd(2,12),r=Math.abs(k)*L;
+            return { q: "Un segment mesure "+L+" cm. Combien mesure son image par une homothétie de rapport "+n(k)+" (en cm) ?", r:r, pieges:[L+k,L*k*k,L/Math.abs(k)].filter(function(v){return v>0&&Math.abs(v-r)>1e-9}),
+                     correction: "Les longueurs sont multipliées par "+(k<0?"|k| = "+n(-k):n(k))+" : "+L+" × "+n(Math.abs(k))+" = "+n(r)+" cm."+(k<0?" (Une longueur n’est jamais négative.)":"") };
+          } },
+        { nom: "Retrouver le rapport",
+          gen: function(h){
+            var k=h.choix([2,3,4,0.5,0.25,1.5]),L=h.choix([2,4,6,8]),I=L*k;
+            return { q: "Par une homothétie de rapport positif, un segment de "+L+" cm a pour image un segment de "+n(I)+" cm. Quel est le rapport ?", r:k, pieges:[1/k,I-L,k*k].filter(function(v){return Math.abs(v-k)>1e-9}),
+                     correction: "k = longueur image ÷ longueur de départ = "+n(I)+" ÷ "+L+" = "+n(k)+"." };
+          } }
+      ]},
+
+      { groupe: "Homothétie", nom: "Aires et volumes", image: "k² k³", types: [
+        { nom: "Aire de l’image",
+          gen: function(h){
+            var k=h.choix([2,3,0.5,-2,-0.5,10]),A=h.choix([4,8,12,16,20,36]),r=k*k*A;
+            return { q: "Un carré a une aire de "+A+" cm². Quelle est l’aire de son image par une homothétie de rapport "+n(k)+" (en cm²) ?", r:r, pieges:[Math.abs(k)*A,Math.abs(k*k*k)*A,A+k*k].filter(function(v){return Math.abs(v-r)>1e-9}),
+                     correction: "Les aires sont multipliées par k² = "+n(k*k)+" : "+A+" × "+n(k*k)+" = "+n(r)+" cm²." };
+          } },
+        { nom: "Volume de l’image",
+          gen: function(h){
+            var k=h.choix([2,3,0.5,10]),V=h.choix([8,16,24,40,80]),r=k*k*k*V;
+            return { q: "Un solide a un volume de "+V+" cm³. On l’agrandit ou le réduit avec le rapport "+n(k)+". Quel est le nouveau volume (en cm³) ?", r:r, pieges:[k*V,k*k*V,3*k*V].filter(function(v){return Math.abs(v-r)>1e-9}),
+                     correction: "Les volumes sont multipliés par k³ = "+n(k*k*k)+" : "+V+" × "+n(k*k*k)+" = "+n(r)+" cm³." };
+          } },
+        { nom: "Par combien ?",
+          gen: function(h){
+            var k=h.choix([2,3,4,5,10]),g=h.choix(["les longueurs","les aires","les volumes"]),r=g==="les longueurs"?k:g==="les aires"?k*k:k*k*k;
+            return { q: "On agrandit une figure avec le rapport "+k+". Par combien sont multipliées "+g+" ?", r:r, pieges:[k,k*k,k*k*k,3*k].filter(function(v){return v!==r}),
+                     correction: "Longueurs × k, aires × k², volumes × k³ : "+g+" sont multipliées par "+r+"." };
+          } }
+      ]},
+
+      { groupe: "Homothétie", nom: "Sur un quadrillage", image: "O → A'", types: [
+        { nom: "Construire l’image d’un point",
+          gen: function(h){
+            var Oc,Pt,k,img;
+            do{Oc=[h.rnd(2,6),h.rnd(2,6)];k=h.choix([2,-1,0.5,-2,3]);Pt=[Oc[0]+h.rnd(-3,3),Oc[1]+h.rnd(-3,3)];img=[Oc[0]+k*(Pt[0]-Oc[0]),Oc[1]+k*(Pt[1]-Oc[1])]}
+            while((Pt[0]===Oc[0]&&Pt[1]===Oc[1])||!dedans(img)||img[0]%1||img[1]%1);
+            var dx=Pt[0]-Oc[0],dy=Pt[1]-Oc[1],cand=[img];
+            [-k,1/k,k+1,k-1,2*k].forEach(function(m){var q=[Oc[0]+m*dx,Oc[1]+m*dy];if(dedans(q)&&q[0]%1===0&&q[1]%1===0)cand.push(q)});
+            [[img[0]+1,img[1]],[img[0],img[1]-1],[img[0]-1,img[1]+1]].forEach(function(q){if(dedans(q))cand.push(q)});
+            var vus={},pts=[];cand.forEach(function(q){var c=q.join();if(!vus[c]&&c!==Oc.join()&&c!==Pt.join()){vus[c]=1;pts.push(q)}});
+            pts=O.melange(pts.slice(0,4));var L=["E","F","G","H"],r;
+            var marques=pts.map(function(q,i){if(q[0]===img[0]&&q[1]===img[1])r=L[i];return [q[0],q[1],L[i],"#7fe3ff"]});
+            return { q: "Quel point est l’image de M par l’homothétie de centre O et de rapport "+n(k)+" ?"+grille([[Oc[0],Oc[1],"O","#ffd166"],[Pt[0],Pt[1],"M","#fff"]].concat(marques)),
+                     choix:L.slice(0,marques.length), r:r,
+                     correction: "On multiplie le trajet de O à M par "+n(k)+(k<0?" (le signe − fait passer de l’autre côté de O)":"")+" : on arrive en "+r+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>

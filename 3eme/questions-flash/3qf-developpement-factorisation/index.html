@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Factorisation et développement</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : FACTORISATION ET DÉVELOPPEMENT
+  Chapitre 11 du cours de 3e : simple et double distributivité (avec un signe − devant), reconnaître une expression
+  développée ou factorisée, factoriser (facteur commun, parenthèse commune), identité a² − b² = (a − b)(a + b).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
+<script src="../../../6eme/questions-flash/commun/algebre.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils,A=ALG,R=FRAC;
+  function n(x){return O.nb(x).replace(/-/g,"−")}
+  function p(x){return x<0?"("+n(x)+")":n(x)}
+  function rel(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
+  function choix(bonne,fausses){var l=[bonne];fausses.forEach(function(f){if(l.indexOf(f)<0&&l.length<5)l.push(f)});return O.melange(l)}
+  function P(a,b){return "("+A.lin(a,b)+")"}
+  function carre(a){return a===1?"x²":n(a*a)+"x²"}
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Factorisation et développement",
+    image: '<span class="ill-dec">a² − b²</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis calcul littéral 3e", medaille:["PERMIS","LITTÉRAL 3e","(a−b)(a+b)"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Développer, factoriser, a² − b² : tu es prêt pour le brevet.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Développer", nom: "Rappels de distributivité", image: "k(a+b)", types: [
+        { nom: "Développée ou factorisée ?",
+          gen: function(h){
+            var a=rel(h,-5,5),b=rel(h,-9,9),c=rel(h,-5,5),d=rel(h,-9,9),t=h.rnd(0,3),e,r;
+            if(t===0){e=P(a,b)+P(c,d);r="factorisée"}
+            else if(t===1){e=A.poly([a*c||1,a*d+b*c||2,b*d]);r="développée"}
+            else if(t===2){e=n(h.rnd(2,9))+P(a,b);r="factorisée"}
+            else{e=P(a,b)+P(c,d)+" + "+h.rnd(1,9);r="ni l’une ni l’autre"}
+            return { q: "L’expression "+O.nw(e)+" est…", choix:["développée","factorisée","ni l’une ni l’autre"], r:r,
+                     correction: {factorisée:"C’est un produit : elle est factorisée.",développée:"C’est une somme de termes, sans parenthèses : elle est développée.","ni l’une ni l’autre":"C’est la somme d’un produit et d’un nombre : ni développée, ni factorisée."}[r] };
+          } },
+        { nom: "Moins devant une parenthèse",
+          gen: function(h){
+            var a=rel(h,-9,9),b=rel(h,-9,9),r=A.lin(-a,-b);
+            return { q: "Développe : "+O.nw("−"+P(a,b)), choix:choix(r,[A.lin(-a,b),A.lin(a,-b),A.lin(a,b)]), r:r, large:true,
+                     correction: "Un « − » devant une parenthèse change tous les signes : "+r+"." };
+          } }
+      ]},
+
+      { groupe: "Développer", nom: "Double distributivité (en étapes)", affiche: "Double distributivité · en étapes", nb: 6, image: "(2x+4)(x+9)", types: [
+        { nom: "(a x + b)(c x + d)",
+          gen: function(h){
+            var a=h.rnd(1,8),c=h.rnd(1,8),b=rel(h,-9,9),d=rel(h,-9,9);
+            if(a*d+b*c===0)d+=d>0?1:-1;
+            return R.question(P(a,b)+P(c,d),A.etapesDouble(a,b,c,d),"Développe et réduis :");
+          } }
+      ]},
+
+      { groupe: "Développer", nom: "Avec un signe − ou un carré", image: "−(x+2)²", types: [
+        { nom: "−(a x + b)(c x + d)",
+          gen: function(h){
+            var a=h.rnd(1,5),c=h.rnd(1,5),b=rel(h,-9,9),d=rel(h,-9,9);if(a*d+b*c===0)d+=d>0?1:-1;
+            var D=[a*c,a*d+b*c,b*d],r=A.poly([-D[0],-D[1],-D[2]]);
+            return { q: "Développe et réduis : "+O.nw("−"+P(a,b)+P(c,d)), choix:choix(r,[A.poly([-D[0],D[1],D[2]]),A.poly(D),A.poly([-D[0],-D[1],D[2]]),A.poly([-D[0],-(a*d-b*c),-D[2]])]), r:r, large:true,
+                     correction: P(a,b)+P(c,d)+" = "+A.poly(D)+", puis le « − » change tous les signes : "+r+"." };
+          } },
+        { nom: "Expression avec une somme",
+          gen: function(h){
+            var a=h.rnd(1,4),b=rel(h,-6,6),k=rel(h,-5,5),c=rel(h,-9,9);
+            var D=[a*a,2*a*b,b*b],r=A.poly([D[0],D[1]+k,D[2]+k*c]);
+            return { q: "Développe et réduis : "+O.nw(P(a,b)+"² "+(k<0?"− ":"+ ")+(Math.abs(k)===1?"":Math.abs(k))+P(1,c)), choix:choix(r,[A.poly([D[0],k,D[2]+k*c]),A.poly([D[0],D[1]+k,D[2]+c]),A.poly([D[0],D[1]-k,D[2]-k*c]),A.poly([D[0],D[1]+k,b*b-k*c])]), r:r, large:true,
+                     correction: P(a,b)+"² = "+P(a,b)+P(a,b)+" = "+A.poly(D)+" ; "+(k<0?"−":"")+(Math.abs(k)===1?"":Math.abs(k))+P(1,c)+" = "+A.lin(k,k*c)+" ; total : "+r+"." };
+          } }
+      ]},
+
+      { groupe: "Factoriser", nom: "Facteur commun", image: "ka + kb", types: [
+        { nom: "Facteur commun simple",
+          gen: function(h){
+            var k=h.rnd(2,9),a=rel(h,-5,5),b=rel(h,-9,9);if(Math.abs(a)===1&&Math.abs(b)===1)b=2;
+            var e=A.poly([k*a,k*b,0]),r=k+"x("+A.lin(a,b)+")";
+            return { q: "Factorise au maximum : "+O.nw(e), choix:choix(r,["x("+A.lin(k*a,k*b)+")",k+"("+A.poly([a,b,0])+")",k+"x("+A.lin(k*a,b)+")",k+"x²("+A.lin(a,b)+")"]), r:r, large:true,
+                     correction: k+"x est un facteur commun : "+e+" = "+k+"x × "+A.lin(a,0)+" + "+k+"x × "+p(b)+" = "+r+"." };
+          } },
+        { nom: "Une parenthèse en commun",
+          gen: function(h){
+            var a=h.rnd(1,5),b=rel(h,-9,9),c=rel(h,-9,9),k=rel(h,-9,9);while(c+k===0)k=rel(h,-9,9);
+            var e=P(a,b)+P(1,c)+(k<0?" − ":" + ")+Math.abs(k)+P(a,b),r=P(a,b)+P(1,c+k);
+            return { q: "Factorise : "+O.nw(e), choix:choix(r,[P(a,b)+P(1,c*k),P(a,b)+P(k,c),P(a,b+k)+P(1,c),P(a,b)+P(1,c-k)]), r:r, large:true,
+                     correction: P(a,b)+" est commun : "+P(a,b)+"[("+A.lin(1,c)+")"+(k<0?" − ":" + ")+Math.abs(k)+"] = "+r+"." };
+          } }
+      ]},
+
+      { groupe: "Factoriser", nom: "L’identité a² − b²", image: "(a−b)(a+b)", types: [
+        { nom: "Factoriser x² − k²",
+          gen: function(h){
+            var a=h.choix([1,1,2,3,4,5]),k=h.rnd(1,10),e=carre(a)+" − "+k*k,ax=a===1?"x":a+"x",r="("+ax+" − "+k+")("+ax+" + "+k+")";
+            return { q: "Factorise : "+O.nw(e), choix:choix(r,["("+ax+" − "+k+")²","("+ax+" − "+k*k+")("+ax+" + "+k*k+")","("+ax+" + "+k+")²",(a===1?"x":a*a+"x")+"("+(a===1?"x":a*a+"x")+" − "+k*k+")"]), r:r, large:true,
+                     correction: e+" = ("+ax+")² − "+k+"² = (a − b)(a + b) avec a = "+ax+" et b = "+k+" : "+r+"." };
+          } },
+        { nom: "Développer (a − b)(a + b)",
+          gen: function(h){
+            var a=h.choix([1,2,3,4,5]),k=h.rnd(1,10),ax=a===1?"x":a+"x",r=carre(a)+" − "+k*k;
+            return { q: "Développe : "+O.nw("("+ax+" − "+k+")("+ax+" + "+k+")"), choix:choix(r,[carre(a)+" + "+k*k,(a===1?"x²":a*a+"x²")+" − "+2*k*a+"x − "+k*k,carre(a)+" − "+2*k,(a===1?"2x":2*a+"x")+" − "+k*k]), r:r, large:true,
+                     correction: "(a − b)(a + b) = a² − b² : ("+ax+")² − "+k+"² = "+r+"." };
+          } },
+        { nom: "Différence de deux carrés",
+          gen: function(h){
+            var a=h.rnd(1,5),b=rel(h,-6,6),c=rel(h,-5,5),d=rel(h,-6,6);
+            var e=P(a,b)+"² − "+P(c,d)+"²",r="["+P(a,b)+" − "+P(c,d)+"]["+P(a,b)+" + "+P(c,d)+"]";
+            return { q: "Factorise "+O.nw(e)+" avec a² − b² = (a − b)(a + b). Quelle est la première étape ?", choix:choix(r,["["+P(a,b)+" − "+P(c,d)+"]²","["+P(a,b)+" + "+P(c,d)+"]²",P(a,b)+P(c,d)]), r:r, large:true,
+                     correction: "Avec a = "+A.lin(a,b)+" et b = "+A.lin(c,d)+" : "+r+(a-c!==0&&a+c!==0?", puis on réduit dans chaque crochet.":".") };
+          } },
+        { nom: "Reconnaître a² − b²",
+          gen: function(h){
+            var k=h.rnd(2,10),a=h.choix([1,2,3]),oui=h.choix([true,false]),e;
+            if(oui)e=carre(a)+" − "+k*k;else e=h.choix([carre(a)+" + "+k*k,carre(a)+" − "+(k*k+h.choix([1,2,3])),A.lin(a*a,0)+" − "+k*k]);
+            return { q: "Peut-on factoriser "+O.nw(e)+" avec l’identité a² − b² (en nombres entiers) ?", choix:["oui","non"], r:oui?"oui":"non",
+                     correction: oui?e+" = "+(a===1?"x":"("+a+"x)")+"² − "+k+"² : c’est une différence de deux carrés.":"Ce n’est pas une différence de deux carrés parfaits." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>
