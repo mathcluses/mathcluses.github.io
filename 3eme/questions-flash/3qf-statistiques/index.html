@@ -64,7 +64,15 @@
         { nom: "Médiane (effectif pair)",
           gen: function(h){
             var l=serie(h,h.choix([6,8]),2,20),t=tri(l),a=t[t.length/2-1],b=t[t.length/2],me=(a+b)/2;
-            return { q: "Quelle est la médiane de cette série ?"+FLASH.serieTri(l), r:me, pieges:[a,b,(l[l.length/2-1]+l[l.length/2])/2].filter(function(x){return x!==me}),
+            return { q: "Quelle est la médiane de cette série ?"+FLASH.serieTri(l), r:nb(me), large:false,
+                     // propositions : la moyenne des deux valeurs du milieu, et seulement des nombres en dehors de [a ; b]
+                     // (toute valeur entre a et b partage aussi la série en deux : elle ne doit pas apparaître comme « fausse »)
+                     choix:(function(){
+                       var c=[(l[l.length/2-1]+l[l.length/2])/2,Math.round(somme(l)/l.length*10)/10,a-1,b+1,a-0.5,b+0.5,t[t.length/2-2],t[t.length/2+1],(t[0]+t[t.length-1])/2]
+                         .filter(function(x){return x<a||x>b}),f=[];
+                       c.forEach(function(x){if(f.indexOf(x)<0&&f.length<4)f.push(x)});
+                       return f.concat([me]).sort(function(x,y){return x-y}).map(nb);
+                     })(),
                      correction: "On range : "+t.join(" ; ")+". Il y a "+t.length+" valeurs : la médiane est entre la "+(t.length/2)+"e et la "+(t.length/2+1)+"e, ("+a+" + "+b+") ÷ 2 = "+nb(me)+"." };
           } },
         { nom: "Ce que dit la médiane",
