@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Arithmétique</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : ARITHMÉTIQUE
+  Programme du cycle 4 (3e) : nombres premiers, décomposition en produit de facteurs premiers,
+  plus grand diviseur commun, fractions irréductibles, problèmes de partage (« le plus grand nombre de… »).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function n(x){return O.nb(x)}
+  // la bonne réponse, puis des fausses toutes différentes (au plus 6 propositions)
+  function choix(bonne,fausses){var l=[bonne];fausses.forEach(function(f){if(l.indexOf(f)<0&&l.length<6)l.push(f)});return l}
+  var PREMIERS=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97,101,103,107,109,113,127,131,137,139,149,151,157,163,167,173,179,181,191,193,197,199];
+  // nombres qui « ont l'air » premiers mais ne le sont pas : [nombre, un produit qui le prouve]
+  var PIEGES=[[51,"3 × 17"],[57,"3 × 19"],[87,"3 × 29"],[91,"7 × 13"],[119,"7 × 17"],[133,"7 × 19"],[143,"11 × 13"],[161,"7 × 23"],
+              [169,"13 × 13"],[187,"11 × 17"],[49,"7 × 7"],[77,"7 × 11"],[111,"3 × 37"],[121,"11 × 11"],[39,"3 × 13"],[69,"3 × 23"],[203,"7 × 29"],[209,"11 × 19"]];
+  function estPremier(x){if(x<2)return false;for(var d=2;d*d<=x;d++)if(x%d===0)return false;return true}
+  function petitDiviseur(x){for(var d=2;d*d<=x;d++)if(x%d===0)return d;return x}
+  var EXP=["","","²","³","⁴","⁵","⁶"];
+  // {2:3, 3:1, 5:0, 7:1} → « 2³ × 3 × 7 »
+  function ecrire(e){return [2,3,5,7,11,13].filter(function(p){return e[p]}).map(function(p){return p+EXP[e[p]]}).join(" × ")}
+  function valeur(e){var v=1;for(var p in e)v*=Math.pow(+p,e[p]);return v}
+  function copie(e){var c={};for(var p in e)c[p]=e[p];return c}
+  // une décomposition au hasard : au moins 3 facteurs premiers, entre 24 et 2 000
+  function decomposition(h){
+    var e,v,nb;
+    do{e={2:h.rnd(0,4),3:h.rnd(0,3),5:h.rnd(0,2),7:h.rnd(0,1),11:h.choix([0,0,0,1])};v=valeur(e);nb=e[2]+e[3]+e[5]+e[7]+e[11]}
+    while(v<24||v>2000||nb<3||[2,3,5,7,11].filter(function(p){return e[p]}).length<2);
+    return e;
+  }
+  // deux nombres a = g × a1 et b = g × b1, avec a1 et b1 premiers entre eux : leur plus grand diviseur commun est g
+  function couple(h,gmin,gmax){
+    var g=h.rnd(gmin,gmax),a1,b1;
+    do{a1=h.rnd(2,9);b1=h.rnd(2,11)}while(a1===b1||O.pgcd(a1,b1)!==1);
+    return {g:g,a1:a1,b1:b1,a:g*a1,b:g*b1};
+  }
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Arithmétique",
+    image: '<span class="ill-dec">2³ × 3</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Permis arithmétique", medaille:["PERMIS","ARITHMÉTIQUE","2·3·5"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:16},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Tu sais décomposer un nombre et simplifier une fraction.", tampon:"Validé" }],
+    sections: [
+
+      { groupe: "Nombres premiers", nom: "Reconnaître un nombre premier", image: "17 ?", types: [
+        { nom: "Est-il premier ?",
+          gen: function(h){
+            var premier=h.choix([true,false]),x,preuve;
+            if(premier){x=h.choix(PREMIERS.filter(function(p){return p>10}))}
+            else{var t=h.choix(PIEGES);x=t[0];preuve=t[1]}
+            return { q: n(x)+" est-il un nombre premier ?", choix:["oui","non"], r:premier?"oui":"non",
+                     correction: premier?n(x)+" n’a que deux diviseurs : 1 et lui-même. Il est premier.":n(x)+" = "+preuve+" : il a d’autres diviseurs que 1 et lui-même, il n’est pas premier." };
+          } },
+        { nom: "Lequel est premier ?",
+          gen: function(h){
+            var p=h.choix(PREMIERS.filter(function(x){return x>20})),faux=O.melange(PIEGES).slice(0,4).map(function(t){return t[0]});
+            var l=[n(p)].concat(faux.map(n));
+            return { q: "Lequel de ces nombres est premier ?", choix:l, r:n(p),
+                     correction: n(p)+" est premier. Les autres se décomposent : "+O.melange(PIEGES).filter(function(t){return faux.indexOf(t[0])>=0}).map(function(t){return t[0]+" = "+t[1]}).join(" ; ")+"." };
+          } },
+        { nom: "Le plus petit diviseur premier",
+          gen: function(h){
+            var x;do{x=h.rnd(30,300)}while(estPremier(x)||x%2===0&&h.rnd(0,2));
+            var d=petitDiviseur(x);
+            return { q: "Quel est le plus petit nombre premier qui divise "+n(x)+" ?", r:d, pieges:[d===2?3:2,x/d,1].filter(function(v){return v!==d}),
+                     correction: "On essaie 2, 3, 5, 7… dans l’ordre : "+n(x)+" = "+d+" × "+n(x/d)+". Le premier qui marche est "+d+"." };
+          } }
+      ]},
+
+      { groupe: "Décomposer", nom: "Décomposition en facteurs premiers", image: "360 = 2³×3²×5", types: [
+        { nom: "Décomposer un nombre",
+          gen: function(h){
+            var e=decomposition(h),v=valeur(e),bon=ecrire(e),faux=[];
+            // erreur 1 : un facteur qui n'est pas premier (4, 9, 6…)
+            if(e[2]>=2){var f=copie(e);f[2]-=2;faux.push((f[2]||f[3]||f[5]||f[7]||f[11]?ecrire(f)+" × 4":"4"))}
+            if(e[3]>=2){var g=copie(e);g[3]-=2;faux.push((ecrire(g)?ecrire(g)+" × 9":"9"))}
+            if(e[2]&&e[3]){var k=copie(e);k[2]--;k[3]--;faux.push("6 × "+ecrire(k)||"6")}
+            // erreur 2 : un exposant en trop ou en moins (le produit ne fait plus le nombre)
+            [2,3,5,7].forEach(function(p){if(e[p]){var m=copie(e);m[p]++;faux.push(ecrire(m));var l=copie(e);l[p]--;if(ecrire(l))faux.push(ecrire(l))}});
+            faux=O.melange(faux.filter(function(s){return s&&s!==bon&&!/× $/.test(s)}));
+            return { q: "Quelle est la décomposition de "+n(v)+" en produit de facteurs premiers ?", choix:choix(bon,faux), r:bon, large:true,
+                     correction: n(v)+" = "+bon+". Tous les facteurs doivent être premiers (4, 6 ou 9 ne le sont pas) et leur produit doit redonner "+n(v)+"." };
+          } },
+        { nom: "Retrouver le nombre",
+          gen: function(h){
+            var e=decomposition(h),v=valeur(e),s=0;for(var p in e)s+=(+p)*e[p];
+            var dev=[2,3,5,7,11].filter(function(p){return e[p]}).map(function(p){return Array(e[p]+1).join(p+" × ")}).join("").replace(/ × $/,"");
+            return { q: "Quel nombre a pour décomposition "+ecrire(e)+" ?", r:v, pieges:[s,v/2,v*2].filter(function(x){return x!==v&&x%1===0}),
+                     correction: ecrire(e)+" = "+dev+" = "+n(v)+"." };
+          } },
+        { nom: "Nombre de facteurs",
+          gen: function(h){
+            var p=h.choix([2,3,5]),k=h.rnd(3,p===2?7:p===3?5:4),v=Math.pow(p,k);
+            return { q: n(v)+" = "+p+"<sup>?</sup>", r:k, pieges:[v/p,k+1,k-1],
+                     correction: n(v)+" = "+Array(k+1).join(p+" × ").replace(/ × $/,"")+" : "+k+" facteurs "+p+", donc "+n(v)+" = "+p+EXP[k]+"." };
+          } }
+      ]},
+
+      { groupe: "Simplifier", nom: "Diviseurs communs, fractions irréductibles", image: '<span class="ill-dec">'+'84/126'+'</span>', types: [
+        { nom: "Plus grand diviseur commun",
+          gen: function(h){
+            var c=couple(h,2,15);
+            var petits=[];for(var d=2;d<c.g;d++)if(c.g%d===0)petits.push(d);
+            return { q: "Quel est le plus grand diviseur commun de "+n(c.a)+" et "+n(c.b)+" ?", r:c.g, pieges:petits.concat([c.g*c.a1*c.b1,Math.abs(c.a-c.b)]).filter(function(x){return x!==c.g}),
+                     correction: n(c.a)+" = "+c.g+" × "+c.a1+" et "+n(c.b)+" = "+c.g+" × "+c.b1+" ; "+c.a1+" et "+c.b1+" n’ont plus de diviseur commun (autre que 1). Le plus grand diviseur commun est "+c.g+"." };
+          } },
+        { nom: "Rendre une fraction irréductible",
+          gen: function(h){
+            var c=couple(h,3,18);
+            return { q: "Rends irréductible : "+O.frac(n(c.a),n(c.b)), fraction:[c.a1,c.b1], pieges:[[c.b1,c.a1],[c.a1+1,c.b1],[c.a1,c.b1+1]],
+                     correction: "On divise en haut et en bas par "+c.g+" (le plus grand diviseur commun) : "+O.frac(n(c.a),n(c.b))+" = "+O.frac(c.g+" × "+c.a1,c.g+" × "+c.b1)+" = "+O.frac(c.a1,c.b1)+"." };
+          } },
+        { nom: "Est-elle irréductible ?",
+          gen: function(h){
+            var oui=h.choix([true,false]),a,b,g;
+            if(oui){do{a=h.rnd(5,40);b=h.rnd(a+1,60)}while(O.pgcd(a,b)!==1||estPremier(a)&&estPremier(b))}
+            else{var c=couple(h,3,13);a=c.a;b=c.b}
+            g=O.pgcd(a,b);
+            return { q: "La fraction "+O.frac(a,b)+" est-elle irréductible ?", choix:["oui","non"], r:oui?"oui":"non",
+                     correction: oui?a+" et "+b+" n’ont aucun diviseur commun à part 1 : elle est irréductible.":a+" et "+b+" sont tous les deux divisibles par "+g+" : "+O.frac(a,b)+" = "+O.frac(a/g,b/g)+", elle n’était pas irréductible." };
+          } }
+      ]},
+
+      { groupe: "Problèmes", nom: "Partages et paquets identiques", image: "🌹🌷", types: [
+        { nom: "Nombre de bouquets",
+          gen: function(h){
+            var c=couple(h,3,14),obj=h.choix([["roses","tulipes","bouquets identiques"],["billes rouges","billes bleues","sachets identiques"],["crayons","gommes","lots identiques"]]);
+            return { q: "Avec "+c.a+" "+obj[0]+" et "+c.b+" "+obj[1]+", on fait le plus grand nombre possible de "+obj[2]+", sans rien laisser. Combien ?", r:c.g,
+                     pieges:[c.a1,c.b1,c.a+c.b].filter(function(x){return x!==c.g}),
+                     correction: "Le nombre de paquets divise "+c.a+" et "+c.b+" : on cherche leur plus grand diviseur commun. "+c.a+" = "+c.g+" × "+c.a1+" et "+c.b+" = "+c.g+" × "+c.b1+" : "+c.g+" paquets." };
+          } },
+        { nom: "Composition d’un paquet",
+          gen: function(h){
+            var c=couple(h,3,14);
+            return { q: "On range "+c.a+" photos de mer et "+c.b+" photos de montagne dans le plus grand nombre possible d’albums identiques. Combien de photos de mer par album ?", r:c.a1,
+                     pieges:[c.g,c.b1,c.a1+c.b1].filter(function(x){return x!==c.a1}),
+                     correction: "Plus grand diviseur commun de "+c.a+" et "+c.b+" : "+c.g+" albums. Photos de mer par album : "+c.a+" ÷ "+c.g+" = "+c.a1+"." };
+          } }
+      ]}
+    ]
+  });
+})();
+</script>
+</body>
+</html>
