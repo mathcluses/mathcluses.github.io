@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/interactif.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -101,7 +102,7 @@
           gen: function(h){
             var L=h.choix(NOMS),S=L[0],B=L[1],C=L[2],M=L[3],N=L[4],SM=h.rnd(2,6),k=h.choix([2,3,1.5,2.5]),SN=h.rnd(2,6),par=h.choix([true,false]);
             var SB=SM*k,SC=par?SN*k:SN*k+h.choix([1,0.5,2]);
-            return { q: S+", "+M+", "+B+" et "+S+", "+N+", "+C+" sont alignés dans le même ordre. "+S+M+" = "+n(SM)+", "+S+B+" = "+n(SB)+", "+S+N+" = "+n(SN)+", "+S+C+" = "+n(SC)+" (en cm). Les droites ("+M+N+") et ("+B+C+") sont-elles parallèles ?",
+            return { q: S+", "+M+", "+B+" et "+S+", "+N+", "+C+" sont alignés dans le même ordre. "+S+M+" = "+n(SM)+", "+S+B+" = "+n(SB)+", "+S+N+" = "+n(SN)+", "+S+C+" = "+n(SC)+" (en cm). Les droites ("+M+N+") et ("+B+C+") sont-elles parallèles ?"+(FLASH.CALC||""),
                      choix:["oui","non"], r:par?"oui":"non",
                      correction: F(S+M,S+B)+" = "+n(SM)+" ÷ "+n(SB)+" ≈ "+n(Math.round(SM/SB*1000)/1000)+" et "+F(S+N,S+C)+" = "+n(SN)+" ÷ "+n(SC)+" ≈ "+n(Math.round(SN/SC*1000)/1000)+". "+(par?"Les rapports sont égaux : d’après la réciproque du théorème de Thalès, les droites sont parallèles.":"Les rapports ne sont pas égaux : les droites ne sont pas parallèles.") };
           } },

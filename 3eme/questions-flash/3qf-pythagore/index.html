@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/interactif.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script>
 (function(){
@@ -134,7 +135,7 @@
             var a=h.rnd(2,9),b=h.rnd(2,9),s=a*a+b*b,r=Math.sqrt(s);
             if(Math.abs(r-Math.round(r))<1e-9)return this.gen(h);
             var v=Math.round(r*10)/10,t=triangle(h);
-            return { q: "Le triangle "+t.join("")+" est rectangle en "+t[0]+", avec des côtés de l’angle droit de "+a+" cm et "+b+" cm. L’hypoténuse mesure, au dixième près :", r:v, pieges:[Math.round(s/2*10)/10,a+b,Math.floor(r*10)/10===v?v+0.1:Math.floor(r*10)/10],
+            return { q: "Le triangle "+t.join("")+" est rectangle en "+t[0]+", avec des côtés de l’angle droit de "+a+" cm et "+b+" cm. L’hypoténuse mesure, au dixième près :"+(FLASH.CALC||""), r:v, pieges:[Math.round(s/2*10)/10,a+b,Math.floor(r*10)/10===v?v+0.1:Math.floor(r*10)/10],
                      correction: "Hypoténuse² = "+a+"² + "+b+"² = "+s+", donc hypoténuse = √"+s+" ≈ "+n(v)+" cm." };
           } }
       ]}

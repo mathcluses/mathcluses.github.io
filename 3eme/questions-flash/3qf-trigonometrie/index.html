@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/interactif.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -93,21 +94,21 @@
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([20,25,30,35,40,50,55,60,65]),hyp=h.rnd(5,15),t=h.choix(["cos","sin"]);
             var f=t==="cos"?Math.cos:Math.sin,v=arr(hyp*f(rad(ang)),1),cherche=t==="cos"?A+B:A+C,autre=arr(hyp*(t==="cos"?Math.sin:Math.cos)(rad(ang)),1);
-            return { q: A+B+C+" est rectangle en "+A+", "+B+C+" = "+hyp+" cm, "+B+"̂ = "+ang+"°. Calcule "+cherche+" au dixième près."+figure(L,{bc:hyp+" cm",ang:ang+"°"}),
+            return { q: A+B+C+" est rectangle en "+A+", "+B+C+" = "+hyp+" cm, "+B+"̂ = "+ang+"°. Calcule "+cherche+" au dixième près."+(FLASH.CALC||"")+figure(L,{bc:hyp+" cm",ang:ang+"°"}),
                      r:v, pieges:[autre,arr(hyp/f(rad(ang)),1),arr(v+0.1,1)].filter(function(x){return Math.abs(x-v)>1e-9}),
                      correction: cherche+" = "+hyp+" × "+t+"("+ang+"°) ≈ "+n(v)+" cm." };
           } },
         { nom: "Avec la tangente",
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([20,25,30,35,40,45,50,55]),ab=h.rnd(4,12),v=arr(ab*Math.tan(rad(ang)),1);
-            return { q: A+B+C+" est rectangle en "+A+", "+A+B+" = "+ab+" cm, "+B+"̂ = "+ang+"°. Calcule "+A+C+" au dixième près."+figure(L,{ab:ab+" cm",ang:ang+"°"}),
+            return { q: A+B+C+" est rectangle en "+A+", "+A+B+" = "+ab+" cm, "+B+"̂ = "+ang+"°. Calcule "+A+C+" au dixième près."+(FLASH.CALC||"")+figure(L,{ab:ab+" cm",ang:ang+"°"}),
                      r:v, pieges:[arr(ab/Math.tan(rad(ang)),1),arr(ab*Math.sin(rad(ang)),1),arr(ab*Math.cos(rad(ang)),1)].filter(function(x){return Math.abs(x-v)>1e-9}),
                      correction: "tan("+B+"̂) = "+F(A+C,A+B)+" donc "+A+C+" = "+ab+" × tan("+ang+"°) ≈ "+n(v)+" cm." };
           } },
         { nom: "L’hypoténuse",
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([30,35,40,50,55,60]),ab=h.rnd(4,12),v=arr(ab/Math.cos(rad(ang)),1);
-            return { q: A+B+C+" est rectangle en "+A+", "+A+B+" = "+ab+" cm, "+B+"̂ = "+ang+"°. Calcule "+B+C+" au dixième près."+figure(L,{ab:ab+" cm",ang:ang+"°"}),
+            return { q: A+B+C+" est rectangle en "+A+", "+A+B+" = "+ab+" cm, "+B+"̂ = "+ang+"°. Calcule "+B+C+" au dixième près."+(FLASH.CALC||"")+figure(L,{ab:ab+" cm",ang:ang+"°"}),
                      r:v, pieges:[arr(ab*Math.cos(rad(ang)),1),arr(ab/Math.sin(rad(ang)),1),arr(ab*Math.tan(rad(ang)),1)].filter(function(x){return Math.abs(x-v)>0.05}),
                      correction: "cos("+B+"̂) = "+F(A+B,B+C)+" donc "+B+C+" = "+ab+" ÷ cos("+ang+"°) ≈ "+n(v)+" cm (on divise !)." };
           } }
@@ -122,7 +123,7 @@
             var m=t==="cos"?{ab:a+" cm",bc:b+" cm"}:t==="sin"?{ac:a+" cm",bc:b+" cm"}:{ac:a+" cm",ab:b+" cm"};
             var donne=t==="cos"?A+B+" = "+a+" cm et "+B+C+" = "+b+" cm":t==="sin"?A+C+" = "+a+" cm et "+B+C+" = "+b+" cm":A+C+" = "+a+" cm et "+A+B+" = "+b+" cm";
             m.ang="?";
-            return { q: A+B+C+" est rectangle en "+A+", "+donne+". Calcule l’angle "+B+"̂ au degré près."+figure(L,m), r:v, pieges:[90-v,v+1,Math.round(a/b*100)].filter(function(x){return x!==v&&x>0}),
+            return { q: A+B+C+" est rectangle en "+A+", "+donne+". Calcule l’angle "+B+"̂ au degré près."+(FLASH.CALC||"")+figure(L,m), r:v, pieges:[90-v,v+1,Math.round(a/b*100)].filter(function(x){return x!==v&&x>0}),
                      correction: t+"("+B+"̂) = "+F(a,b)+" donc "+B+"̂ = "+t+"⁻¹("+a+" ÷ "+b+") ≈ "+v+"° (touche "+t+"⁻¹ de la calculatrice)." };
           } },
         { nom: "Angles remarquables",
