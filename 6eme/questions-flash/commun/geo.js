@@ -5,8 +5,9 @@
 //  GEO.tache({...}) renvoie un « widget » pour une question du moteur :
 //     { q: "Trace la perpendiculaire à (d) passant par A.", r: "…", widget: GEO.tache({...}) }
 //  La figure est en centimètres (1 unité = 1 cm). L'élève prend les instruments qu'il veut (boutons en haut),
-//  les déplace (glisser), les fait tourner (poignée ⟳), puis :
-//   • près d'un bord de la règle ou de l'équerre : toucher = placer un point, rester appuyé ou glisser = tracer ;
+//  les déplace (les prendre par l'intérieur et glisser), les fait tourner (poignée ⟳), puis :
+//   • en partant d'un bord de la règle ou de l'équerre (bande juste dehors) : toucher = placer un point,
+//     rester appuyé ou glisser le long du bord = tracer (glisser en travers du bord déplace l'instrument) ;
 //   • au compas : choisit l'écartement, touche le centre, fait glisser la mine pour tracer (puis le compas se range) ;
 //   • relie deux points sans outil : toucher A puis C, ou glisser de A à C ;
 //   • place un point (outil Point) : il s'accroche aux points et aux intersections proches.
@@ -85,16 +86,24 @@
         for(var i=0;i<=100;i++){var x=i/10,h=i%10===0?.38:i%5===0?.26:.15;el("line",{x1:x,y1:0,x2:x,y2:h,class:"gi-grad"},g);
           if(i%10===0)el("text",{x:x,y:.68,class:"gi-num"},g).textContent=i/10}
       },
-      bords:[{a:[-.3,0],b:[10.3,0],n:[0,-1],zero:.3}], poignees:[[9.6,.8],[.6,.8]] },   // zero : où est le 0 (les traits s’arrêtent au mm)
-    equerre:{ nom:"Équerre", pivot:[2.8,6.2], angle:0,
+      bords:[{a:[-.3,0],b:[10.3,0],n:[0,-1],zero:.3}], poignees:[[9.55,1.15],[.65,1.15]] },   // zero : où est le 0 (les traits s’arrêtent au mm) ; poignées sur le bord du bas (on trace en haut)
+    // équerre d'écolier : angle droit en (0, 0), côtés de 6 cm (vers la droite) et 4,5 cm (vers le haut),
+    // GRADUÉS TOUS LES DEUX en cm et mm à partir du sommet de l'angle droit (même échelle que la règle : 1 unité = 1 cm).
+    // Tout l'intérieur (trou compris) sert à la prendre pour la déplacer ; on trace en partant du bord (bande juste dehors).
+    // Poignées ⟳ à cheval sur le grand côté (l'hypoténuse), loin des bords où l'on trace.
+    equerre:{ nom:"Équerre", pivot:[2.4,6.4], angle:0,
       dessin:function(g){
-        el("path",{d:"M0 0 L6 0 L0 -4 Z",class:"gi-corps"},g);
-        el("path",{d:"M.9 -.6 L3.7 -.6 L.9 -2.45 Z",class:"gi-trou"},g);
-        el("path",{d:"M0 -.45 L.45 -.45 L.45 0",class:"gi-angle"},g);
-        for(var i=0;i<=55;i++){var x=i/10,h=i%10===0?.3:i%5===0?.2:.11;el("line",{x1:x,y1:0,x2:x,y2:-h,class:"gi-grad"},g);
-          if(i%10===0)el("text",{x:x+(i?0:.1),y:-.5,class:"gi-num gi-petit"},g).textContent=i/10}
+        el("path",{d:"M0 0 L6 0 L0 -4.5 Z",class:"gi-corps"},g);
+        el("path",{d:"M.95 -.85 L3.95 -.85 L.95 -3.1 Z",class:"gi-trou"},g);
+        el("path",{d:"M0 -.62 H.62 V0",class:"gi-angle"},g);           // l'angle droit (en jaune), au zéro des deux côtés
+        for(var i=0;i<=57;i++){var x=i/10,h=i%10===0?.36:i%5===0?.25:.14;el("line",{x1:x,y1:0,x2:x,y2:-h,class:"gi-grad"},g);
+          if(i%10===0&&i)el("text",{x:x,y:-.5,class:"gi-num gi-petit"},g).textContent=i/10}
+        for(var j=1;j<=40;j++){var y=-j/10,w=j%10===0?.36:j%5===0?.25:.14;el("line",{x1:0,y1:y,x2:w,y2:y,class:"gi-grad"},g);
+          if(j%10===0)el("text",{x:.56,y:y+.1,class:"gi-num gi-petit"},g).textContent=j/10}
+        el("text",{x:.3,y:-.3,class:"gi-num gi-petit gi-zero"},g).textContent="0";
+        el("text",{x:1.95,y:-1.6,class:"gi-prendre"},g).textContent="✥";   // « prends-moi ici pour me déplacer »
       },
-      bords:[{a:[0,0],b:[6,0],n:[0,1],zero:0},{a:[0,0],b:[0,-4],n:[-1,0]}], poignees:[[2.9,-1.45],[.75,-2.6]] },
+      bords:[{a:[0,0],b:[6,0],n:[0,1],zero:0},{a:[0,0],b:[0,-4.5],n:[-1,0],zero:0}], poignees:[[4.68,-1.37],[1.68,-3.62]] },
     rapporteur:{ nom:"Rapporteur", pivot:[5,7], angle:0,
       dessin:function(g){
         el("path",{d:"M-4.3 0 A4.3 4.3 0 0 1 4.3 0 Z",class:"gi-corps"},g);
@@ -223,6 +232,7 @@
         svg.setAttribute("viewBox",f(x)+" "+f(y)+" "+f(w)+" "+f(h));
         bZoom.classList.toggle("hide",z<1.02);bZoom.textContent="⤢ "+Math.round(z*100)+" %";
         svg.classList.toggle("gb-zoome",z>=1.02);
+        if(typeof taillePoignees==="function")taillePoignees();
       }
       var bZoom=document.createElement("button");bZoom.type="button";bZoom.className="gb-zoom0 hide";bZoom.title="Revoir toute la figure";
       bZoom.addEventListener("click",function(e){e.stopPropagation();regarder(0,0,1)});cadre.appendChild(bZoom);
@@ -314,52 +324,109 @@
       function pos(e){var pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var m=svg.getScreenCTM().inverse(),r=pt.matrixTransform(m);return [r.x,r.y]}
 
       // ----- instruments -----
-      // Comme le rapporteur des Angles (qui marche bien au doigt) :
-      //  • glisser l'instrument le déplace ; rester appuyé dessus un instant (sans bouger) puis bouger le fait TOURNER ;
-      //  • deux poignées ⟳ (une à chaque bout) le font tourner aussi ;
-      //  • sur écran tactile, poignées et bandes de tracé sont plus grandes (un doigt est moins précis qu'une souris).
+      // Trois gestes bien séparés (retour du prof : en voulant déplacer l'équerre, on traçait) :
+      //  • DÉPLACER : on prend l'instrument n'importe où à l'intérieur (trou de l'équerre compris) et on glisse ;
+      //    rester appuyé un instant (sans bouger) puis bouger le fait TOURNER ;
+      //  • TOURNER : les poignées ⟳ (toujours au moins 48 px à l'écran pour le doigt) ;
+      //  • TRACER : en partant d'un BORD, dans une bande juste à l'extérieur (elle ne mord presque pas sur l'instrument).
+      //    Si, parti du bord, le doigt s'en éloigne (au lieu de le longer), c'est qu'on voulait déplacer : l'instrument suit.
+      //  Pendant le geste, l'instrument dit ce qu'il fait : contour bleu (déplacer), jaune (tourner), bande jaune (tracer).
       var TACTILE=window.matchMedia&&matchMedia("(pointer:coarse)").matches;
-      var R_POIGNEE=TACTILE?.55:.42,DEHORS=TACTILE?.6:.42,DEDANS=TACTILE?.38:.3,APPUI=600;
+      var R_POIGNEE=TACTILE?.55:.42,DEHORS=TACTILE?.6:.42,DEDANS=TACTILE?.15:.12,APPUI=600,POIGNEE_PX=TACTILE?24:16;
       var instr={};
+      // l'instrument suit le doigt (déplacement), depuis le point p0 où on l'a pris
+      function suivreDoigt(I,p0,x0,y0,p){I.x=x0+p[0]-p0[0];I.y=y0+p[1]-p0[1];aimanterPosition(I);placer(I)}
       outils.forEach(function(nom){
         if(!INSTRUMENTS[nom])return;
-        var M=INSTRUMENTS[nom],I={nom:nom,x:M.pivot[0],y:M.pivot[1],angle:M.angle,visible:false};
+        var M=INSTRUMENTS[nom],I={nom:nom,x:M.pivot[0],y:M.pivot[1],angle:M.angle,visible:false,poignees:[]};
         I.g=el("g",{class:"gi gi-"+nom+" hide"},gInstr);
-        I.corps=el("g",{},I.g);M.dessin(I.corps);
-        // bords pour tracer : une bande invisible de part et d'autre du bord (dehors, et un peu sur l'instrument),
-        // plus large au doigt
+        I.corps=el("g",{class:"gi-prise"},I.g);M.dessin(I.corps);
+        // bords pour tracer : une bande (visible au doigt) surtout à l'extérieur du bord, à peine sur l'instrument
         I.bords=M.bords.map(function(b){
           var n=b.n,k=(DEHORS-DEDANS)/2,a=V.add(b.a,V.mul(n,k)),c=V.add(b.b,V.mul(n,k));
-          var z=el("line",{x1:a[0],y1:a[1],x2:c[0],y2:c[1],class:"gi-bord","stroke-width":DEHORS+DEDANS},I.g);
-          z.addEventListener("pointerdown",function(e){if(fait)return;e.stopPropagation();e.preventDefault();appuiBord(I,b,e)});
+          var z=el("line",{x1:a[0],y1:a[1],x2:c[0],y2:c[1],class:"gi-bord","stroke-width":DEHORS+DEDANS},I.g);z.bord=b;
           return {b:b,z:z};
         });
+        // poignées ⟳ : un rond bien visible et, autour, une zone à toucher plus grande (transparente)
         M.poignees.forEach(function(pg){
-          var h=el("g",{class:"gi-poignee"},I.g);el("circle",{cx:pg[0],cy:pg[1],r:R_POIGNEE},h);
-          el("text",{x:pg[0],y:pg[1]+R_POIGNEE*.4,class:"gi-tourne","font-size":R_POIGNEE*1.2},h).textContent="⟳";
-          h.addEventListener("pointerdown",function(e){if(fait)return;e.stopPropagation();e.preventDefault();var r0=I.angle;glisser(e,function(p){
-            I.angle=V.ang(V.sub(p,[I.x,I.y]))-V.ang(pg);aimanterAngle(I);placer(I);direAngle(I);
-          },null,function(){I.angle=r0;placer(I)})});
+          var h=el("g",{class:"gi-poignee"},I.g);
+          var zone=el("circle",{cx:pg[0],cy:pg[1],r:R_POIGNEE,class:"gi-p-zone"},h),rond=el("circle",{cx:pg[0],cy:pg[1],r:R_POIGNEE,class:"gi-p-rond"},h);
+          var txt=el("text",{x:pg[0],y:pg[1],class:"gi-tourne"},h);txt.textContent="⟳";h.poignee=pg;
+          I.poignees.push({pg:pg,zone:zone,rond:rond,txt:txt});
         });
+        I.rPoignee=R_POIGNEE;
         // nombres des graduations : au premier plan (devant les poignées) et remis à l'endroit quand on tourne
         var gN=el("g",{class:"gi-nums"},I.g);I.nums=[].slice.call(I.corps.querySelectorAll(".gi-num"));I.nums.forEach(function(t){gN.appendChild(t)});
-        I.corps.addEventListener("pointerdown",function(e){
+        // UN SEUL écouteur pour tout l'instrument : ce qu'on fait (tourner, tracer, déplacer) se décide sur la position
+        // exacte du doigt, pas sur l'élément touché (au doigt, le navigateur « corrige » la cible vers l'élément voisin :
+        // un appui sur les graduations tombait sur la bande de tracé)
+        I.g.addEventListener("pointerdown",function(e){
           if(fait)return;e.stopPropagation();e.preventDefault();
-          var p0=pos(e),x0=I.x,y0=I.y,mode="attente",a0=0,r0=0,ang0=I.angle;
-          var minuteur=setTimeout(function(){                // appui long sans bouger : on passe en rotation
-            if(mode!=="attente")return;mode="tourner";a0=V.ang(V.sub(p0,[I.x,I.y]));r0=I.angle;I.g.classList.add("gi-rotation");
-          },APPUI);
-          glisser(e,function(p){
-            if(mode==="attente"&&V.dist(p,p0)>.12){mode="glisser";clearTimeout(minuteur)}
-            if(mode==="glisser"){I.x=x0+p[0]-p0[0];I.y=y0+p[1]-p0[1];aimanterPosition(I)}
-            else if(mode==="tourner"){I.angle=r0+(((V.ang(V.sub(p,[I.x,I.y]))-a0)%360+540)%360-180);aimanterAngle(I);direAngle(I)}
-            placer(I);
-          },function(){clearTimeout(minuteur);I.g.classList.remove("gi-rotation")},
-          function(){clearTimeout(minuteur);I.g.classList.remove("gi-rotation");I.x=x0;I.y=y0;I.angle=ang0;placer(I)});
+          var p=pos(e),x=quoiSous(I,p,e.target);
+          if(x.poignee)tourner(I,x.poignee,e);else if(x.bord)appuiBord(I,x.bord,e);else prendre(I,e);
         });
         instr[nom]=I;placer(I);
-        bouton(M.nom,"Prendre ou ranger : "+M.nom,function(b){I.visible=!I.visible;I.g.classList.toggle("hide",!I.visible);b.classList.toggle("actif",I.visible);if(I.visible)cadrer()});
+        bouton(M.nom,"Prendre ou ranger : "+M.nom,function(b){I.visible=!I.visible;I.g.classList.toggle("hide",!I.visible);b.classList.toggle("actif",I.visible);if(I.visible){taillePoignees();cadrer()}});
       });
+      // les poignées gardent la même taille À L'ÉCRAN (au moins 48 px au doigt), quelle que soit la largeur de la figure ou le zoom
+      function taillePoignees(){
+        var m=svg.getScreenCTM(),e=m&&m.a>0?m.a:30,R=Math.max(R_POIGNEE,POIGNEE_PX/e),r=Math.max(.32,R*.72);
+        Object.keys(instr).forEach(function(k){instr[k].rPoignee=R;instr[k].poignees.forEach(function(o){
+          o.zone.setAttribute("r",f(R));o.rond.setAttribute("r",f(r));o.txt.setAttribute("font-size",f(r*1.35));o.txt.setAttribute("y",f(o.pg[1]+r*.45))})});
+      }
+      window.addEventListener("resize",function(){if(svg.isConnected)taillePoignees()});
+      // sous le doigt : une poignée ⟳ (dans son rond à toucher), sinon une bande de tracé (le long d'un bord, surtout dehors),
+      // sinon l'instrument lui-même (on le prend) ; tout près mais hors de tout ça : ce que le navigateur a visé
+      function quoiSous(I,p,cible){
+        var M=INSTRUMENTS[I.nom],r={},dm=1e9;
+        M.poignees.forEach(function(pg){var d=V.dist(p,monde(I,pg));if(d<=I.rPoignee*1.02&&d<dm){dm=d;r={poignee:pg}}});
+        if(r.poignee)return r;
+        M.bords.forEach(function(b){
+          var a=monde(I,b.a),c=monde(I,b.b),u=V.unit(V.sub(c,a)),L=V.dist(a,c),n=V.rot(b.n,I.angle);
+          var t=V.dot(V.sub(p,a),u),d=V.dot(V.sub(p,a),n);
+          if(t>=-.15&&t<=L+.15&&d>=-DEDANS&&d<=DEHORS&&Math.abs(d)<dm){dm=Math.abs(d);r={bord:b}}});
+        if(r.bord)return r;
+        if(cible&&cible.closest&&!cible.closest(".gi-prise")){
+          var h=cible.closest(".gi-poignee");if(h)return {poignee:h.poignee};
+          if(cible.bord&&V.dot(V.sub(p,monde(I,cible.bord.a)),V.rot(cible.bord.n,I.angle))>=0)return {bord:cible.bord};   // dehors : tracer
+        }
+        return {};
+      }
+      // tourner avec une poignée ⟳ (autour du pivot : zéro de la règle, angle droit de l'équerre, centre du rapporteur)
+      function tourner(I,pg,e){
+        var r0=I.angle;I.g.classList.add("gi-rotation");direAngle(I);
+        var fini=function(){I.g.classList.remove("gi-rotation")};
+        glisser(e,function(p){
+          I.angle=V.ang(V.sub(p,[I.x,I.y]))-V.ang(pg);aimanterAngle(I);placer(I);direAngle(I);
+        },fini,function(){fini();I.angle=r0;placer(I)});
+      }
+      // prendre l'instrument : glisser = le déplacer ; rester appuyé sans bouger puis bouger = le tourner
+      function prendre(I,e){
+        var p0=pos(e),x0=I.x,y0=I.y,mode="attente",a0=0,r0=0,ang0=I.angle;
+        I.g.classList.add("gi-deplace");
+        var minuteur=setTimeout(function(){                // appui long sans bouger : on passe en rotation
+          if(mode!=="attente")return;mode="tourner";a0=V.ang(V.sub(p0,[I.x,I.y]));r0=I.angle;I.g.classList.remove("gi-deplace");I.g.classList.add("gi-rotation");direAngle(I);
+        },APPUI);
+        var fini=function(){clearTimeout(minuteur);I.g.classList.remove("gi-rotation","gi-deplace")};
+        glisser(e,function(p){
+          if(mode==="attente"&&V.dist(p,p0)>.12){mode="glisser";clearTimeout(minuteur)}
+          if(mode==="glisser")suivreDoigt(I,p0,x0,y0,p);
+          else if(mode==="tourner"){I.angle=r0+(((V.ang(V.sub(p,[I.x,I.y]))-a0)%360+540)%360-180);aimanterAngle(I);direAngle(I);placer(I)}
+        },function(){
+          fini();
+          // simple toucher sur les graduations, tout près d'un bord : un point sur ce bord (comme toucher le bord)
+          if(mode==="attente"&&outils.indexOf("point")>=0){var b=bordProche(I,p0,.55);if(b)pointSurBord(I,b,p0)}
+        },
+        function(){fini();I.x=x0;I.y=y0;I.angle=ang0;placer(I)});
+      }
+      // le bord de l'instrument le plus proche d'un point (côté instrument, à moins de dmax), ou rien
+      function bordProche(I,p,dmax){
+        var best=null,dm=dmax;
+        INSTRUMENTS[I.nom].bords.forEach(function(b){
+          var a=monde(I,b.a),c=monde(I,b.b),u=V.unit(V.sub(c,a)),L=V.dist(a,c),n=V.rot(b.n,I.angle);
+          var t=V.dot(V.sub(p,a),u),d=-V.dot(V.sub(p,a),n);if(t<-.1||t>L+.1||d<-.1)return;if(d<dm){dm=d;best=b}});
+        return best;
+      }
       function placer(I){
         I.g.setAttribute("transform","translate("+f(I.x)+" "+f(I.y)+") rotate("+f(I.angle)+")");
         var a=((I.angle%360)+360)%360,renv=a>95&&a<265;
@@ -410,32 +477,45 @@
       function annulerGeste(){if(geste)geste.annuler()}
       // appui près d'un bord de la règle ou de l'équerre :
       //  • un simple TOUCHER place un point sur le bord (au millimètre, ou sur un point / un milieu tout proche) ;
-      //  • RESTER APPUYÉ (ou glisser le doigt le long du bord) TRACE : le crayon apparaît et suit le doigt.
+      //  • RESTER APPUYÉ, ou glisser le doigt LE LONG du bord, TRACE : le crayon apparaît et suit le doigt ;
+      //  • glisser en S'ÉLOIGNANT du bord (en travers) déplace l'instrument : on voulait le prendre, pas tracer.
       var APPUI_TRACE=350;
-      function appuiBord(I,b,e){
+      function reperesBord(I,b){
         var a=monde(I,b.a),c=monde(I,b.b),u=V.unit(V.sub(c,a)),L=V.dist(a,c);
         // bord gradué : on s'arrête sur une graduation (au millimètre), comme quand on lit la règle
         var t=function(p){var x=Math.max(0,Math.min(L,V.dot(V.sub(p,a),u)));if(b.zero!=null)x=Math.max(0,Math.min(L,Math.round((x-b.zero)*10)/10+b.zero));return x};
-        var p0=pos(e),trait=null,zb=I.bords.filter(function(x){return x.b===b})[0];
+        return {a:a,u:u,t:t};
+      }
+      function pointSurBord(I,b,p){var r=reperesBord(I,b),q=V.add(r.a,V.mul(r.u,r.t(p)));ajouterPoint(plusProche(q,accrochesPoint(),.25)||q)}
+      function appuiBord(I,b,e){
+        var r=reperesBord(I,b),a=r.a,u=r.u,t=r.t;
+        var p0=pos(e),trait=null,bouge=false,x0=I.x,y0=I.y,zb=I.bords.filter(function(x){return x.b===b})[0];
+        if(zb)zb.z.classList.add("vise");
         function suivre(){montrerCrayon(trait[1]);montrerLoupe(trait[1]);bandeauSelon(trait[1]);dire("Trait : <b>"+cm(V.dist(trait[0],trait[1]))+"</b>");redessiner()}
         function debuter(){
-          if(trait)return;var t0=t(p0);trait=[V.add(a,V.mul(u,t0)),V.add(a,V.mul(u,t0))];
+          if(trait||bouge)return;var t0=t(p0);trait=[V.add(a,V.mul(u,t0)),V.add(a,V.mul(u,t0))];
           etat.traits.push(trait);noter("traits",trait);if(zb)zb.z.classList.add("actif");suivre();
         }
+        function fini(){clearTimeout(minuteur);if(zb)zb.z.classList.remove("actif","vise");I.g.classList.remove("gi-deplace");montrerCrayon(null)}
         var minuteur=setTimeout(debuter,APPUI_TRACE);
         glisser(e,function(p){
-          if(!trait&&V.dist(p,p0)>.15)debuter();
-          if(trait){trait[1]=V.add(a,V.mul(u,t(p)));suivre()}
-        },function(){
-          clearTimeout(minuteur);
-          if(!trait){                                  // simple toucher : un point sur le bord
-            if(outils.indexOf("point")<0)return;
-            var q=V.add(a,V.mul(u,t(p0)));ajouterPoint(plusProche(q,accrochesPoint(),.25)||q);return;
+          if(!trait&&!bouge&&V.dist(p,p0)>.18){
+            var d=V.sub(p,p0);
+            if(Math.abs(V.dot(d,[-u[1],u[0]]))>1.5*Math.abs(V.dot(d,u))){   // en travers du bord : on déplace
+              bouge=true;clearTimeout(minuteur);if(zb)zb.z.classList.remove("vise");I.g.classList.add("gi-deplace");
+            }else debuter();
           }
-          if(zb)zb.z.classList.remove("actif");montrerCrayon(null);
+          if(bouge)suivreDoigt(I,p0,x0,y0,p);
+          else if(trait){trait[1]=V.add(a,V.mul(u,t(p)));suivre()}
+        },function(){
+          fini();
+          if(bouge)return;
+          if(!trait){                                  // simple toucher : un point sur le bord
+            if(outils.indexOf("point")>=0)pointSurBord(I,b,p0);return;
+          }
           if(V.dist(trait[0],trait[1])<.15)oublier("traits",trait);
           redessiner();
-        },function(){clearTimeout(minuteur);if(zb)zb.z.classList.remove("actif");montrerCrayon(null);if(trait)oublier("traits",trait);redessiner()});
+        },function(){fini();if(bouge){I.x=x0;I.y=y0;placer(I)}if(trait)oublier("traits",trait);redessiner()});
       }
 
       // ----- compas : un vrai compas à 3 prises -----
@@ -655,8 +735,8 @@
         var vues=0;try{vues=+localStorage.getItem("flash6|gestes")||0;localStorage.setItem("flash6|gestes",vues+1)}catch(_){}
         var mg=document.createElement("details");mg.className="gb-gestes";if(vues<3)mg.open=true;
         mg.addEventListener("click",function(e){e.stopPropagation()});
-        mg.innerHTML="<summary>✋ Comment faire les gestes ?</summary>"+(Object.keys(instr).length?"Glisse un instrument pour le déplacer. Pour le tourner : reste appuyé dessus puis tourne, ou utilise une poignée <b>⟳</b>. ":"")+
-          (Object.keys(instr).some(function(k){return INSTRUMENTS[k].bords.length})?"<br><b>Le long d’un bord</b> : "+(outils.indexOf("point")>=0?"touche pour placer un point ; ":"")+"reste appuyé ou glisse pour tracer (le crayon apparaît). ":"")+
+        mg.innerHTML="<summary>✋ Comment faire les gestes ?</summary>"+(Object.keys(instr).length?"<b>Déplacer</b> : prends l’instrument par le milieu (✥) et glisse. <b>Tourner</b> : poignée <b>⟳</b> (ou reste appuyé dessus puis tourne). ":"")+
+          (Object.keys(instr).some(function(k){return INSTRUMENTS[k].bords.length})?"<br><b>Tracer</b> : pars du bord gradué (la bande bleue juste dehors) et glisse le long du bord"+(outils.indexOf("point")>=0?" ; touche le bord pour placer un point":"")+". ":"")+
           (outils.indexOf("compas")>=0?"<br><b>Compas</b> : pose la pointe sur un point, tire la tête ↔ pour l’écartement, fais tourner le crayon pour tracer.":"")+
           "<br><b>Relier deux points</b> : touche-les l’un après l’autre, ou glisse de l’un à l’autre."+
           "<br><b>Effacer un tracé</b> : touche-le (<b>↶ Annuler</b> le fait revenir)."+

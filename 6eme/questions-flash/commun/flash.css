@@ -445,10 +445,18 @@ button.titre .titre-txt b{font-size:1.4rem}
 .gi-num{fill:#e0e7ff;font-size:.32px;text-anchor:middle;font-family:var(--police)}
 .gi-num.gi-petit{font-size:.24px}.gi-num.gi-int{fill:#fbbf24}
 .gi-bord{stroke:rgba(56,189,248,0);cursor:crosshair}
-@media (pointer:coarse){.gi:not(.hide) .gi-bord{stroke:rgba(56,189,248,.1)}}
+@media (pointer:coarse){.gi:not(.hide) .gi-bord{stroke:rgba(56,189,248,.13)}}
+.gi:not(.hide) .gi-bord.vise{stroke:rgba(251,191,36,.14)}
 .gi-rotation .gi-corps{stroke:#fbbf24;stroke-width:.07}
+/* déplacer : on prend l'instrument par l'intérieur (✥) ; pendant le geste, contour bleu */
+.gi-prise{cursor:grab}.gi-deplace,.gi-deplace .gi-prise{cursor:grabbing}
+.gi-deplace .gi-corps{stroke:#38bdf8;stroke-width:.07;fill:rgba(165,180,252,.36)}
+.gi-prendre{fill:#c7d2fe;fill-opacity:.55;font-size:.7px;text-anchor:middle;dominant-baseline:central;pointer-events:none;font-family:var(--police)}
+.gi-deplace .gi-prendre{fill:#38bdf8;fill-opacity:.9}
+.tu-instr .gi-prendre{display:none}
+.gi-equerre .gi-zero{fill:#fbbf24}
 .gi-bord:hover{stroke:rgba(56,189,248,.18)}
-.gi-poignee circle{fill:#4f46e5;stroke:#fff;stroke-width:.03;cursor:alias}
+.gi-poignee{cursor:alias}.gi-p-zone{fill:transparent;stroke:none}.gi-p-rond{fill:#4f46e5;stroke:#fff;stroke-width:.04}
 .gi-tourne{fill:#fff;text-anchor:middle;pointer-events:none}
 .gi-jambes{stroke:#cbd5e1;stroke-width:.1;fill:none;stroke-linejoin:round}
 .gi-pointe{fill:#94a3b8;stroke:#fff;stroke-width:.03}
@@ -571,7 +579,8 @@ button.titre .titre-txt b{font-size:1.4rem}
 .gi-compas{pointer-events:none}.gi-compas .gi-mine{pointer-events:auto;cursor:grab}
 /* nombres des graduations au premier plan ; poignées ⟳ plus transparentes */
 .gi-nums text{pointer-events:none}
-.gi-poignee circle{fill-opacity:.45}
+.gi-p-rond{fill-opacity:.85}
+.gi-rotation .gi-p-rond{fill:#d97706;stroke:#fbbf24}
 /* le compas (vrai dessin) : pointe en métal, tête et poignée, crayon jaune */
 .gc-jambe{fill:#cbd5e1;stroke:#475569;stroke-width:.025}
 .gc-aiguille{stroke:#e2e8f0;stroke-width:.05;stroke-linecap:round}
@@ -720,5 +729,5 @@ main.en-serie .retour{display:none}
 /* graduations plus lisibles sur petit téléphone (avant : 0,24 cm ≈ 7 px sur iPhone SE) */
 .gi-rapporteur .gi-num.gi-petit{font-size:.3px;font-weight:700}
 .gi-rapporteur .gi-num.gi-int{font-size:.27px}
-.gi-equerre .gi-num.gi-petit{font-size:.29px;font-weight:700}
+.gi-equerre .gi-num.gi-petit{font-size:.31px;font-weight:700}
 .gi-regle .gi-num{font-weight:700}
