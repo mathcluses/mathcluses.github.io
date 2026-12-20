@@ -102,7 +102,7 @@
     nom: "Écrire en chiffres",
     gen: function(h){
       var e=String(h.rnd(0,99)),k=h.rnd(1,3),d=nombre(h,0,k).d,nd=Number(d),v=val(e,d);
-      return { q: "Écris en chiffres : "+O.nw(qte(Number(e),"unités")+" et "+qte(nd,DEC[k])+"."), r: v,
+      return { q: "Écris en chiffres : "+O.nw(qte(Number(e),"unités"))+" et "+O.nw(qte(nd,DEC[k])+"."), r: v,
                pieges: [Number(e)+nd/PUISS[k%3+1],Number(e)+nd/PUISS[(k+1)%3+1],Number(e+""+nd)],
                correction: qte(nd,DEC[k])+" = "+ecrire("0",d)+", donc "+ecrire(e,d)+"." };
     }
@@ -114,7 +114,7 @@
       var k=h.rnd(1,3),P=PUISS[k],n,e=h.choix([0,h.rnd(1,20)]);
       do{n=h.choix([h.rnd(P+1,3*P-1),h.rnd(2,9)*P/h.choix([1,2]),h.rnd(2,30)*10])}while(n<=P||n%1);
       var v=e+n/P,x=qte(n,DEC[k]);
-      return { q: e?"Écris en chiffres : "+O.nw(qte(e,"unités")+" et "+x+"."):O.nw(x+" = ?"), r: v,
+      return { q: e?"Écris en chiffres : "+O.nw(qte(e,"unités"))+" et "+O.nw(x+"."):O.nw(x+" = ?"), r: v,
                pieges: [e+n/(P*10),e+n/(P/10),valeur(e+","+n)],
                correction: O.nb(P)+" "+DEC[k]+" = 1 unité, donc "+x+" = "+O.nb(n/P)+(e?" et "+e+" + "+O.nb(n/P)+" = "+O.nb(v):"")+"." };
     }
