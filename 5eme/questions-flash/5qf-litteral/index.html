@@ -168,6 +168,10 @@
         BALANCE.type("x-b=c"), BALANCE.type("ax-b=c")
       ]},
 
+      { groupe: "Équations", nom: "Balance niveau 2 : x et 1 négatifs", nb: 4, image: BALANCE.icone("n2"), types: [
+        BALANCE.type("ax-b=c",{niveau2:true,positif:true}), BALANCE.type("-x+b=c",{niveau2:true,positif:true}), BALANCE.type("x+b=-x+d",{niveau2:true,positif:true})
+      ]},
+
       { groupe: "Équations", nom: "Équations en une étape", image: "x+7=12", types: [
         { nom: "x + a = b",
           gen: function(h){

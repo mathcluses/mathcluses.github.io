@@ -82,6 +82,10 @@
         BALANCE.type("ax-b=c"), BALANCE.type("ax-b=cx+d"), BALANCE.type("ax+b=cx-d")
       ]},
 
+      { groupe: "Rappels", nom: "Balance niveau 2 : x et 1 négatifs", nb: 4, image: BALANCE.icone("n2"), types: [
+        BALANCE.type("-ax+b=c",{niveau2:true}), BALANCE.type("ax+b=-cx+d",{niveau2:true}), BALANCE.type("ax-b=cx-d",{niveau2:true}), BALANCE.type("-ax+b=cx-d",{niveau2:true})
+      ]},
+
       { groupe: "Équations", nom: "Équations du 1er degré (en étapes)", affiche: "ax + b = cx + d · en étapes", nb: 6, image: "4x+8=18", types: [
         { nom: "a x + b = c",
           gen: function(h){
