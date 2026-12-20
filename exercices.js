@@ -27,7 +27,8 @@ var SITE = {
     "Fractions",
     "Puissances",
     "Notation scientifique",
-    "Géométrie"
+    "Géométrie",
+    "Brevet"
   ]
 };
 
@@ -46,6 +47,15 @@ var SITE = {
 //  },
 //
 var EXERCICES = [
+
+  {
+    titre: "3eme Brevet : sujet d’entraînement",
+    description: "Un sujet de brevet original à chaque clic (partie problèmes, format 2026), avec barème et corrigé détaillé, à imprimer.",
+    niveaux: ["3eme"],
+    themes: ["Brevet"],
+    format: "Sujet complet · Corrigé · Impression A4",
+    url: "3eme/brevet/sujet/index.html"
+  },
 
   {
     titre: "4eme Exerciseurs : puissances et notation scientifique",
