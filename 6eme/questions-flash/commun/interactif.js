@@ -141,12 +141,13 @@
   }
   function creer(){
     btn=document.createElement("button");btn.id="calc-btn";btn.type="button";btn.textContent="Calculatrice";
-    btn.addEventListener("click",function(){boite.hidden=!boite.hidden;btn.textContent=boite.hidden?"Calculatrice":"Fermer"});
+    btn.addEventListener("click",function(e){e.stopPropagation();boite.hidden=!boite.hidden;btn.textContent=boite.hidden?"Calculatrice":"Fermer"});
     boite=document.createElement("div");boite.id="calc";boite.hidden=true;
     boite.innerHTML='<div class="c-haut"><span>Calculatrice · degrés</span><button type="button" class="c-ferme">Fermer</button></div>'+
       '<div class="c-ecran"><div class="c-exp"></div><div class="c-res">0</div></div><div class="c-touches">'+
       TOUCHES.map(function(t){return '<button type="button" class="'+t[2]+'" data-k="'+t[1]+'">'+t[0]+'</button>'}).join("")+'</div>';
     boite.addEventListener("click",function(e){
+      e.stopPropagation();
       var b=e.target.closest("button");if(!b)return;
       if(b.classList.contains("c-ferme")){boite.hidden=true;btn.textContent="Calculatrice";return}
       touche(b.dataset.k);
@@ -159,8 +160,9 @@
     var q=document.getElementById("q"),avec=!!(q&&q.querySelector(".avec-calc")&&q.offsetParent!==null);
     if(avec&&!btn)creer();
     if(!btn)return;
-    btn.hidden=!avec;
-    if(!avec){boite.hidden=true;btn.textContent="Calculatrice"}
+    // ne rien réécrire si rien ne change : sinon le MutationObserver se relance en boucle et la page se fige
+    if(btn.hidden!==!avec)btn.hidden=!avec;
+    if(!avec&&!boite.hidden){boite.hidden=true;btn.textContent="Calculatrice"}
   }
   new MutationObserver(verifier).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden","style"]});
   document.addEventListener("keydown",function(e){
