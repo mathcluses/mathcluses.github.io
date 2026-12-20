@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3e · Questions flash : Brevet : automatismes</title>
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+<style>
+  /* petit programme « Scratch » (question sur les algorithmes) */
+  .blocs{display:inline-block;margin:.6rem 0 .2rem;font-size:.95rem;font-weight:700;line-height:1.25;text-align:left}
+  .blocs div{border-radius:8px;padding:.3rem .6rem;margin:2px 0;color:#fff}
+  .blocs .b-evt{background:#c88a00;border-radius:14px 14px 8px 8px}
+  .blocs .b-ctl{background:#c77b00;padding-bottom:.45rem}
+  .blocs .b-in{background:none;padding:0 0 0 .9rem;margin:.25rem 0 0}
+  .blocs .b-mvt{background:#4c7fd9}
+  .blocs .b-stylo{background:#0e9a6c}
+  .blocs b{display:inline-block;background:#fff;color:#1b1b1b;border-radius:9px;padding:0 .45rem;margin:0 .15rem}
+  .brevet-format{margin:.2rem 0 .8rem;padding:.6rem .8rem;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);font-size:.92rem;line-height:1.4}
+</style>
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 3e : BREVET, PARTIE 1 « AUTOMATISMES »
+  Depuis la session 2026, l'épreuve de mathématiques du DNB (2 h, sur 20 points) commence par une partie
+  « Automatismes » : 20 minutes, SANS calculatrice, 6 points, des questions courtes (QCM ou réponse directe),
+  sans justification. Les sujets zéro A et B et le sujet de métropole 2026 en comptent 9, de tous les thèmes.
+  Ici : une partie par thème, puis le « Sujet blanc » (9 questions, une par grand thème, comme le jour J)
+  et un grand entraînement de 20 questions.
+  Titre à débloquer : « Prêt pour les automatismes » (3 sujets blancs réussis d'affilée, au moins 8 / 9).
+  Toutes les questions se font de tête : pas de calculatrice (pas de FLASH.CALC).
+-->
+<main id="flash"></main>
+<script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils;
+  function n(x){return O.nb(Math.round(x*1e6)/1e6)}
+  function F(a,b){return O.frac(a,b)}
+  function terme(c){var a=Math.abs(c);return (c<0?" − ":" + ")+(a===1?"":n(a))+X}
+  var X='<i>x</i>';
+  // nombre relatif entre parenthèses s'il est négatif : 3 × (−4)
+  function p(v){return v<0?"("+n(v)+")":n(v)}
+  // + b ou − b à la suite d'une expression
+  function plus(b){return b<0?" − "+n(-b):" + "+n(b)}
+  function pow10(e){return "10<sup>"+(e<0?"−"+(-e):e)+"</sup>"}
+  function sup(e){return "<sup>"+(e<0?"−"+(-e):e)+"</sup>"}
+  function somme(l){return l.reduce(function(a,b){return a+b},0)}
+  function tri(l){return l.slice().sort(function(a,b){return a-b})}
+  function distincts(l){return l.filter(function(x,i){return l.indexOf(x)===i}).length===l.length}
+  function euros(x){return x.toFixed(2).replace(".",",")+" €"}
+  // ax + b écrit proprement (a, b entiers, a ≠ 0)
+  function lin(a,b){return (a===1?"":a===-1?"−":n(a))+X+(b?plus(b):"")}
+  // c2 x² + c1 x + c0
+  function poly(c2,c1,c0){
+    var s="",t=function(c,m,premier){
+      if(!c)return "";
+      var abs=Math.abs(c),coef=(abs===1&&m)?"":n(abs);
+      return (premier?(c<0?"−":""):(c<0?" − ":" + "))+coef+m;
+    };
+    s+=t(c2,X+"²",true);s+=t(c1,X,!s);s+=t(c0,"",!s);
+    return s||"0";
+  }
+  var PRENOMS=["Alice","Karim","Inès","Tom","Clara","Léo","Maëlys","Noah","Jade","Yanis","Lina","Hugo"];
+
+  // ---------- figures ----------
+  function rectangle(L,l,u){
+    return '<svg class="fig" viewBox="0 0 290 150" width="290" role="img" aria-label="rectangle">'+
+      '<rect class="trait" x="20" y="20" width="190" height="100"/>'+
+      '<polyline class="trait" points="20,32 32,32 32,20"/>'+
+      '<text x="115" y="142" text-anchor="middle">'+n(L)+' '+u+'</text><text x="218" y="76">'+n(l)+' '+u+'</text></svg>';
+  }
+  function triangleRect(L,base,haut,cotes){   // triangle rectangle en L[0] (en bas à gauche), L[1] en bas à droite, L[2] en haut
+    var s='<svg class="fig" viewBox="0 0 300 180" width="300" role="img" aria-label="triangle rectangle">';
+    s+='<polygon class="trait" points="50,150 250,150 50,40"/><polyline class="trait" points="50,136 64,136 64,150"/>';
+    s+='<text x="32" y="168" font-weight="700">'+L[0]+'</text><text x="256" y="168" font-weight="700">'+L[1]+'</text><text x="32" y="40" font-weight="700">'+L[2]+'</text>';
+    if(cotes.bas)s+='<text x="150" y="172" text-anchor="middle">'+cotes.bas+'</text>';
+    if(cotes.gauche)s+='<text x="44" y="100" text-anchor="end">'+cotes.gauche+'</text>';
+    if(cotes.hyp)s+='<text x="160" y="88">'+cotes.hyp+'</text>';
+    return s+'</svg>';
+  }
+  function thales(c){   // A à gauche ; B sur [AD], C sur [AE] ; (BC) // (DE)
+    var s='<svg class="fig" viewBox="0 0 300 190" width="300" role="img" aria-label="configuration de Thalès">';
+    s+='<polyline class="trait" points="270,25 30,95 270,170"/><line class="trait" x1="270" y1="25" x2="270" y2="170"/><line class="trait" x1="150" y1="60" x2="150" y2="132.5"/>';
+    s+='<text x="10" y="100" font-weight="700">A</text><text x="144" y="50" font-weight="700">B</text><text x="144" y="152" font-weight="700">C</text>'+
+       '<text x="276" y="24" font-weight="700">D</text><text x="276" y="180" font-weight="700">E</text>';
+    if(c.ab)s+='<text x="82" y="68" text-anchor="middle">'+c.ab+'</text>';
+    if(c.ad)s+='<text x="214" y="32" text-anchor="middle">'+c.ad+'</text>';
+    if(c.ac)s+='<text x="88" y="136" text-anchor="middle">'+c.ac+'</text>';
+    if(c.ae)s+='<text x="214" y="170" text-anchor="middle">'+c.ae+'</text>';
+    if(c.bc)s+='<text x="156" y="100">'+c.bc+'</text>';
+    if(c.de)s+='<text x="232" y="102">'+c.de+'</text>';
+    return s+'</svg>';
+  }
+  // droite représentant f(x) = ax + b dans un repère de −4 à 4
+  function graphe(a,b){
+    var u=26,o=4*u+16,W=8*u+32,s='<svg class="fig" viewBox="0 0 '+W+' '+W+'" width="'+W+'" role="img" aria-label="droite représentant la fonction f">';
+    function GX(x){return o+x*u}function GY(y){return o-y*u}
+    for(var i=-4;i<=4;i++){s+='<line x1="'+GX(i)+'" y1="'+GY(-4)+'" x2="'+GX(i)+'" y2="'+GY(4)+'" stroke="#2c3760"/><line x1="'+GX(-4)+'" y1="'+GY(i)+'" x2="'+GX(4)+'" y2="'+GY(i)+'" stroke="#2c3760"/>'}
+    s+='<line x1="'+GX(-4)+'" y1="'+GY(0)+'" x2="'+GX(4)+'" y2="'+GY(0)+'" stroke="#e8ecff" stroke-width="1.5"/><line x1="'+GX(0)+'" y1="'+GY(-4)+'" x2="'+GX(0)+'" y2="'+GY(4)+'" stroke="#e8ecff" stroke-width="1.5"/>';
+    s+='<text x="'+(GX(1)-4)+'" y="'+(GY(0)+16)+'" font-size="12">1</text><text x="'+(GX(0)-14)+'" y="'+(GY(1)+5)+'" font-size="12">1</text><text x="'+(GX(0)-14)+'" y="'+(GY(0)+16)+'" font-size="12">0</text>';
+    var x1=(-4-b)/a,x2=(4-b)/a,lo=Math.max(-4,Math.min(x1,x2)),hi=Math.min(4,Math.max(x1,x2));
+    s+='<line x1="'+GX(lo).toFixed(1)+'" y1="'+GY(a*lo+b).toFixed(1)+'" x2="'+GX(hi).toFixed(1)+'" y2="'+GY(a*hi+b).toFixed(1)+'" stroke="#ffd166" stroke-width="2.5"/>';
+    s+='<rect x="'+(GX(-4)+3)+'" y="'+(GY(4)+3)+'" width="34" height="20" rx="4" fill="#141a35"/><text x="'+(GX(-4)+8)+'" y="'+(GY(4)+18)+'" font-weight="700" fill="#ffd166">𝒞f</text>';
+    return s+'</svg>';
+  }
+  function scratch(fois,pas,angle){
+    return '<div class="blocs"><div class="b-evt">quand ⚑ est cliqué</div><div class="b-stylo">stylo en position d’écriture</div>'+
+      '<div class="b-ctl">répéter <b>'+fois+'</b> fois<div class="b-in"><div class="b-mvt">avancer de <b>'+pas+'</b></div><div class="b-mvt">tourner ↻ de <b>'+angle+'</b> degrés</div></div></div></div>';
+  }
+  // décomposition en facteurs premiers : [[2,2],[3,1]] pour 12
+  function facteurs(v){var l=[],d=2;while(v>1){if(v%d===0){var e=0;while(v%d===0){v/=d;e++}l.push([d,e])}d++}return l}
+  function ecrireFact(l){return l.map(function(f){return f[0]+(f[1]>1?"<sup>"+f[1]+"</sup>":"")}).join(" × ")}
+
+  // =====================================================================
+  //  TYPES DE QUESTIONS, PAR THÈME
+  // =====================================================================
+  var T={};
+
+  // ----- Calcul numérique -----
+  T.relatifs={ nom:"Relatifs décimaux",
+    gen:function(h){
+      var A=h.choix([-1,1])*h.rnd(11,99),B=h.choix([-1,1])*h.rnd(11,99),moins=h.rnd(0,2)===0;
+      if(A>0&&B>0)A=-A;                              // au moins un nombre négatif
+      var a=A/10,b=B/10,R=moins?A-B:A+B,r=R/10;
+      var q="Calcule de tête : "+O.nw(n(a)+(moins?" − ":" + ")+p(b))+".";
+      var B2=moins?-B:B,expl;
+      if(moins)expl="Soustraire un nombre, c’est ajouter son opposé : "+n(a)+" − "+p(b)+" = "+n(a)+" + "+p(-b)+". ";
+      else expl="";
+      if((A<0)===(B2<0))expl+="Les deux nombres ont le même signe : on additionne leurs distances à zéro ("+n(Math.abs(A)/10)+" + "+n(Math.abs(B2)/10)+" = "+n((Math.abs(A)+Math.abs(B2))/10)+") et on garde ce signe.";
+      else expl+="Signes contraires : on soustrait les distances à zéro ("+n(Math.max(Math.abs(A),Math.abs(B2))/10)+" − "+n(Math.min(Math.abs(A),Math.abs(B2))/10)+" = "+n(Math.abs(R)/10)+") et on garde le signe de celui qui a la plus grande distance à zéro.";
+      return {q:q,r:r,relatifs:true,pieges:[-r,(Math.abs(A)+Math.abs(B))/10*(R<0?-1:1),moins?(A+B)/10:(A-B)/10],correction:expl+" Résultat : "+n(r)+"."};
+    }};
+  T.produitRel={ nom:"Produit et quotient de relatifs",
+    gen:function(h){
+      var a=h.choix([-1,1])*h.rnd(2,9),b=h.choix([-1,1])*h.rnd(2,9);
+      if(a>0&&b>0)b=-b;
+      var div=h.rnd(0,2)===0,signe=(a<0)!==(b<0)?"négatif":"positif";
+      if(div){var c=a*b;return {q:"Calcule : "+O.nw(n(c)+" ÷ "+p(b))+".",r:a,relatifs:true,pieges:[-a,c-b],
+        correction:"Règle des signes : le quotient est "+((c<0)!==(b<0)?"négatif":"positif")+". "+Math.abs(c)+" ÷ "+Math.abs(b)+" = "+Math.abs(a)+", donc "+n(c)+" ÷ "+p(b)+" = "+n(a)+"."}}
+      return {q:"Calcule : "+O.nw(n(a)+" × "+p(b))+".",r:a*b,relatifs:true,pieges:[-a*b,a+b],
+        correction:"Règle des signes : le produit est "+signe+". "+Math.abs(a)+" × "+Math.abs(b)+" = "+Math.abs(a*b)+", donc "+n(a)+" × "+p(b)+" = "+n(a*b)+"."};
+    }};
+  T.priorites={ nom:"Priorités opératoires",
+    gen:function(h){
+      var a=h.rnd(2,15),b=h.rnd(2,9),c=h.rnd(2,9),f=h.rnd(0,2);
+      if(f===0)return {q:"Calcule : "+O.nw(a+" + "+b+" × "+c)+".",r:a+b*c,pieges:[(a+b)*c],correction:"La multiplication est prioritaire : "+b+" × "+c+" = "+(b*c)+", puis "+a+" + "+(b*c)+" = "+(a+b*c)+"."};
+      if(f===1)return {q:"Calcule : "+O.nw(a+" − "+b+" × "+c)+".",r:a-b*c,relatifs:true,pieges:[(a-b)*c,b*c-a],correction:"La multiplication est prioritaire : "+b+" × "+c+" = "+(b*c)+", puis "+a+" − "+(b*c)+" = "+n(a-b*c)+"."};
+      return {q:"Calcule : "+O.nw("("+a+" + "+b+") × "+c)+".",r:(a+b)*c,pieges:[a+b*c],correction:"On commence par les parenthèses : "+a+" + "+b+" = "+(a+b)+", puis "+(a+b)+" × "+c+" = "+((a+b)*c)+"."};
+    }};
+  T.fractionDe={ nom:"Fraction d’un nombre",
+    gen:function(h){
+      var mots=[[2,"La moitié"],[3,"Le tiers"],[4,"Le quart"]],v=h.rnd(0,2);
+      if(v<2){var m=h.choix(mots),N=m[0]*h.rnd(3,15);
+        return {q:"Quel est "+m[1].toLowerCase()+" de "+N+"&nbsp;?",r:N/m[0],pieges:[N*m[0],N-m[0]],correction:m[1]+" de "+N+", c’est "+F(1,m[0])+" × "+N+" = "+N+" ÷ "+m[0]+" = "+(N/m[0])+"."}}
+      var d=h.choix([3,4,5,10]),k=h.rnd(2,d-1);if(h.pgcd(k,d)>1)k=1+(d>2?d-2:0);if(h.pgcd(k,d)>1)k=1;
+      var N2=d*h.rnd(2,10);
+      return {q:"Calcule "+F(k,d)+" de "+N2+".",r:N2*k/d,pieges:[N2/d,N2*d/k%1?N2*k:N2*d/k],correction:F(k,d)+" de "+N2+" = ("+N2+" ÷ "+d+") × "+k+" = "+(N2/d)+" × "+k+" = "+(N2*k/d)+"."};
+    }};
+  T.premier={ nom:"Nombres premiers et décomposition",
+    gen:function(h){
+      if(h.rnd(0,1)){
+        var pr=h.choix([13,17,19,23,29,31,37,41,43,47,53,59]),comp=O.melange([21,27,33,39,49,51,57,63,77,87,91,15,25,35]).slice(0,3);
+        return {q:"Lequel de ces nombres est un nombre premier&nbsp;?",choix:O.melange([pr].concat(comp)).map(String),r:String(pr),
+          correction:pr+" n’a que deux diviseurs : 1 et "+pr+". Les autres ne sont pas premiers : "+comp.map(function(c){var f=facteurs(c),l=[];f.forEach(function(x){for(var j=0;j<x[1];j++)l.push(x[0])});return c+" = "+l.join(" × ")}).join(" ; ")+"."};
+      }
+      var N=h.choix([12,18,20,24,28,36,40,45,48,50,60,72,84,90,100]),f=facteurs(N);
+      var plusUn=f.map(function(x,i){return i===0?[x[0],x[1]+1]:x}),moinsUn=f.map(function(x,i){return i===f.length-1?[x[0],x[1]+1]:x});
+      if(ecrireFact(plusUn)===ecrireFact(moinsUn))moinsUn=f.slice(0,-1);
+      // une écriture égale à N mais avec un facteur qui n'est pas premier
+      var a=f[0][0],b=f.length>1?f[1][0]:f[0][0],reste=[];
+      f.forEach(function(x,i){var e=x[1]-(i===0?1:0)-(f.length>1&&i===1?1:0)-(f.length===1&&i===0?1:0);for(var j=0;j<e;j++)reste.push(x[0])});
+      var nonPremier=[a*b].concat(reste).join(" × ");
+      var bon=ecrireFact(f),l=[bon,ecrireFact(plusUn),ecrireFact(moinsUn),nonPremier];
+      if(!distincts(l))return this.gen(h);
+      return {q:"Quelle est la décomposition de "+N+" en produit de facteurs premiers&nbsp;?",choix:O.melange(l),r:bon,
+        correction:N+" = "+bon+" : tous les facteurs sont premiers et le produit vaut bien "+N+". ("+a*b+" n’est pas premier.)"};
+    }};
+
+  // ----- Fractions et puissances -----
+  T.decFrac={ nom:"Décimal et fraction",
+    gen:function(h){
+      var l=[["0,25",1,4],["0,75",3,4],["0,2",1,5],["0,4",2,5],["0,6",3,5],["0,8",4,5],["1,5",3,2],["0,125",1,8],["2,5",5,2],["1,25",5,4],["0,05",1,20],["0,5",1,2],["3,5",7,2]],c=h.choix(l);
+      var chiffres=c[0].replace(",","").replace(/^0+/,""),dec=c[0].split(",")[1].length;
+      return {q:"Quelle fraction est égale à "+c[0]+"&nbsp;?",fraction:[c[1],c[2]],pieges:[[+chiffres,10],[c[2],c[1]]],
+        correction:c[0]+" = "+F(+chiffres,Math.pow(10,dec))+" = "+F(c[1],c[2])+" (on simplifie par "+(+chiffres/c[1])+")."};
+    }};
+  T.addFrac={ nom:"Additionner des fractions",
+    gen:function(h){
+      var d=h.rnd(2,6),k=h.rnd(2,3),D=d*k,a=h.rnd(1,d-1),b=h.rnd(1,D-1),moins=h.rnd(0,2)===0;
+      if(h.pgcd(a,d)>1||h.pgcd(b,D)>1)return this.gen(h);
+      if(moins&&a*k<=b)moins=false;
+      var N=moins?a*k-b:a*k+b,g=h.pgcd(N,D);
+      if(D/g<2)return this.gen(h);
+      return {q:"Calcule et donne le résultat sous forme de fraction : "+O.nw(F(a,d)+(moins?" − ":" + ")+F(b,D))+".",fraction:[N/g,D/g],pieges:[[a+b,d+D],[moins?a-b:a+b,D]].filter(function(x){return x[0]>0}),
+        correction:"On met au même dénominateur : "+F(a,d)+" = "+F(a*k,D)+". Puis "+F(a*k,D)+(moins?" − ":" + ")+F(b,D)+" = "+F(N,D)+(g>1?" = "+F(N/g,D/g):"")+"."};
+    }};
+  T.multFrac={ nom:"Multiplier, diviser des fractions",
+    gen:function(h){
+      var a=h.rnd(1,7),b=h.rnd(2,9),c=h.rnd(1,7),d=h.rnd(2,9),div=h.rnd(0,2)===0;
+      var N=div?a*d:a*c,D=div?b*c:b*d,g=h.pgcd(N,D);
+      if(D/g<2||D/g>40||h.pgcd(a,b)>1||h.pgcd(c,d)>1||c===d)return this.gen(h);
+      return {q:"Calcule et simplifie : "+O.nw(F(a,b)+(div?" ÷ ":" × ")+F(c,d))+".",fraction:[N/g,D/g],pieges:div?[[a*c,b*d],[b*c,a*d]]:[[a+c,b+d],[a*d,b*c]],
+        correction:(div?"Diviser par "+F(c,d)+", c’est multiplier par son inverse "+F(d,c)+" : "+F(a,b)+" × "+F(d,c)+" = ":"On multiplie les numérateurs entre eux et les dénominateurs entre eux : ")+F(N,D)+(g>1?" = "+F(N/g,D/g):"")+"."};
+    }};
+  T.comparer={ nom:"Comparer des nombres",
+    gen:function(h){
+      var pool=[[1,2],[1,3],[2,3],[3,4],[1,4],[2,5],[3,5],[4,5],[5,4],[3,2],[7,10],[5,6],[0.3],[0.45],[0.6],[0.7],[0.8],[0.55],[0.9],[1.2],[0.35],[0.65],[1.1]];
+      var l,vals;
+      do{l=O.melange(pool).slice(0,4);vals=l.map(function(x){return x.length>1?x[0]/x[1]:x[0]})}
+      while(!distincts(vals.map(function(v){return Math.round(v*1e6)})));
+      var grand=h.rnd(0,1),i=vals.indexOf(grand?Math.max.apply(null,vals):Math.min.apply(null,vals));
+      var ecr=function(x){return x.length>1?F(x[0],x[1]):n(x[0])};
+      var dec=function(x,v){if(x.length<2)return n(v);var e=Math.round(v*100)===v*100;return ecr(x)+(e?" = ":" ≈ ")+n(Math.round(v*100)/100)};
+      return {q:"Quel est le plus "+(grand?"grand":"petit")+" de ces nombres&nbsp;?",choix:l.map(ecr),r:ecr(l[i]),
+        correction:"On les écrit en nombres décimaux : "+l.map(function(x,j){return dec(x,vals[j])}).join(" ; ")+". Le plus "+(grand?"grand":"petit")+" est "+ecr(l[i])+"."};
+    }};
+  T.scientifique={ nom:"Écriture scientifique",
+    gen:function(h){
+      var e=h.choix([-5,-4,-3,-2,3,4,5,6]),d1=h.rnd(1,9),d2=h.rnd(0,9),d3=h.rnd(1,9),ch=""+d1+d2+d3,m=d1+","+d2+d3,s;
+      if(e<0){var dp="0".repeat(-e-1)+ch;s="0,"+dp.replace(/(\d{3})(?=\d)/g,"$1 ")}
+      else{var ent=ch+"0".repeat(e-2);s=ent.replace(/\B(?=(\d{3})+(?!\d))/g," ")}
+      var bon=m+" × "+pow10(e),l=[bon,m+" × "+pow10(-e),m+" × "+pow10(e+(h.rnd(0,1)?1:-1)),d1+""+d2+","+d3+" × "+pow10(e)];
+      return {q:"Quelle est l’écriture scientifique de "+O.nw(s)+"&nbsp;?",choix:O.melange(l),r:bon,
+        correction:"L’écriture scientifique a un seul chiffre non nul avant la virgule : "+m+". Pour passer de "+m+" à "+s+", la virgule se déplace de "+Math.abs(e)+" rangs vers la "+(e<0?"gauche : on multiplie par ":"droite : on multiplie par ")+pow10(e)+". Donc "+s+" = "+bon+"."};
+    }};
+  T.puissances10={ nom:"Puissances de 10",
+    gen:function(h){
+      if(h.rnd(0,1)){
+        var k=h.choix([-4,-3,-2,-1,2,3,4,5,6]),val=function(e){return n(Math.pow(10,e))};
+        var l=[val(k),val(k+1),val(k-1),k<0?"−"+n(Math.pow(10,-k)):n(10*k)];
+        return {q:"Que vaut "+pow10(k)+"&nbsp;?",choix:O.melange(l),r:val(k),
+          correction:k>0?pow10(k)+" = 1 suivi de "+k+" zéros = "+val(k)+".":pow10(k)+" = "+F(1,pow10(-k))+" = "+val(k)+" : le 1 est au "+(-k)+(k===-1?"er":"e")+" rang après la virgule."};
+      }
+      var a=h.rnd(-6,8),b=h.rnd(-5,6),f=h.rnd(0,2);
+      if(!a||!b||a===b)return this.gen(h);
+      if(f===0)return {q:"On écrit "+O.nw(pow10(a)+" × "+pow10(b))+" sous la forme 10<sup><i>n</i></sup>. Que vaut <i>n</i>&nbsp;?",r:a+b,relatifs:true,pieges:[a*b,a-b],correction:pow10(a)+" × "+pow10(b)+" = 10<sup>"+n(a)+" + "+p(b)+"</sup> = "+pow10(a+b)+" : on additionne les exposants."};
+      if(f===1)return {q:"On écrit "+O.nw(F(pow10(a),pow10(b)))+" sous la forme 10<sup><i>n</i></sup>. Que vaut <i>n</i>&nbsp;?",r:a-b,relatifs:true,pieges:[a+b,b-a],correction:F(pow10(a),pow10(b))+" = 10<sup>"+n(a)+" − "+p(b)+"</sup> = "+pow10(a-b)+" : on soustrait les exposants."};
+      var c=h.rnd(2,3);if(Math.abs(a*c)>15)return this.gen(h);
+      return {q:"On écrit "+O.nw("("+pow10(a)+")"+sup(c))+" sous la forme 10<sup><i>n</i></sup>. Que vaut <i>n</i>&nbsp;?",r:a*c,relatifs:true,pieges:[a+c],correction:"("+pow10(a)+")"+sup(c)+" = 10<sup>"+n(a)+" × "+c+"</sup> = "+pow10(a*c)+" : on multiplie les exposants."};
+    }};
+  T.puissance={ nom:"Calculer une puissance",
+    gen:function(h){
+      var f=h.rnd(0,3);
+      if(f===0){var b=h.rnd(2,5),e=b<4?h.rnd(2,4):h.rnd(2,3),v=Math.pow(b,e);return {q:"Calcule "+b+sup(e)+".",r:v,pieges:[b*e,b+e],correction:b+sup(e)+" = "+Array(e+1).join(b+" × ").slice(0,-3)+" = "+v+"."}}
+      if(f===1){var c=h.rnd(2,9);return {q:"Calcule "+O.nw("(−"+c+")²")+".",r:c*c,relatifs:true,pieges:[-c*c,-2*c,2*c],correction:"(−"+c+")² = (−"+c+") × (−"+c+") = "+(c*c)+" : le produit de deux nombres négatifs est positif."}}
+      if(f===2){var d=h.rnd(2,9);return {q:"Calcule "+O.nw("−"+d+"²")+".",r:-d*d,relatifs:true,pieges:[d*d,-2*d],correction:"Le carré ne porte que sur "+d+" : −"+d+"² = −("+d+" × "+d+") = −"+(d*d)+"."}}
+      var g=h.rnd(2,9);return {q:"Calcule "+g+sup(0)+".",r:1,pieges:[0,g],correction:"Tout nombre non nul à la puissance 0 vaut 1 : "+g+sup(0)+" = 1."};
+    }};
+
+  // ----- Proportionnalité et pourcentages -----
+  T.tableau={ nom:"Tableau de proportionnalité",
+    gen:function(h){
+      var k=h.choix([2,3,4,5,6,1.5,2.5]),xs;
+      do{xs=[h.rnd(2,12),h.rnd(2,12),h.rnd(2,12)]}while(!distincts(xs)||(k%1&&xs.some(function(x){return x%2})));
+      var ys=xs.map(function(x){return x*k}),ligne=h.rnd(0,3)===0?0:1,j=h.rnd(1,2);
+      var t1=xs.map(function(x,i){return ligne===0&&i===j?'<span class="trou">a</span>':n(x)}),t2=ys.map(function(y,i){return ligne===1&&i===j?'<span class="trou">a</span>':n(y)});
+      var tab='<table class="tab-prop"><tr>'+t1.map(function(c){return '<td>'+c+'</td>'}).join("")+'</tr><tr>'+t2.map(function(c){return '<td>'+c+'</td>'}).join("")+'</tr></table>';
+      var r=ligne?ys[j]:xs[j];
+      return {q:"Ce tableau est un tableau de proportionnalité. Que vaut a&nbsp;?"+tab,r:r,pieges:[ligne?xs[j]+(ys[0]-xs[0]):ys[j]-(ys[0]-xs[0]),ligne?ys[j]+1:xs[j]+1].filter(function(x){return x>0}),
+        correction:"On passe de la 1re ligne à la 2e en multipliant par "+n(k)+" ("+n(xs[0])+" × "+n(k)+" = "+n(ys[0])+"). "+(ligne?"Donc a = "+n(xs[j])+" × "+n(k)+" = "+n(r)+".":"Donc a = "+n(ys[j])+" ÷ "+n(k)+" = "+n(r)+".")};
+    }};
+  T.pourcentage={ nom:"Pourcentage d’une quantité",
+    gen:function(h){
+      var pc=h.choix([10,20,25,50,75,5,30,40,15,60]),N=h.choix([20,40,60,80,120,200,300,400,500,240,160]),v=N*pc/100;
+      if(v%1)return this.gen(h);
+      var ctx=h.choix(["Dans un collège de "+N+" élèves, "+pc+"&nbsp;% sont demi-pensionnaires. Combien d’élèves sont demi-pensionnaires&nbsp;?","Calcule "+pc+"&nbsp;% de "+N+".","Un réservoir de "+N+" L est rempli à "+pc+"&nbsp;%. Combien de litres contient-il&nbsp;?"]);
+      var exp=pc===50?"50&nbsp;%, c’est la moitié : ":pc===25?"25&nbsp;%, c’est le quart : ":pc===10?"10&nbsp;%, c’est diviser par 10 : ":pc===75?"75&nbsp;%, c’est les trois quarts : ":"";
+      return {q:ctx,r:v,pieges:[N-v,pc,N/pc%1?N*pc/10:N/pc],correction:exp+pc+"&nbsp;% de "+N+" = "+N+" × "+pc+" ÷ 100 = "+n(v)+"."};
+    }};
+  T.evolution={ nom:"Augmentation, réduction",
+    gen:function(h){
+      var N=h.choix([20,40,50,60,80,120,150,200,250,300,400]),pc=h.choix([10,20,25,30,50,5,15,40]),baisse=h.rnd(0,1),d=N*pc/100;
+      if(d*2%1)return this.gen(h);
+      var r=baisse?N-d:N+d;
+      return {q:h.choix(["Un article coûte "+N+" €. Son prix "+(baisse?"baisse":"augmente")+" de "+pc+"&nbsp;%. Quel est son nouveau prix, en euros&nbsp;?","Un vélo coûte "+N+" €. Pendant les "+(baisse?"soldes, son prix baisse":"fêtes, son prix augmente")+" de "+pc+"&nbsp;%. Quel est son nouveau prix, en euros&nbsp;?"]),
+        r:r,pieges:[d,baisse?N-pc:N+pc,baisse?N+d:N-d],correction:pc+"&nbsp;% de "+N+" € = "+n(d)+" €. Nouveau prix : "+N+(baisse?" − ":" + ")+n(d)+" = "+n(r)+" €."};
+    }};
+  T.coef={ nom:"Coefficient multiplicateur",
+    gen:function(h){
+      var pc=h.choix([5,10,15,20,25,30,40,60,3,8,12]),baisse=h.rnd(0,1),bon=n(baisse?1-pc/100:1+pc/100);
+      var conf=pc<10?(baisse?1-pc/10:1+pc/10):(baisse?1-pc/1000:1+pc/1000);   // erreur de rang : 1,5 pour 5&nbsp;%, 1,02 pour 20&nbsp;%
+      var l=[bon,n(baisse?1+pc/100:1-pc/100),n(pc/100),n(conf)].filter(function(x){return x.indexOf("−")<0});
+      l=l.filter(function(x,i){return l.indexOf(x)===i}).slice(0,4);
+      return {q:(baisse?"Baisser":"Augmenter")+" un prix de "+pc+"&nbsp;%, c’est le multiplier par :",choix:O.melange(l),r:bon,
+        correction:(baisse?"Il reste 100&nbsp;% − "+pc+"&nbsp;% = "+(100-pc):"On a 100&nbsp;% + "+pc+"&nbsp;% = "+(100+pc))+"&nbsp;% du prix, soit "+bon+" (on divise par 100)."};
+    }};
+  T.recette={ nom:"Proportionnalité : prix, recette",
+    gen:function(h){
+      if(h.rnd(0,1)){
+        var u=h.choix([0.5,0.8,0.9,1.2,1.5,2.5,0.6,1.1]),a=h.rnd(2,5),b;do{b=h.rnd(2,10)}while(b===a);
+        var obj=h.choix([["baguettes","baguette"],["cahiers","cahier"],["stylos","stylo"],["croissants","croissant"]]);
+        return {q:a+" "+obj[0]+" coûtent "+euros(a*u)+". Combien coûtent "+b+" "+obj[0]+", en euros&nbsp;?",r:b*u,pieges:[a*u+(b-a),b*u+1].filter(function(x){return x>0}),
+          correction:"Un"+(obj[1]==="baguette"?"e":"")+" "+obj[1]+" coûte "+euros(a*u)+" ÷ "+a+" = "+euros(u)+". Donc "+b+" "+obj[0]+" coûtent "+b+" × "+euros(u)+" = "+euros(b*u)+"."};
+      }
+      var p1=h.choix([2,4,6]),g=h.choix([50,100,150,200,120,60,80]),p2=h.choix([3,8,9,10,12,5].filter(function(x){return x!==p1&&(g*x/p1)%1===0}));
+      if(p2===undefined)return this.gen(h);
+      var ing=h.choix(["de farine","de sucre","de chocolat","de beurre"]);
+      return {q:"Pour "+p1+" personnes, une recette demande "+g+" g "+ing+". Combien faut-il de grammes "+ing+" pour "+p2+" personnes&nbsp;?",r:g*p2/p1,pieges:[g+p2-p1,g*p2],
+        correction:"Pour 1 personne : "+g+" ÷ "+p1+" = "+n(g/p1)+" g. Pour "+p2+" personnes : "+n(g/p1)+" × "+p2+" = "+n(g*p2/p1)+" g."};
+    }};
+
+  // ----- Grandeurs et conversions -----
+  T.durees={ nom:"Durées",
+    gen:function(h){
+      var f=h.rnd(0,2);
+      if(f===0){var c=h.choix([[90,1.5],[120,2],[150,2.5],[180,3],[240,4],[300,5],[45,0.75],[15,0.25],[30,0.5],[210,3.5],[6,0.1],[12,0.2]]);
+        return {q:c[0]+" minutes, c’est combien d’heures&nbsp;?",r:c[1],pieges:[c[0]/100,c[0]/10],correction:"1 h = 60 min, donc "+c[0]+" min = "+c[0]+" ÷ 60 h = "+n(c[1])+" h."}}
+      if(f===1){var d=h.choix([[1.5,90],[0.25,15],[0.75,45],[2.5,150],[1.2,72],[0.1,6],[3.5,210],[0.5,30],[1.25,75],[0.2,12]]);
+        return {q:n(d[0])+" h, c’est combien de minutes&nbsp;?",r:d[1],pieges:[Math.round(d[0]*100),Math.floor(d[0])*60+Math.round(d[0]%1*100)].filter(function(x){return x!==d[1]}),correction:"1 h = 60 min, donc "+n(d[0])+" h = "+n(d[0])+" × 60 min = "+d[1]+" min."+(d[0]%1?" Attention : "+n(d[0])+" h n’est pas "+Math.floor(d[0])+" h "+Math.round(d[0]%1*100)+" min !":"")}}
+      var hh=h.rnd(1,3),mm=h.choix([5,10,15,20,25,40,45,50]);
+      return {q:hh+" h "+mm+" min, c’est combien de minutes&nbsp;?",r:hh*60+mm,pieges:[hh*100+mm,hh+mm,hh*60],correction:hh+" h = "+hh+" × 60 = "+(hh*60)+" min, donc "+hh+" h "+mm+" min = "+(hh*60)+" + "+mm+" = "+(hh*60+mm)+" min."};
+    }};
+  T.unites={ nom:"Conversions d’unités",
+    gen:function(h){
+      var c=h.choix([["km","m",1000],["m","cm",100],["cm","m",0.01],["mm","cm",0.1],["m","km",0.001],["kg","g",1000],["g","kg",0.001],["L","cL",100],["cL","L",0.01],["L","mL",1000],["mL","L",0.001],["dm","mm",100]]);
+      var v=h.choix([h.rnd(2,95)/10,h.rnd(12,950),h.rnd(1,9)+h.rnd(1,9)/10,h.rnd(2,9)*h.choix([10,100])]),r=Math.round(v*c[2]*1e6)/1e6;
+      if(r<0.001||r>100000)return this.gen(h);
+      return {q:"Complète : "+O.nw(n(v)+" "+c[0]+" = … "+c[1])+".",r:r,pieges:[Math.round(v/c[2]*1e6)/1e6],
+        correction:"1 "+c[0]+" = "+n(c[2])+" "+c[1]+", donc "+n(v)+" "+c[0]+" = "+n(v)+" × "+n(c[2])+" = "+n(r)+" "+c[1]+"."};
+    }};
+  T.airesVolumes={ nom:"Unités d’aire et de volume",
+    gen:function(h){
+      var c=h.choix([["1 m²","dm²",100],["1 m²","cm²",10000],["1 dm²","cm²",100],["1 dm³","L",1],["1 m³","L",1000],["1 L","cm³",1000],["1 cm³","mL",1],["1 km²","m²",1000000],["1 ha","m²",10000],["1 m³","dm³",1000]]);
+      var k=h.choix([1,2,3,5,2.5,1.5,0.5]),r=k*c[2],gauche=c[0].replace(/^1 /,n(k)+" ");
+      return {q:"Complète : "+O.nw(gauche+" = … "+c[1])+".",r:r,pieges:[k*Math.sqrt(c[2])%1?k*10:k*Math.sqrt(c[2])].filter(function(x){return x!==r}),
+        correction:c[0]+" = "+n(c[2])+" "+c[1]+(c[0].indexOf("²")>0?" (pour les aires, on multiplie par 100 à chaque unité)":c[0].indexOf("³")>0&&c[1].indexOf("³")>0?" (pour les volumes, on multiplie par 1 000 à chaque unité)":"")+". Donc "+gauche+" = "+n(r)+" "+c[1]+"."};
+    }};
+  T.vitesse={ nom:"Vitesse, distance, durée",
+    gen:function(h){
+      var v=h.choix([40,50,60,80,90,100,120]),t=h.choix([[2,"2 h"],[3,"3 h"],[1.5,"1 h 30 min"],[0.5,"30 min"],[0.25,"15 min"],[2.5,"2 h 30 min"]]),d=v*t[0];
+      if(d%1)return this.gen(h);
+      if(h.rnd(0,1))return {q:"Une voiture roule à la vitesse moyenne de "+v+" km/h pendant "+t[1]+". Quelle distance parcourt-elle, en km&nbsp;?",r:d,pieges:[2*d,v+t[0]].filter(function(x){return x!==d&&x%1===0}),
+        correction:"Distance = vitesse × durée = "+v+" × "+n(t[0])+" = "+n(d)+" km"+(t[0]%1?" ("+t[1]+" = "+n(t[0])+" h).":".")};
+      return {q:"Un train parcourt "+n(d)+" km en "+t[1]+". Quelle est sa vitesse moyenne, en km/h&nbsp;?",r:v,pieges:[d*t[0],d-t[0]].filter(function(x){return x>0&&x!==v}),
+        correction:"Vitesse = distance ÷ durée = "+n(d)+" ÷ "+n(t[0])+" = "+v+" km/h"+(t[0]%1?" ("+t[1]+" = "+n(t[0])+" h).":".")};
+    }};
+
+  // ----- Calcul littéral et équations -----
+  T.equation={ nom:"Résoudre une équation",
+    gen:function(h){
+      var x0=h.choix([-1,1])*h.rnd(1,9),a=h.rnd(2,10),b=h.choix([-1,1])*h.rnd(1,20),c=a*x0+b;
+      return {q:"Quelle est la solution de l’équation "+O.nw(lin(a,b)+" = "+n(c))+"&nbsp;?",r:x0,relatifs:true,pieges:[(c+b)%a?c-b:(c+b)/a,-x0,c-b],
+        correction:lin(a,b)+" = "+n(c)+" revient à "+n(a)+X+" = "+n(c)+(b<0?" + "+(-b):" − "+b)+" = "+n(c-b)+", donc "+X+" = "+n(c-b)+" ÷ "+a+" = "+n(x0)+"."};
+    }};
+  T.valeur={ nom:"Calculer une expression",
+    gen:function(h){
+      var x=h.choix([-1,1])*h.rnd(1,5),a=h.rnd(2,5),b=h.choix([-1,1])*h.rnd(1,9),f=h.rnd(0,2);
+      if(f===0){var r=a*x+b;return {q:"Calcule "+O.nw(lin(a,b))+" pour "+X+" = "+n(x)+".",r:r,relatifs:true,pieges:[a+x+b,-a*x+b],correction:n(a)+" × "+p(x)+plus(b)+" = "+n(a*x)+plus(b)+" = "+n(r)+"."}}
+      if(f===1){var r1=x*x+b;return {q:"Calcule "+O.nw(X+"²"+plus(b))+" pour "+X+" = "+n(x)+".",r:r1,relatifs:true,pieges:[2*x+b,-x*x+b],correction:p(x)+"² "+plus(b).trim()+" = "+(x*x)+plus(b)+" = "+n(r1)+(x<0?" : le carré d’un nombre négatif est positif.":".")}}
+      var r2=a*x*x;return {q:"Calcule "+O.nw(a+X+"²")+" pour "+X+" = "+n(x)+".",r:r2,relatifs:true,pieges:[(a*x)*(a*x),2*a*x,-r2],correction:a+X+"² = "+a+" × "+p(x)+"² = "+a+" × "+(x*x)+" = "+r2+" : on calcule le carré avant de multiplier."};
+    }};
+  T.developper={ nom:"Développer",
+    gen:function(h){
+      if(h.rnd(0,1)){
+        var k=h.choix([2,3,4,5,6,7,-2,-3,-4,-5]),a=h.choix([-1,1])*h.rnd(1,9);
+        var bon=poly(0,k,k*a),l=[bon,poly(0,k,a),poly(0,1,k*a),poly(0,k,-k*a)];
+        if(!distincts(l))return this.gen(h);
+        return {q:"Quelle est la forme développée de "+O.nw((k<0?"−"+(-k):k)+"("+lin(1,a)+")")+"&nbsp;?",choix:O.melange(l),r:bon,
+          correction:"On multiplie chaque terme par "+n(k)+" : "+n(k)+" × "+X+" + "+n(k)+" × "+p(a)+" = "+bon+"."};
+      }
+      var a=h.choix([-1,1])*h.rnd(1,7),b=h.choix([-1,1])*h.rnd(1,7);
+      if(a+b===0||a===b)return this.gen(h);
+      var bon2=poly(1,a+b,a*b),l2=[bon2,poly(1,0,a*b),poly(1,a+b,a+b),poly(1,a*b,a+b)];
+      if(!distincts(l2))return this.gen(h);
+      return {q:"Quelle est la forme développée de "+O.nw("("+lin(1,a)+")("+lin(1,b)+")")+"&nbsp;?",choix:O.melange(l2),r:bon2,
+        correction:"Double distributivité : "+X+" × "+X+" + "+X+" × "+p(b)+" + "+p(a)+" × "+X+" + "+p(a)+" × "+p(b)+" = "+X+"²"+terme(b)+terme(a)+plus(a*b)+" = "+bon2+"."};
+    }};
+  T.factoriser={ nom:"Factoriser",
+    gen:function(h){
+      if(h.rnd(0,1)){
+        var k=h.rnd(2,9),a=h.rnd(1,9);if(h.pgcd(k,a)>1&&a!==1)return this.gen(h);
+        var bon=k+"("+lin(1,a)+")",l=[bon,k+"("+lin(1,k*a)+")",k+X+"("+(a+1)+")",(k*a)+"("+lin(1,k)+")"];
+        if(k===a||!distincts(l))return this.gen(h);
+        return {q:"Quelle est une factorisation de "+O.nw(poly(0,k,k*a))+"&nbsp;?",choix:O.melange(l),r:bon,
+          correction:poly(0,k,k*a)+" = "+k+" × "+X+" + "+k+" × "+a+" = "+bon+" : "+k+" est le facteur commun."};
+      }
+      var c=h.rnd(2,10),bon2="("+lin(1,-c)+")("+lin(1,c)+")",l2=[bon2,"("+lin(1,-c)+")²","("+lin(1,c)+")²","("+X+" − "+(c*c)+")("+X+" + "+(c*c)+")"];
+      return {q:"Quelle est une factorisation de "+O.nw(poly(1,0,-c*c))+"&nbsp;?",choix:O.melange(l2),r:bon2,large:true,
+        correction:X+"² − "+(c*c)+" = "+X+"² − "+c+"² : c’est a² − b² = (a − b)(a + b), donc "+bon2+"."};
+    }};
+
+  // ----- Fonctions et algorithmes -----
+  T.image={ nom:"Image par une fonction",
+    gen:function(h){
+      var a=h.choix([-1,1])*h.rnd(2,6),b=h.choix([-1,1])*h.rnd(1,9),x=h.choix([-1,1])*h.rnd(1,5);
+      if(h.rnd(0,2)===0){var r2=x*x+b;return {q:"On considère la fonction "+O.nw("<i>f</i> : "+X+" ↦ "+X+"²"+plus(b))+". Quelle est l’image de "+n(x)+" par <i>f</i>&nbsp;?",r:r2,relatifs:true,pieges:[-x*x+b,2*x+b],correction:"<i>f</i>("+n(x)+") = "+p(x)+"²"+plus(b)+" = "+(x*x)+plus(b)+" = "+n(r2)+"."}}
+      if(h.rnd(0,1)){var y=a*x+b;return {q:"On considère la fonction "+O.nw("<i>f</i>("+X+") = "+lin(a,b))+". Quel est l’antécédent de "+n(y)+" par <i>f</i>&nbsp;?",r:x,relatifs:true,pieges:[a*y+b,-x],correction:"On résout "+lin(a,b)+" = "+n(y)+" : "+n(a)+X+" = "+n(y-b)+", donc "+X+" = "+n(x)+"."}}
+      var r=a*x+b;
+      return {q:"On considère la fonction "+O.nw("<i>f</i>("+X+") = "+lin(a,b))+". Que vaut "+O.nw("<i>f</i>("+n(x)+")")+"&nbsp;?",r:r,relatifs:true,pieges:[a+x+b,-a*x+b].filter(function(v){return v!==r}),
+        correction:"<i>f</i>("+n(x)+") = "+n(a)+" × "+p(x)+plus(b)+" = "+n(a*x)+plus(b)+" = "+n(r)+"."};
+    }};
+  T.lecture={ nom:"Lecture graphique",
+    gen:function(h){
+      var a=h.choix([-2,-1,1,2]),b=h.rnd(-3,3),xs=[];
+      for(var x=-4;x<=4;x++)if(Math.abs(a*x+b)<=4&&x!==0)xs.push(x);
+      var x0=h.choix(xs),y0=a*x0+b;
+      if(h.rnd(0,1))return {q:"La droite ci-dessous représente une fonction <i>f</i>. Quelle est l’image de "+n(x0)+" par <i>f</i>&nbsp;?"+graphe(a,b),r:y0,relatifs:true,pieges:[x0,-y0].filter(function(v){return v!==y0}),
+        correction:"On part de "+n(x0)+" sur l’axe horizontal (abscisses), on monte ou on descend jusqu’à la droite et on lit sur l’axe vertical : <i>f</i>("+n(x0)+") = "+n(y0)+"."};
+      return {q:"La droite ci-dessous représente une fonction <i>f</i>. Quel est l’antécédent de "+n(y0)+" par <i>f</i>&nbsp;?"+graphe(a,b),r:x0,relatifs:true,pieges:[y0,a*y0+b,-x0].filter(function(v){return v!==x0}),
+        correction:"On part de "+n(y0)+" sur l’axe vertical (ordonnées), on va horizontalement jusqu’à la droite et on lit l’abscisse : l’antécédent de "+n(y0)+" est "+n(x0)+"."};
+    }};
+  T.programme={ nom:"Programme de calcul",
+    gen:function(h){
+      var depart=h.choix([-1,1])*h.rnd(1,9),v=depart,etapes=[],ops=O.melange(["mul","add","sub","carre"]).slice(0,3);
+      var txt=["Choisir un nombre."],calc=[n(depart)];
+      ops.forEach(function(o){
+        var k=h.rnd(2,9);
+        if(o==="mul"){txt.push("Multiplier par "+k+".");calc.push(p(v)+" × "+k+" = "+n(v*k));v*=k}
+        if(o==="add"){txt.push("Ajouter "+k+".");calc.push(p(v)+" + "+k+" = "+n(v+k));v+=k}
+        if(o==="sub"){txt.push("Soustraire "+k+".");calc.push(p(v)+" − "+k+" = "+n(v-k));v-=k}
+        if(o==="carre"){txt.push("Élever au carré.");calc.push(p(v)+"² = "+n(v*v));v*=v}
+      });
+      if(Math.abs(v)>300)return this.gen(h);
+      return {q:"Voici un programme de calcul :<br>"+txt.map(function(t){return "• "+t}).join("<br>")+"<br>Quel résultat obtient-on en choisissant "+n(depart)+"&nbsp;?",r:v,relatifs:true,pieges:[-v],
+        correction:calc.slice(1).join(" ; ")+". On obtient "+n(v)+"."};
+    }};
+  T.scratch={ nom:"Algorithme (Scratch)",
+    gen:function(h){
+      var c=h.choix([[3,"un triangle équilatéral"],[4,"un carré"],[5,"un pentagone régulier"],[6,"un hexagone régulier"],[8,"un octogone régulier"]]),ang=360/c[0],pas=h.choix([50,60,80,100]);
+      if(h.rnd(0,1)){
+        var noms=O.melange(["un triangle équilatéral","un carré","un pentagone régulier","un hexagone régulier","un octogone régulier"].filter(function(x){return x!==c[1]})).slice(0,3).concat([c[1]]);
+        return {q:"Quelle figure trace ce programme ?<br>"+scratch(c[0],pas,ang),choix:O.melange(noms),r:c[1],large:true,
+          correction:"Le lutin trace "+c[0]+" côtés de même longueur en tournant de "+ang+"° à chaque fois ("+c[0]+" × "+ang+" = 360°) : c’est "+c[1]+"."};
+      }
+      return {q:"On veut tracer "+c[1]+" de côté "+pas+". Par quel nombre faut-il remplacer « ? » dans ce programme ?<br>"+scratch(c[0],pas,"?"),r:ang,pieges:[180-ang,180,360,c[0]*10].filter(function(x){return x!==ang}),
+        correction:"En faisant tout le tour, le lutin tourne de 360° en "+c[0]+" fois : 360 ÷ "+c[0]+" = "+ang+"°."+(c[0]>3?"":" (Attention : "+(180-ang)+"° est l’angle du triangle, pas l’angle dont tourne le lutin.)")};
+    }};
+
+  // ----- Statistiques et probabilités -----
+  T.moyenne={ nom:"Moyenne",
+    gen:function(h){
+      var k=h.choix([3,4,5]),l,s;do{l=[];for(var i=0;i<k;i++)l.push(h.rnd(5,20));s=somme(l)}while(s%k);
+      return {q:"Quelle est la moyenne de ces notes : "+l.join(" ; ")+"&nbsp;?",r:s/k,pieges:[s,tri(l)[Math.floor(k/2)]],correction:"On additionne : "+l.join(" + ")+" = "+s+", puis on divise par "+k+" : "+s+" ÷ "+k+" = "+(s/k)+"."};
+    }};
+  T.mediane={ nom:"Médiane, étendue",
+    gen:function(h){
+      var k=h.choix([5,7]),l=[];for(var i=0;i<k;i++)l.push(h.rnd(4,20));
+      var t=tri(l);
+      if(h.rnd(0,2)===0){var e=t[k-1]-t[0];if(!e)return this.gen(h);return {q:"Quelle est l’étendue de cette série : "+l.join(" ; ")+"&nbsp;?",r:e,pieges:[t[k-1],t[(k-1)/2],t[k-1]+t[0]],correction:"Étendue = plus grande valeur − plus petite valeur = "+t[k-1]+" − "+t[0]+" = "+e+"."}}
+      var me=t[(k-1)/2];
+      return {q:"Quelle est la médiane de cette série : "+l.join(" ; ")+"&nbsp;?",r:me,pieges:[l[(k-1)/2],Math.round(somme(l)/k)].filter(function(x){return x!==me}),
+        correction:"On range dans l’ordre croissant : "+t.join(" ; ")+". Il y a "+k+" valeurs : la médiane est la "+((k+1)/2)+"e, c’est "+me+"."};
+    }};
+  T.probaBoules={ nom:"Probabilité : tirage",
+    gen:function(h){
+      var c=[["rouges","rouge",h.rnd(1,9)],["bleues","bleue",h.rnd(1,9)],["vertes","verte",h.rnd(1,9)]],tot=c[0][2]+c[1][2]+c[2][2],i=h.rnd(0,2);
+      return {q:"Un sac contient "+c[0][2]+" boule"+(c[0][2]>1?"s ":" ")+(c[0][2]>1?c[0][0]:c[0][1])+", "+c[1][2]+" boule"+(c[1][2]>1?"s ":" ")+(c[1][2]>1?c[1][0]:c[1][1])+" et "+c[2][2]+" boule"+(c[2][2]>1?"s ":" ")+(c[2][2]>1?c[2][0]:c[2][1])+", indiscernables au toucher. On tire une boule au hasard. Quelle est la probabilité qu’elle soit "+c[i][1]+"&nbsp;?",
+        fraction:[c[i][2],tot],pieges:[[c[i][2],tot-c[i][2]],[1,3]],correction:"Il y a "+c[0][2]+" + "+c[1][2]+" + "+c[2][2]+" = "+tot+" boules, dont "+c[i][2]+" "+(c[i][2]>1?c[i][0]:c[i][1])+" : la probabilité est "+F(c[i][2],tot)+"."};
+    }};
+  T.probaDe={ nom:"Probabilité : dé, contraire",
+    gen:function(h){
+      if(h.rnd(0,2)===0){
+        var k=h.choix([5,10,15,20,25,30,35,40,45,60,65,70,75,80,85,90]),pa=k/100;
+        return {q:"La probabilité qu’un événement A se réalise est "+n(pa)+". Quelle est la probabilité de l’événement contraire « non A »&nbsp;?",r:(100-k)/100,pieges:[-pa,1+pa,pa],correction:"P(non A) = 1 − P(A) = 1 − "+n(pa)+" = "+n((100-k)/100)+"."};
+      }
+      var e=h.choix([["un nombre pair",[2,4,6]],["un multiple de 3",[3,6]],["un nombre supérieur ou égal à 5",[5,6]],["un nombre premier",[2,3,5]],["un diviseur de 6",[1,2,3,6]],["un nombre inférieur à 3",[1,2]],["le 6",[6]]]);
+      return {q:"On lance un dé équilibré à six faces numérotées de 1 à 6. Quelle est la probabilité d’obtenir "+e[0]+"&nbsp;?",fraction:[e[1].length,6],pieges:[[1,e[1].length],[e[1].length,6-e[1].length]].filter(function(f){return f[1]>=2}),
+        correction:"Il y a 6 issues équiprobables, dont "+e[1].length+" favorable"+(e[1].length>1?"s":"")+" ("+e[1].join(", ")+") : la probabilité est "+F(e[1].length,6)+"."};
+    }};
+
+  // ----- Géométrie : grandeurs -----
+  T.perimetre={ nom:"Périmètre et aire du rectangle",
+    gen:function(h){
+      var L=h.rnd(5,15),l=h.rnd(2,L-1),u=h.choix(["cm","mm","m"]);
+      if(h.rnd(0,1))return {q:"Quel est le périmètre de ce rectangle, en "+u+"&nbsp;?"+rectangle(L,l,u),r:2*(L+l),pieges:[L*l,L+l],correction:"Périmètre = 2 × (longueur + largeur) = 2 × ("+L+" + "+l+") = 2 × "+(L+l)+" = "+(2*(L+l))+" "+u+"."};
+      return {q:"Quelle est l’aire de ce rectangle, en "+u+"²&nbsp;?"+rectangle(L,l,u),r:L*l,pieges:[2*(L+l),L+l],correction:"Aire = longueur × largeur = "+L+" × "+l+" = "+(L*l)+" "+u+"²."};
+    }};
+  T.aireTriangle={ nom:"Aire d’un triangle",
+    gen:function(h){
+      var b=h.rnd(3,12),c=h.rnd(2,10);if((b*c)%2)return this.gen(h);
+      var L=h.choix([["A","B","C"],["E","F","G"],["R","S","T"]]);
+      return {q:"Le triangle "+L.join("")+" est rectangle en "+L[0]+". Quelle est son aire, en cm²&nbsp;?"+triangleRect(L,b,c,{bas:b+" cm",gauche:c+" cm"}),r:b*c/2,pieges:[b*c,b+c,2*(b+c)],
+        correction:"Aire d’un triangle = base × hauteur ÷ 2. Dans un triangle rectangle, les deux côtés de l’angle droit conviennent : "+b+" × "+c+" ÷ 2 = "+(b*c/2)+" cm²."};
+    }};
+  T.disque={ nom:"Disque et cercle (avec π)",
+    gen:function(h){
+      var r=h.rnd(3,9),diam=h.rnd(0,2)===0,aire=h.rnd(0,1),donne=diam?"de diamètre "+(2*r)+" cm":"de rayon "+r+" cm";
+      var f=function(c,u){return c+"π "+u};
+      var bon=aire?f(r*r,"cm²"):f(2*r,"cm"),l=aire?[bon,f(2*r,"cm²"),f(4*r*r,"cm²"),f(r,"cm²")]:[bon,f(r*r,"cm"),f(r,"cm"),f(4*r,"cm")];
+      if(!distincts(l))return this.gen(h);
+      return {q:"Quel"+(aire?"le est l’aire d’un disque ":" est le périmètre d’un cercle ")+donne+"&nbsp;?",choix:O.melange(l),r:bon,
+        correction:(diam?"Le rayon est la moitié du diamètre : "+r+" cm. ":"")+(aire?"Aire = π × rayon² = π × "+r+"² = "+bon+".":"Périmètre = 2 × π × rayon = 2 × π × "+r+" = "+bon+".")};
+    }};
+  T.volume={ nom:"Volume d’un pavé, d’un cube",
+    gen:function(h){
+      if(h.rnd(0,2)===0){var c=h.rnd(2,6);return {q:"Quel est le volume d’un cube d’arête "+c+" cm, en cm³&nbsp;?",r:c*c*c,pieges:[3*c,c*c,6*c*c],correction:"Volume = arête × arête × arête = "+c+" × "+c+" × "+c+" = "+(c*c*c)+" cm³."}}
+      var a=h.rnd(2,10),b=h.rnd(2,6),cc=h.choix([2,3,4,5,10]);
+      return {q:"Un pavé droit mesure "+a+" cm de long, "+b+" cm de large et "+cc+" cm de haut. Quel est son volume, en cm³&nbsp;?",r:a*b*cc,pieges:[a+b+cc,2*(a*b+a*cc+b*cc),a*b],correction:"Volume = longueur × largeur × hauteur = "+a+" × "+b+" × "+cc+" = "+(a*b*cc)+" cm³."};
+    }};
+  T.angles={ nom:"Angles d’un triangle",
+    gen:function(h){
+      if(h.rnd(0,2)===0){var s=2*h.rnd(10,70);return {q:"ABC est un triangle isocèle en A, avec "+O.nw("BÂC = "+s+"°")+". Quelle est la mesure de l’angle "+O.nw("AB\u0302C")+", en degrés&nbsp;?",r:(180-s)/2,pieges:[180-s,s],correction:"La somme des angles d’un triangle vaut 180°. Le triangle est isocèle en A : ses deux angles à la base, en B et en C, sont égaux : (180 − "+s+") ÷ 2 = "+((180-s)/2)+"°."}}
+      var a=h.rnd(20,100),b=h.rnd(20,150-a);
+      return {q:"Dans un triangle, deux angles mesurent "+a+"° et "+b+"°. Combien mesure le troisième, en degrés&nbsp;?",r:180-a-b,pieges:[360-a-b,a+b,90-a-b].filter(function(x){return x>0}),correction:"La somme des angles d’un triangle vaut 180° : 180 − "+a+" − "+b+" = "+(180-a-b)+"°."};
+    }};
+  T.agrandissement={ nom:"Agrandissement, réduction",
+    gen:function(h){
+      var k=h.choix([2,3,4,5,10]),q=h.rnd(0,2);
+      if(q===0)return {q:"On agrandit une figure : toutes les longueurs sont multipliées par "+k+". Par combien son aire est-elle multipliée&nbsp;?",r:k*k,pieges:[k,2*k,k*k*k],correction:"Si les longueurs sont multipliées par "+k+", les aires sont multipliées par "+k+"² = "+(k*k)+"."};
+      if(q===1)return {q:"On agrandit un solide : toutes les longueurs sont multipliées par "+k+". Par combien son volume est-il multiplié&nbsp;?",r:k*k*k,pieges:[k,3*k,k*k],correction:"Si les longueurs sont multipliées par "+k+", les volumes sont multipliés par "+k+"³ = "+(k*k*k)+"."};
+      var A=k*k*h.rnd(1,5);
+      return {q:"Un carré a une aire de "+A+" cm². On réduit ses longueurs de moitié (coefficient "+n(0.5)+"). Quelle est l’aire du carré réduit, en cm²&nbsp;?",r:A/4,pieges:[A/2,A*2],correction:"Les longueurs sont multipliées par 0,5, donc l’aire est multipliée par 0,5² = 0,25 : "+A+" × 0,25 = "+n(A/4)+" cm²."};
+    }};
+
+  // ----- Géométrie : théorèmes -----
+  var TRIPLETS=[[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20],[1.5,2,2.5],[30,40,50]];
+  var NOMS=[["A","B","C"],["E","F","G"],["R","S","T"],["K","L","M"],["D","E","F"]];
+  T.pythagore={ nom:"Théorème de Pythagore",
+    gen:function(h){
+      var t=h.choix(TRIPLETS),L=h.choix(NOMS),A=L[0],B=L[1],C=L[2];
+      if(h.rnd(0,1))return {q:"Le triangle "+A+B+C+" est rectangle en "+A+", avec "+O.nw(A+B+" = "+n(t[1])+" cm")+" et "+O.nw(A+C+" = "+n(t[0])+" cm")+". Combien mesure "+B+C+", en cm&nbsp;?"+triangleRect(L,0,0,{bas:n(t[1])+" cm",gauche:n(t[0])+" cm",hyp:"?"}),
+        r:t[2],pieges:[t[0]+t[1],t[2]+1],correction:"D’après le théorème de Pythagore : "+B+C+"² = "+A+B+"² + "+A+C+"² = "+n(t[1]*t[1])+" + "+n(t[0]*t[0])+" = "+n(t[2]*t[2])+", donc "+B+C+" = "+n(t[2])+" cm."};
+      return {q:"Le triangle "+A+B+C+" est rectangle en "+A+", avec "+O.nw(B+C+" = "+n(t[2])+" cm")+" et "+O.nw(A+B+" = "+n(t[1])+" cm")+". Combien mesure "+A+C+", en cm&nbsp;?"+triangleRect(L,0,0,{bas:n(t[1])+" cm",gauche:"?",hyp:n(t[2])+" cm"}),
+        r:t[0],pieges:[t[2]-t[1],t[2]+t[1]].filter(function(x){return x!==t[0]}),correction:"D’après le théorème de Pythagore : "+A+C+"² = "+B+C+"² − "+A+B+"² = "+n(t[2]*t[2])+" − "+n(t[1]*t[1])+" = "+n(t[0]*t[0])+", donc "+A+C+" = "+n(t[0])+" cm."};
+    }};
+  T.thales={ nom:"Théorème de Thalès",
+    gen:function(h){
+      var k=h.choix([2,3,1.5,2.5]),ab=h.rnd(2,8),ac=h.rnd(2,8),bc=h.rnd(2,8);
+      if(k%1&&(ab%2||ac%2||bc%2))return this.gen(h);
+      var ad=ab*k,ae=ac*k,de=bc*k,f=h.rnd(0,1);
+      var intro="Les points A, B, D sont alignés, ainsi que A, C, E, et les droites (BC) et (DE) sont parallèles. ";
+      var L=function(nm,v){return O.nw(nm+" = "+n(v)+" cm")};
+      if(f)return {q:intro+"On a "+L("AB",ab)+", "+L("AD",ad)+" et "+L("AC",ac)+". Combien mesure AE, en cm&nbsp;?"+thales({}),r:ae,pieges:[ac+ad-ab,ad,ac*ab/ad%1?ac*2:ac*ab/ad].filter(function(x){return x!==ae&&x>0}),
+        correction:"D’après le théorème de Thalès : "+F("AB","AD")+" = "+F("AC","AE")+" = "+F("BC","DE")+", donc "+F(n(ab),n(ad))+" = "+F(n(ac),"AE")+" et AE = "+n(ac)+" × "+n(ad)+" ÷ "+n(ab)+" = "+n(ae)+" cm."};
+      return {q:intro+"On a "+L("AB",ab)+", "+L("AD",ad)+" et "+L("BC",bc)+". Combien mesure DE, en cm&nbsp;?"+thales({}),r:de,pieges:[bc+ad-ab,ad].filter(function(x){return x!==de&&x>0}),
+        correction:"D’après le théorème de Thalès : "+F("AB","AD")+" = "+F("BC","DE")+", donc DE = BC × "+F("AD","AB")+" = "+n(bc)+" × "+F(n(ad),n(ab))+" = "+n(de)+" cm (agrandissement de coefficient "+n(k)+")."};
+    }};
+  T.trigo={ nom:"Cosinus, sinus, tangente",
+    gen:function(h){
+      var t=h.choix(TRIPLETS.filter(function(x){return x[0]%1===0&&x[2]<=20})),L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],r=h.choix(["cos","cos","sin","tan"]);
+      // A : angle droit ; AB = t[1] (en bas, adjacent à B), AC = t[0] (opposé à B), BC = t[2]
+      var fr={cos:[t[1],t[2]],sin:[t[0],t[2]],tan:[t[0],t[1]]}[r],nom={cos:"côté adjacent ÷ hypoténuse = "+A+B+" ÷ "+B+C,sin:"côté opposé ÷ hypoténuse = "+A+C+" ÷ "+B+C,tan:"côté opposé ÷ côté adjacent = "+A+C+" ÷ "+A+B}[r];
+      return {q:"Le triangle "+A+B+C+" est rectangle en "+A+". Que vaut "+r+"("+B+"̂)&nbsp;?"+triangleRect(L,0,0,{bas:t[1]+" cm",gauche:t[0]+" cm",hyp:t[2]+" cm"}),fraction:fr,
+        pieges:[{cos:[t[0],t[2]],sin:[t[1],t[2]],tan:[t[1],t[0]]}[r],[fr[1],fr[0]]],correction:r+"("+B+"̂) = "+nom+" = "+F(fr[0],fr[1])+(h.pgcd(fr[0],fr[1])>1?" = "+F(fr[0]/h.pgcd(fr[0],fr[1]),fr[1]/h.pgcd(fr[0],fr[1])):"")+"."};
+    }};
+
+  // =====================================================================
+  //  SUJET BLANC : 9 questions, une par grand thème (comme les sujets 2026)
+  //  Chaque « case » pioche une question dans son thème ; elle n'est pas reprise au grand entraînement.
+  // =====================================================================
+  function caseSujet(nom,liste){
+    return {nom:"Sujet blanc : "+nom,horsTest:true,gen:function(h){var t=h.choix(liste),q=t.gen(h);q.section=nom;return q}};
+  }
+  var SUJET=[
+    caseSujet("calcul numérique",[T.relatifs,T.produitRel,T.priorites,T.fractionDe]),
+    caseSujet("fractions, puissances",[T.decFrac,T.addFrac,T.multFrac,T.scientifique,T.puissances10,T.comparer]),
+    caseSujet("proportionnalité",[T.tableau,T.pourcentage,T.evolution,T.recette,T.coef]),
+    caseSujet("grandeurs",[T.durees,T.unites,T.vitesse,T.airesVolumes]),
+    caseSujet("calcul littéral",[T.equation,T.valeur,T.developper,T.factoriser]),
+    caseSujet("fonctions, algorithmes",[T.image,T.lecture,T.programme,T.scratch]),
+    caseSujet("statistiques, probabilités",[T.moyenne,T.mediane,T.probaBoules,T.probaDe]),
+    caseSujet("aires, volumes, angles",[T.perimetre,T.aireTriangle,T.disque,T.volume,T.angles]),
+    caseSujet("Pythagore, Thalès, trigo",[T.pythagore,T.thales,T.trigo,T.pythagore,T.trigo])
+  ];
+
+  FLASH.chapitre({
+    niveau: "3e",
+    titre: "Brevet : automatismes",
+    image: '<span class="ill-dec">DNB</span>',
+    nbQuestions: 10,
+    nbTest: 20,
+    titres: [{ nom:"Prêt pour les automatismes", medaille:["PRÊT POUR","AUTOMATISMES","DNB"],
+      serie:{partie:"Sujet blanc (9 questions, 20 min)",fois:3,minimum:8},
+      condition:"Réussis le sujet blanc 3 fois d’affilée :", bravo:"La partie automatismes du brevet ne te fait plus peur.", tampon:"Prêt" }],
+    sections: [
+      { groupe: "Le jour J", nom: "Sujet blanc (9 questions, 20 min)", affiche: "Sujet blanc : 9 questions", image: "20 min", nb: 9, commeTest: true, types: SUJET },
+      { test: true, groupe: "Le jour J", nom: "Grand entraînement" },
+
+      { groupe: "Nombres et calculs", nom: "Calcul numérique", image: "−4,7 + 3,5", types: [T.relatifs,T.produitRel,T.priorites,T.fractionDe] },
+      { groupe: "Nombres et calculs", nom: "Fractions", image: F(3,4)+" = 0,75", types: [T.decFrac,T.addFrac,T.multFrac,T.comparer] },
+      { groupe: "Nombres et calculs", nom: "Puissances, écriture scientifique", affiche: "Puissances", image: "10⁻³", types: [T.scientifique,T.puissances10,T.puissance] },
+      { groupe: "Nombres et calculs", nom: "Nombres premiers", image: "2² × 3", types: [T.premier] , nb: 6 },
+      { groupe: "Nombres et calculs", nom: "Proportionnalité, pourcentages", affiche: "Proportion\u00adnalité, %", image: "−30 %", types: [T.tableau,T.pourcentage,T.evolution,T.coef,T.recette] },
+      { groupe: "Nombres et calculs", nom: "Grandeurs et conversions", affiche: "Conversions", image: "60 min", types: [T.durees,T.unites,T.airesVolumes,T.vitesse] },
+      { groupe: "Algèbre et fonctions", nom: "Calcul littéral, équations", affiche: "Calcul littéral", image: "3<i>x</i> + 1 = 7", types: [T.equation,T.valeur,T.developper,T.factoriser] },
+      { groupe: "Algèbre et fonctions", nom: "Fonctions, algorithmes", image: "<i>f</i>(2) = ?", types: [T.image,T.lecture,T.programme,T.scratch] },
+      { groupe: "Données et probabilités", nom: "Statistiques, probabilités", image: F(4,20), types: [T.moyenne,T.mediane,T.probaBoules,T.probaDe] },
+      { groupe: "Géométrie", nom: "Aires, volumes, angles", image: "π<i>r</i>²", types: [T.perimetre,T.aireTriangle,T.disque,T.volume,T.angles,T.agrandissement] },
+      { groupe: "Géométrie", nom: "Pythagore, Thalès, trigonométrie", affiche: "Pythagore, Thalès, trigo", image: "cos", types: [T.pythagore,T.thales,T.trigo] }
+    ]
+  });
+
+  // Rappel du format officiel, sous le titre de la page (pas pendant la lecture des chapitres par un grand test)
+  if(!window.FLASH_COLLECTE){
+    var intro=document.getElementById("intro");
+    if(intro){
+      var d=document.createElement("p");d.className="brevet-format";
+      d.innerHTML="<b>Au brevet</b>, la partie 1 « Automatismes » dure <b>20 minutes</b>, <b>sans calculatrice</b>, et compte pour <b>6 points sur 20</b> : des questions courtes (QCM ou réponse directe), sans justification. Fais tout de tête !";
+      intro.parentNode.insertBefore(d,intro);
+    }
+  }
+})();
+</script>
+</body>
+</html>
