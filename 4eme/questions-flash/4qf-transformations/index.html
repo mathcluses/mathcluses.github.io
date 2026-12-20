@@ -48,7 +48,7 @@
           gen: function(h){
             var A,B,M,dx,dy;
             do{A=[h.rnd(0,4),h.rnd(0,4)];dx=rel(h,-3,4);dy=rel(h,-3,4);B=[A[0]+dx,A[1]+dy];M=[h.rnd(1,7),h.rnd(1,7)]}
-            while(Math.abs(dx)+Math.abs(dy)<3||!dedans(B)||!dedans([M[0]+dx,M[1]+dy])||(M[0]===A[0]&&M[1]===A[1])||(M[0]===B[0]&&M[1]===B[1]));
+            while(Math.abs(dx)+Math.abs(dy)<3||!dedans(B)||!dedans([M[0]+dx,M[1]+dy])||(M[0]===A[0]&&M[1]===A[1])||(M[0]===B[0]&&M[1]===B[1])||(M[0]+dx===A[0]&&M[1]+dy===A[1])||(M[0]+dx===B[0]&&M[1]+dy===B[1]));
             var bon=[M[0]+dx,M[1]+dy];
             var cand=[bon,[M[0]-dx,M[1]-dy],[M[0]+dy,M[1]+dx],[M[0]+dx,M[1]],[M[0],M[1]+dy],[M[0]+dx+1,M[1]+dy+1]].filter(dedans);
             var vus={},pts=[];cand.forEach(function(p){var k=p.join();if(!vus[k]&&k!==A.join()&&k!==B.join()&&k!==M.join()){vus[k]=1;pts.push(p)}});
