@@ -17,6 +17,7 @@
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
+<script src="../../../6eme/questions-flash/commun/resolution.js"></script>
 <script>
 (function(){
   var O=FLASH.outils, A=ALG, R=FRAC;
@@ -85,6 +86,18 @@
             var d=(a-c)*x+b;
             return R.question(A.eq(a,b,c,d),A.etapesEquation(a,b,c,d),"Résous :");
           } }
+      ]},
+
+      // « Je résous à ma façon » : l'élève choisit lui-même ce qu'il fait aux deux membres (commun/resolution.js)
+      { groupe: "Équations", nom: "Je résous à ma façon", affiche: "À ma façon", nb: 5, image: "÷3 ⇔ x", types: [
+        { nom: "a x + b = d", horsTest: true,
+          gen: function(h){ var a=rel(h,-9,9),b=rel(h,-15,15),x=rel(h,-8,10);if(a===1||a===-1)a=3*a; return RESOUDRE.question(a,b,0,a*x+b); } },
+        { nom: "a x + b = c x + d", horsTest: true,
+          gen: function(h){ var c=h.rnd(1,7),a=c+h.rnd(1,5),b=rel(h,-12,12),x=rel(h,-7,9); return RESOUDRE.question(a,b,c,(a-c)*x+b); } },
+        { nom: "Avec des nombres négatifs", horsTest: true,
+          gen: function(h){ var a,c;do{a=rel(h,-9,9);c=rel(h,-9,9)}while(a===c||(a>0&&c>=0)); var b=rel(h,-12,12),x=rel(h,-8,8); return RESOUDRE.question(a,b,c,(a-c)*x+b); } },
+        { nom: "Solution fractionnaire", horsTest: true,
+          gen: function(h){ var a,c,b,d;do{a=rel(h,-9,9);c=h.choix([0,0,rel(h,-6,6)]);b=rel(h,-12,12);d=rel(h,-15,15)}while(a===c||Math.abs(a-c)<2||(d-b)%(a-c)===0); return RESOUDRE.question(a,b,c,d); } }
       ]},
 
       { groupe: "Équations", nom: "Est-ce une solution ?", image: "x = 3 ?", types: [
