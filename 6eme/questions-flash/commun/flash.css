@@ -23,6 +23,7 @@ body{margin:0;min-height:100vh;color:var(--ink);background-color:var(--bg);
 #fond-fractale{position:fixed;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;opacity:.9;
   filter:blur(.6px) saturate(1.15) drop-shadow(0 0 14px rgba(168,85,247,.35));animation:respire 24s ease-in-out infinite alternate}
 @keyframes respire{from{transform:scale(1)}to{transform:scale(1.06) rotate(1.5deg)}}
+#fond-fractale{transition:opacity .6s}#fond-fractale:not(.pret){opacity:0}   /* dessinée juste après le premier affichage : elle apparaît en fondu */
 @media (prefers-reduced-motion:reduce){#fond-fractale{animation:none}}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse 75% 70% at 50% 45%,transparent 40%,rgba(5,8,16,.65) 100%)}
@@ -68,7 +69,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .parties{display:flex;flex-direction:column;gap:.7rem;margin-top:.6rem}
 .partie{--c:#6366f1;display:flex;align-items:center;gap:.8rem;text-align:left;font-size:1.1rem;font-weight:600;padding:.6rem .8rem;background:var(--paper);color:var(--ink);
   border:1px solid var(--line);border-left:7px solid var(--c);border-radius:16px;box-shadow:var(--ombre);transition:transform .15s,box-shadow .15s}
-.partie:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.6),0 0 0 1px var(--c);border-color:var(--line);border-left-color:var(--c)}
+@media (hover:hover){.partie:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.6),0 0 0 1px var(--c);border-color:var(--line);border-left-color:var(--c)}}
 .partie:active{transform:scale(.98)}
 .partie:nth-of-type(8n+2){--c:#0ea5e9}.partie:nth-of-type(8n+3){--c:#10b981}.partie:nth-of-type(8n+4){--c:#f59e0b}
 .partie:nth-of-type(8n+5){--c:#ef4444}.partie:nth-of-type(8n+6){--c:#8b5cf6}.partie:nth-of-type(8n+7){--c:#ec4899}.partie:nth-of-type(8n+8){--c:#14b8a6}
@@ -79,7 +80,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   background:linear-gradient(180deg,#a78bfa,#ec4899);box-shadow:0 0 12px rgba(236,72,153,.7)}
 .groupe-parties:first-child{margin-top:.4rem}
 .groupe-parties::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(167,139,250,.8),transparent)}
-.partie .nom{flex:1;line-height:1.25}
+.partie .nom{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
 /* La consigne reste lisible même devant la fractale */
 #intro{display:inline-block;padding:.1rem .55rem;border-radius:8px;background:rgba(11,16,32,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #intro:empty{display:none}
@@ -122,9 +123,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #carte .bornes{font-size:.75rem}
 .passer{text-align:center;margin-top:.6rem;font-size:.95rem}
 #q{font-size:clamp(1.4rem,6vw,2.1rem);font-weight:600;min-height:3.5rem;margin:.8rem 0 .6rem}
-.choix{display:grid;grid-template-columns:repeat(2,1fr);gap:.55rem}
-.choix.nombreux{grid-template-columns:repeat(4,1fr)}
-@media (max-width:30rem){.choix.nombreux{grid-template-columns:repeat(3,1fr)}}
+/* minmax(0,1fr) : une proposition au mot très long ne force pas la grille à dépasser de l’écran */
+.choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.choix.nombreux{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:30rem){.choix.nombreux{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .choix button{font-size:1.3rem;font-weight:600;min-height:4.2rem;padding:.4rem;background:var(--paper);color:var(--ink);border-color:var(--line);border-radius:14px;
   box-shadow:0 2px 0 var(--line);transition:transform .1s,box-shadow .1s}
 .choix button:active{transform:translateY(2px);box-shadow:none}
@@ -238,7 +240,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 
 /* Badge de niveau : on peut le toucher pour voir ses dernières séries */
 .partie .etat.fait{cursor:zoom-in}
-.partie .etat.fait:hover{outline:2px solid rgba(255,255,255,.6);outline-offset:2px}
+@media (hover:hover){.partie .etat.fait:hover{outline:2px solid rgba(255,255,255,.6);outline-offset:2px}}
 /* Panneau « mes dernières séries » */
 .panneau-fond{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(5,8,16,.7);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fondu .2s}
@@ -317,7 +319,7 @@ button.titre{width:100%;font:inherit;text-align:left;cursor:pointer;padding:1rem
 button.titre.a-passer:not(.obtenu){border:2px solid #a78bfa;color:var(--ink);background:linear-gradient(120deg,rgba(79,70,229,.55),rgba(124,58,237,.45) 55%,rgba(219,39,119,.4));
   box-shadow:0 8px 28px rgba(124,58,237,.35)}
 button.titre.a-passer:not(.obtenu) .titre-ill{filter:none;opacity:1}
-button.titre:hover{transform:translateY(-2px)}
+@media (hover:hover){button.titre:hover{transform:translateY(-2px)}}
 button.titre:active{transform:scale(.98)}
 button.titre .titre-ill{width:5.6rem;height:5.6rem}
 button.titre .titre-ill .medaille{width:5.4rem}
@@ -386,10 +388,10 @@ button.titre .titre-txt b{font-size:1.4rem}
 .bilan li{display:flex;align-items:center;gap:.6rem;background:var(--paper);padding:.5rem .7rem;margin-bottom:.4rem;border-radius:12px;border:1px solid var(--line);border-left:6px solid}
 .pastille{flex:none;width:1rem;height:1rem;border-radius:50%}
 /* Et après ? Trois tuiles illustrées */
-.tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin:.4rem 0 1rem}
+.tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:.4rem 0 1rem}
 .tuile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:.4rem;padding:.8rem .4rem;text-align:center;font:inherit;font-size:.98rem;font-weight:700;line-height:1.2;
   color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--ombre);text-decoration:none;cursor:pointer;transition:transform .15s}
-.tuile:hover{transform:translateY(-2px)}
+@media (hover:hover){.tuile:hover{transform:translateY(-2px)}}
 .tuile small{display:block;font-weight:400;color:var(--muted);font-size:.85rem;margin-top:.1rem}
 .tuile .ill{width:3.6rem;height:3.6rem;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff}
 .tuile:nth-child(1) .ill{background:#4f46e5}.tuile:nth-child(2) .ill{background:#10b981}.tuile:nth-child(3) .ill{background:#f59e0b}
@@ -408,7 +410,7 @@ button.titre .titre-txt b{font-size:1.4rem}
 .liste{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.8rem}
 .chap{display:flex;flex-direction:column;gap:.3rem;height:100%;padding:.9rem 1rem;background:var(--paper);
   border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;color:inherit;text-decoration:none}
-a.chap:hover{border-color:var(--ink);border-left-color:var(--accent)}
+@media (hover:hover){a.chap:hover{border-color:var(--ink);border-left-color:var(--accent)}}
 .chap b{font-size:1.05rem;line-height:1.3}
 .chap span{color:var(--muted);font-size:.9rem}
 .chap.prepa{opacity:.6;border-left-style:dashed}
@@ -637,7 +639,7 @@ fieldset.prof-l legend{padding:0;margin-bottom:.2rem}
 /* Liens « Pour aller plus loin » sous les parties (par exemple vers un exerciseur) */
 .liens-chap{margin-top:1rem}
 .lien-chap{display:flex;flex-direction:column;gap:.15rem;padding:.8rem 1rem;margin:.4rem 0;border-radius:14px;border:1px solid rgba(160,140,255,.45);background:rgba(30,24,70,.75);color:#fff;text-decoration:none}
-.lien-chap:hover{border-color:#c9b8ff}
+@media (hover:hover){.lien-chap:hover{border-color:#c9b8ff}}
 .lien-chap span{font-size:.85rem;opacity:.8}
 
 /* Tableaux de valeurs (proportionnalité, statistiques…) */
@@ -647,4 +649,45 @@ fieldset.prof-l legend{padding:0;margin-bottom:.2rem}
 
 /* Étapes avec de longues expressions : une seule colonne sur téléphone (pas de calcul coupé en deux lignes) */
 @media (max-width:560px){.et-choix.longs{grid-template-columns:1fr}.et-choix.longs button{min-height:3.4rem}}
-@media (max-width:560px){.choix.nombreux.longs{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.choix.nombreux.longs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ===== Ergonomie sur téléphone (audit mobile du 20/12/2026) : même apparence, mais rien ne dépasse,
+   la correction reste visible et les cibles se touchent bien au doigt ===== */
+/* Rien ne dépasse de l’écran : les mots longs (« perpendiculaires », « Proportionnalité »…) passent à la ligne
+   avec un tiret plutôt que d’élargir la page (lang="fr" sur toutes les pages) */
+.choix button{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+@media (max-width:400px){.choix.longs button{font-size:1.1rem}}
+@media (max-width:380px){.partie{gap:.5rem;padding:.5rem .6rem}.partie .ill{width:4.4rem}.partie .etat{width:4rem}}
+.bandeau>div{min-width:0}.bandeau h1{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.tuile{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+/* un tableau trop large défile tout seul (le reste de la page ne bouge pas) */
+#q table{display:block;width:max-content;max-width:100%;overflow-x:auto}
+@media (max-width:400px){
+  .tab-donnees{font-size:.85rem}.tab-donnees th,.tab-donnees td{padding:.25rem .2rem}.tab-donnees th{font-size:.72rem;-webkit-hyphens:auto;hyphens:auto}
+  #q .tab-prop td,#q .tab-prop th{padding:.25rem .4rem}#q .tab-prop td{min-width:2.2rem}#q .tab-prop th{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
+}
+/* Petits écrans : un peu plus de largeur utile pour la question et la figure */
+@media (max-width:400px){main{padding-left:.6rem;padding-right:.6rem}.card{padding-left:.75rem;padding-right:.75rem}}
+/* Pendant une série, les liens de retour sont cachés (« Quitter » fait la même chose) : la question monte
+   d’environ 90 px, et les propositions puis la correction tiennent plus souvent dans l’écran */
+main.en-serie .retour{display:none}
+/* Figures de l’énoncé : jamais plus de 40 % de la hauteur de l’écran (les propositions restent en vue).
+   Les figures à manipuler (rapporteur, instruments) gardent leur taille. */
+#q .fig:not(.tracer),#q .figg{max-height:40vh;max-height:40svh}
+/* Cibles tactiles d’au moins 44 px */
+#stop{min-height:2.75rem}
+/* Téléphone en paysage : énoncé plus compact pour voir les propositions sans défiler */
+@media (orientation:landscape) and (max-height:500px){
+  #q{font-size:1.25rem;min-height:0;margin:.4rem 0}
+  #carte .echelle{margin:.3rem .4rem 0}#carte .echelle .bornes{display:none}
+  .choix button{min-height:3rem}
+  #q .fig:not(.tracer),#q .figg{max-height:55vh;max-height:55svh}
+}
+/* (placé après le paysage) le rapporteur à lire garde toute sa taille : ses graduations sont fines */
+#q .fig:has(.rp-corps){max-height:none}
+/* Téléphone : pas de flou d’arrière-plan sur les parties et les tuiles, nombreuses et coûteuses au-dessus du fond animé
+   (fond un peu plus opaque à la place) ; la carte des questions garde le sien */
+@media (max-width:600px){
+  .partie:not(.test),.tuile,.bilan li,.revoir{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(22,29,53,.85)}
+  .retour a.vers-parties,.retour a.vers-chapitres,#intro{-webkit-backdrop-filter:none;backdrop-filter:none}
+}

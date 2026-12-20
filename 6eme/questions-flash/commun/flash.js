@@ -19,7 +19,7 @@
 
   // Durées avant de passer tout seul à la question suivante (en millisecondes).
   // Après une erreur, l'élève lit la correction puis touche l'écran ou une touche ; sinon on passe au bout de 15 s.
-  var PAUSE_JUSTE=1100, PAUSE_FAUX=15000;
+  var PAUSE_JUSTE=1100, PAUSE_FAUX=15000, PAUSE_FAUX_LOIN=30000;   // _LOIN : la correction était hors de l'écran (il a fallu la faire défiler)
 
   // ===== MISE À JOUR AUTOMATIQUE =====
   // Le navigateur garde les fichiers du site en mémoire (cache) jusqu'à 10 minutes : sans ça, après une mise en ligne,
@@ -351,14 +351,21 @@
     t=(t%1+1)%1*(NEON.length-1);var i=Math.floor(t),f=t-i,a=NEON[i],b=NEON[i+1];
     return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];
   }
-  function dessinerFractale(c){
+  // Le calcul est découpé en petits morceaux (12 ms au plus, puis on rend la main) : la page reste fluide
+  // et répond au toucher pendant qu'il se fait ; l'image n'est posée qu'à la fin (fini() est appelé ensuite).
+  function dessinerFractale(c,fini){
     var r=innerWidth<700?1:.5;                     // petit écran : pleine résolution (sinon trop pixelisé)
-    var w=c.width=Math.max(120,Math.round(innerWidth*r)),h=c.height=Math.max(120,Math.round(innerHeight*r));
+    var w=Math.max(120,Math.round(innerWidth*r)),h=Math.max(120,Math.round(innerHeight*r));
     var ctx=c.getContext("2d"),img=ctx.createImageData(w,h),d=img.data,MAX=130,portrait=h>w;
+    var jeton=c.jeton=(c.jeton||0)+1;              // un nouveau dessin (rotation) annule celui en cours
     // unités par pixel : en paysage, chaque fractale tient dans la marge à côté du menu ; en portrait, plus grande
     var u=portrait?3.4/w:1.5/(.27*w);
     var centres=FRACTALES.map(function(f){var p=portrait?f.portrait:f.paysage;return [p[0]*w,p[1]*h]});
-    for(var py=0;py<h;py++)for(var px=0;px<w;px++){
+    var py=0;
+    (function morceau(){
+    if(c.jeton!==jeton)return;
+    var debut=Date.now();
+    for(;py<h&&Date.now()-debut<12;py++)for(var px=0;px<w;px++){
       var k=(py*w+px)*4,best=0;
       for(var f=0;f<FRACTALES.length;f++){        // chaque pixel : la plus lumineuse des deux fractales
         var C=FRACTALES[f].c,zr=(px-centres[f][0])*u,zi=(py-centres[f][1])*u,n=0,zr2=zr*zr,zi2=zi*zi;
@@ -374,12 +381,16 @@
         if(a>best){best=a;d[k]=col[0];d[k+1]=col[1];d[k+2]=col[2];d[k+3]=a}
       }
     }
-    ctx.putImageData(img,0,0);
+    if(py<h){setTimeout(morceau,0);return}
+    c.width=w;c.height=h;ctx.putImageData(img,0,0);
+    if(fini)fini();
+    })();
   }
   function fondFractale(){
     var c=document.createElement("canvas");c.id="fond-fractale";c.setAttribute("aria-hidden","true");
     document.body.insertBefore(c,document.body.firstChild);
-    dessinerFractale(c);
+    // calcul après le premier affichage : la page (et le menu) s'affichent tout de suite, la fractale apparaît en fondu
+    requestAnimationFrame(function(){setTimeout(function(){try{dessinerFractale(c,function(){c.className="pret"})}catch(e){}},0)});
     var dernier=[innerWidth,innerHeight],minuteur=null;
     addEventListener("resize",function(){            // on ne redessine que si la taille change vraiment (rotation…)
       clearTimeout(minuteur);
@@ -1035,7 +1046,19 @@
       fb.innerHTML='<span class="verdict">'+(o.verdict||(ok?"Bravo !":"Pas tout à fait."))+'</span>'+(montrer&&q.correction?'<div>'+q.correction+'</div>':"");
       if(!ok||o.montrer)$("passer").className="muted passer";
       majEchelle();
-      attente=setTimeout(suivante,ok&&!o.montrer?PAUSE_JUSTE:PAUSE_FAUX);
+      // Sur téléphone, la correction arrive souvent sous le bas de l'écran : on la fait monter en douceur
+      // (seulement si elle est cachée), et l'élève a alors plus de temps pour la lire.
+      var loin=false;
+      if(montrer){
+        var r=fb.getBoundingClientRect(),bas=$("passer").getBoundingClientRect().bottom,H=innerHeight,calc=$("calc");
+        if(calc&&!calc.hidden)H=Math.min(H,calc.getBoundingClientRect().top);   // calculatrice ouverte en bas : elle cache le bas de l'écran
+        if(bas>H){
+          loin=r.top>H-40;
+          var dy=Math.min(r.top-8,bas+12-H);
+          if(dy>0)window.scrollBy({top:dy,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+        }
+      }
+      attente=setTimeout(suivante,ok&&!o.montrer?PAUSE_JUSTE:loin?PAUSE_FAUX_LOIN:PAUSE_FAUX);
     }
 
     function suivante(){
