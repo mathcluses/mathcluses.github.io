@@ -10,7 +10,8 @@
 var CHAPITRES_3E = [
   { domaine: "Tests de fin d’année", chapitres: [
     { titre: "Test calcul",                                 dossier: "3qf-test-calcul",                  pret: true },
-    { titre: "Brevet : automatismes",                       dossier: "3qf-brevet-automatismes",          pret: true }
+    { titre: "Brevet : automatismes",                       dossier: "3qf-brevet-automatismes",          pret: true },
+    { titre: "Brevet : sujet d’entraînement", url: "../../3eme/brevet/sujet/index.html", pret: true, note: "Sujet complet à imprimer, avec corrigé" }
   ]},
   { domaine: "Nombres et calculs", chapitres: [
     { titre: "Équations",                           dossier: "3qf-equations",                    pret: true },
