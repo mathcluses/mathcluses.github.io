@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brevet · Sujet d’entraînement (problèmes)</title>
+<!--
+  BREVET : SUJET D’ENTRAÎNEMENT, PARTIE 2 « RAISONNEMENT ET RÉSOLUTION DE PROBLÈMES »
+  Les modèles d’exercices sont dans brevet.js (même dossier).
+  Adresse : index.html?sujet=1234 redonne toujours le même sujet ; &n=5 ou &n=6 pour un sujet plus long.
+-->
+<link rel="stylesheet" href="../../../6eme/questions-flash/commun/flash.css">
+<style>
+/* ---------- écran : la page garde le thème du site, le sujet est une feuille blanche ---------- */
+.outils{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.6rem 0 1rem}
+.outils label{display:inline-flex;align-items:center;gap:.35rem;color:var(--muted);font-size:.95rem}
+.outils input,.outils select{font:inherit;font-size:1rem;padding:.4rem .5rem;border-radius:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+.outils input{width:6.5rem}
+.feuille{--ink:#111;--paper:#fff;--muted:#444;--accent:#bbb;background:#fff;color:#111;border-radius:6px;padding:1.4rem 1.6rem 1.6rem;margin:0 0 1.4rem;box-shadow:0 8px 28px rgba(0,0,0,.45);
+  font-family:"Times New Roman",Georgia,serif;font-size:1.05rem;line-height:1.45;color-scheme:light;overflow-wrap:break-word}
+.feuille h2,.feuille h3{font-family:var(--police)}
+.entete{border:2px solid #111;padding:.5rem .8rem;margin-bottom:.8rem;text-align:center}
+.entete .ligne1{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.2rem 1rem;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em}
+.entete h2{margin:.3rem 0 0;font-size:1.5rem;letter-spacing:.08em;text-transform:uppercase}
+.entete .sous-titre{margin:.1rem 0;font-weight:700}
+.entete .infos{margin:.1rem 0;font-size:.95rem}
+.consignes{font-size:.95rem;border-bottom:1px solid #999;margin-bottom:.6rem}
+.consignes p{margin:.3rem 0}
+.bareme{font-style:italic}
+.ex,.cor{margin:1.1rem 0 0}
+.ex h3,.cor h3{font-size:1.15rem;margin:0 0 .5rem;padding:.15rem 0;border-bottom:2px solid #111;display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .6rem}
+.ex h3 .pts,.cor h3 .pts{font-weight:400;font-size:1rem}
+.ex h3 .th,.cor h3 .th{margin-left:auto;font-weight:400;font-size:.8rem;color:#555;text-transform:uppercase;letter-spacing:.05em}
+.feuille p{margin:.4rem 0}
+.feuille ul{margin:.3rem 0 .5rem;padding-left:1.4rem}
+.q{display:flex;gap:.4rem;margin:.45rem 0}
+.q .num{font-weight:700;flex:none;min-width:1.2rem}
+.qt{flex:1;min-width:0}
+.sq{display:flex;gap:.35rem;margin:.25rem 0 .25rem .2rem}
+.cor .q{margin:.6rem 0}
+.rep{font-weight:700}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .12em;font-size:.92em;line-height:1.15}
+.fr>span:first-child{border-bottom:1px solid currentColor;padding:0 .15em}
+.fr>span:last-child{padding:0 .15em}
+.ang{position:relative;display:inline-block;padding-top:.15em}
+.ang::before{content:"";position:absolute;left:12%;right:12%;top:-.05em;height:.32em;border:1.3px solid currentColor;border-bottom:none;border-radius:50% 50% 0 0/100% 100% 0 0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;background:#f2f2f2;padding:0 .2em;border-radius:3px}
+.figure{margin:.6rem 0;text-align:center}
+.feuille .fig{display:inline-block;max-width:100%;height:auto;margin:0 auto;color:#111;overflow:visible}
+.feuille .fig text{fill:currentColor;font-family:Arial,Helvetica,sans-serif}
+.fig .grille{stroke:#999;stroke-width:.6}
+.fig .grille.fine{stroke:#ccc;stroke-width:.4}
+.fig .baton{fill:#bbb;stroke:#111;stroke-width:1.2}
+.fig .ouv{stroke:#fff;stroke-width:5}
+.fig text{font-family:Arial,Helvetica,sans-serif}
+.nb{font-size:.82rem;font-style:italic;color:#444;margin:.1rem 0!important}
+.rappel{font-size:.95rem;font-style:italic}
+.defile{overflow-x:auto;max-width:100%;margin:.4rem 0}
+.tab{border-collapse:collapse;margin:0 auto;font-size:.95rem}
+.tab th,.tab td{border:1px solid #111;padding:.2rem .45rem;text-align:center;min-width:1.8rem}
+.tab th{background:#eee;font-weight:700}
+.tableur th{background:#e6e6e6;font-family:Arial,sans-serif;font-size:.8rem}
+.tableur td{font-family:Arial,sans-serif;font-size:.85rem;padding:.15rem .3rem;min-width:1.6rem}
+.des td{width:2rem;height:1.6rem}
+.deux-col{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:flex-start}
+.deux-col>div{min-width:0;max-width:100%}
+.leg{margin:.2rem 0 .3rem}
+.cadre-prog{border:1.5px solid #111;padding:.5rem .8rem;border-radius:4px;display:inline-block}
+.docs{display:flex;flex-wrap:wrap;gap:.6rem}
+.doc{flex:1 1 14rem;border:1.5px solid #111;padding:.4rem .6rem;font-size:.95rem}
+.dessins{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin:.5rem 0}
+.dessins figure{margin:0;border:1px solid #999;padding:.3rem;text-align:center}
+.dessins figcaption{font-size:.85rem}
+.fin{text-align:center;font-size:.85rem;color:#555;margin-top:1.2rem!important}
+/* blocs Scratch */
+.scratch{display:inline-block;text-align:left;font-family:Arial,Helvetica,sans-serif;font-size:.82rem;line-height:1.2;color:#fff;max-width:100%}
+.sb{width:fit-content;width:-moz-fit-content;max-width:100%;padding:.32rem .55rem;margin:0 0 2px;border-radius:5px;font-weight:600;white-space:nowrap}
+.sb.hat{border-radius:16px 16px 5px 5px;padding-top:.55rem}
+.sb.c{padding:0;background:none}
+.sb.c>.sb-t{padding:.32rem .55rem;border-radius:5px 5px 0 0}
+.sb.c>.sb-in{border-left:14px solid;padding:2px 0 0 0;min-height:.8rem}
+.sb.c>.sb-b{height:.7rem;border-radius:0 0 5px 5px;width:4rem}
+.ev{background:#ffbf00;color:#3b2a00}
+.mot{background:#4c97ff}.look{background:#9966ff}.sens{background:#5cb1d6}.var{background:#ff8c1a}.pen{background:#0fbd8c}
+.ctrl>.sb-t,.ctrl>.sb-b{background:#ffab19}.ctrl>.sb-in{border-color:#ffab19}
+.ov{display:inline-block;border-radius:1em;padding:.05rem .45rem;margin:0 .12rem;background:#fff;color:#222;font-weight:600}
+.ov.var{background:#ff8c1a;color:#fff;border:1px solid #db6e00}
+.ov.op{background:#59c059;color:#fff;border:1px solid #389438}
+.ov.sens{background:#5cb1d6;color:#fff;border:1px solid #2e8eb8}
+.ov.menu{background:rgba(0,0,0,.16);color:#fff;border-radius:.3em}
+.drapeau{color:#2e9e3e;background:#fff;border-radius:3px;padding:0 .15rem}
+.aide{font-size:.9rem}
+@media (max-width:34rem){
+  .feuille{padding:.9rem .7rem 1.1rem;font-size:1rem}
+  .entete h2{font-size:1.25rem}
+  .scratch{font-size:.74rem}
+  .sb{white-space:normal}
+}
+/* ---------- impression : noir sur blanc, A4, corrigé sur une nouvelle page ---------- */
+@page{size:A4;margin:14mm 14mm 16mm}
+@media print{
+  :root{color-scheme:light}
+  html,body{background:#fff!important;color:#000!important}
+  body::before,body::after,#fond-fractale{display:none!important}
+  main{max-width:none;padding:0;margin:0}
+  .ecran{display:none!important}
+  .feuille{box-shadow:none;border-radius:0;padding:0;margin:0;font-size:11.5pt;color:#000}
+  #corrige{break-before:page;page-break-before:always}
+  #corrige.hide{display:none!important}
+  .ex{break-inside:auto}
+  .q,.figure,.tab,.scratch,.docs,.dessins,.entete,.consignes{break-inside:avoid;page-break-inside:avoid}
+  .ex h3,.cor h3{break-after:avoid;page-break-after:avoid}
+  .fig .baton{fill:#ddd}
+  .sb,.sb.c>.sb-t,.sb.c>.sb-b,.ov,.ov.var,.ov.op,.ov.sens,.ov.menu,.drapeau{background:#fff!important;color:#000!important;border:1px solid #000}
+  .sb.c{border:none}
+  .sb.c>.sb-in{border-left:10px solid #999!important}
+  .sb.c>.sb-t{border-bottom:none}
+  code{background:none}
+  a{color:#000}
+}
+</style>
+</head>
+<body>
+<main class="large">
+  <div class="ecran">
+    <p class="retour"><a href="../../questions-flash/index.html">← 3e</a> <a href="../../../index.html">Tous les exercices</a></p>
+    <h1>Brevet : sujet d’entraînement</h1>
+    <p class="muted">Partie 2 de l’épreuve de mathématiques : raisonnement et résolution de problèmes (1 h 40, 14 points, calculatrice autorisée). Un nouveau sujet à chaque clic, avec son corrigé détaillé.</p>
+    <div class="outils">
+      <button id="nouveau" type="button">Nouveau sujet</button>
+      <label>Sujet n° <input id="graine" type="number" min="1" max="99999" inputmode="numeric"></label>
+      <button id="ouvrir" type="button" class="sec petit">Afficher</button>
+      <label>Exercices <select id="nb"><option value="4">4 (format 2026)</option><option value="5">5</option><option value="6">6</option></select></label>
+    </div>
+    <div class="outils">
+      <button id="voir-corrige" type="button" class="sec">Afficher le corrigé</button>
+      <button id="imprimer" type="button" class="sec">Imprimer</button>
+    </div>
+    <p class="muted aide">Le corrigé n’est imprimé que s’il est affiché (il commence alors sur une nouvelle page). Pour retrouver ce sujet plus tard, note son numéro.</p>
+  </div>
+  <noscript><p class="card">Cette page a besoin de JavaScript pour fabriquer les sujets.</p></noscript>
+  <article id="sujet" class="feuille" aria-label="Sujet"></article>
+  <article id="corrige" class="feuille hide" aria-label="Corrigé"></article>
+</main>
+<script src="brevet.js"></script>
+<script>
+(function(){
+  var B=window.BREVET,$=function(id){return document.getElementById(id)};
+  var prm=new URLSearchParams(location.search);
+  var force=(prm.get("modeles")||"").split(",").filter(Boolean);
+  function hasard(){return 1+Math.floor(Math.random()*99999)}
+  function affiche(g,n){
+    g=Math.max(1,Math.min(99999,Math.floor(Number(g))||hasard()));
+    var s=B.genere(g,n,force),h=B.rendu(s);
+    $("sujet").innerHTML=h.sujet;$("corrige").innerHTML=h.corrige;
+    B.typo($("sujet"));B.typo($("corrige"));
+    $("graine").value=g;$("nb").value=String(s.n);
+    var u=new URL(location.href);u.searchParams.set("sujet",g);if(s.n!==4)u.searchParams.set("n",s.n);else u.searchParams.delete("n");
+    try{history.replaceState(null,"",u.toString())}catch(e){}
+    document.title="Brevet · Sujet n° "+g;
+    // pour les tests automatiques : les valeurs tirées et les réponses attendues
+    window.__SUJET={graine:g,n:s.n,total:s.total,exercices:s.exercices.map(function(e){return {id:e.id,points:e.points,params:e.params,rep:e.rep}})};
+  }
+  $("nouveau").onclick=function(){affiche(hasard(),Number($("nb").value));window.scrollTo(0,0)};
+  $("ouvrir").onclick=function(){affiche($("graine").value,Number($("nb").value))};
+  $("graine").onkeydown=function(e){if(e.key==="Enter")$("ouvrir").onclick()};
+  $("nb").onchange=function(){affiche($("graine").value,Number($("nb").value))};
+  $("voir-corrige").onclick=function(){var c=$("corrige"),cache=c.classList.toggle("hide");
+    this.textContent=cache?"Afficher le corrigé":"Masquer le corrigé";if(!cache)c.scrollIntoView({behavior:"smooth"})};
+  $("imprimer").onclick=function(){window.print()};
+  affiche(prm.get("sujet")||hasard(),Number(prm.get("n"))||4);
+})();
+</script>
+</body>
+</html>
