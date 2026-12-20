@@ -2,24 +2,25 @@
 //  ÉQUATIONS SUR UNE BALANCE (questions flash 5e, 4e, 3e) — à charger après flash.js. Donne window.BALANCE.
 //
 //  Une balance à plateaux, en équilibre : des boîtes « x » (toutes de la même masse inconnue) et des poids « 1 ».
-//  L'élève résout l'équation avec de gros boutons (au doigt) qui agissent TOUJOURS DES DEUX CÔTÉS à la fois :
-//    « − 1 »       enlever un poids 1 de chaque plateau
-//    « − x »       enlever une boîte x de chaque plateau
-//    « Partager »  partager chaque plateau en n groupes égaux et n'en garder qu'un (diviser par n)
+//  L'élève agit sur UN plateau à la fois (gros boutons « − 1 à gauche », « − x à droite »… ou en touchant un objet) :
+//    il enlève un poids 1 ou une boîte x d'un seul plateau → la balance PENCHE (du côté le plus lourd, d'autant plus
+//    que le déséquilibre est grand, borné) et un message demande de faire la même chose de l'autre côté. Tant que ce
+//    n'est pas rééquilibré, les autres opérations sont bloquées (on peut continuer la même, ou « Annuler »).
+//    Quand l'autre plateau a perdu autant, la balance revient à l'horizontale : l'étape est notée (− 2, − x…).
+//    « Partager »  partager chaque plateau en n groupes égaux et n'en garder qu'un (diviser par n) : reste fait
+//    des deux côtés à la fois (partager un seul plateau n'a pas de « même chose » simple à refaire en face).
 //  L'équation écrite suit sous la balance : 3x + 2 = 11 ⇔ 3x = 9 ⇔ x = 3 (l'opération est notée sur chaque ⇔ ;
 //  plusieurs « − 1 » de suite forment une seule étape, « − 2 »).
-//  Une action impossible des deux côtés (plus de poids 1 à droite, 3 boîtes en 2 groupes…) est refusée et expliquée ;
-//  quand elle ne serait possible que d'un côté, la balance montre ce qui se passerait : elle penche, puis revient.
+//  Une action impossible (plus de poids 1 sur ce plateau, 3 boîtes en 2 groupes…) est refusée et expliquée.
 //  Quand une boîte x est seule sur un plateau, en face de poids 1 seulement, l'élève choisit la valeur de x.
 //  Juste si la valeur est la bonne ; le nombre d'étapes est comparé au minimum (remarque si on pouvait faire plus court).
 //
-//
 //  NOMBRES NÉGATIFS : des BALLONS (gonflés à l'hélium) accrochés aux plateaux. Un ballon tire vers le haut : il compte
-//  pour −1 (il allège son plateau). Un poids 1 et un ballon s'annulent : 1 + (−1) = 0 (le ballon éclate).
-//  Ainsi x − 3 = 5 : une boîte x et 3 ballons à gauche, 5 poids à droite. Dans ces équations (option negatifs),
-//  l'élève a aussi le bouton « + 1 » : ajouter 1 des deux côtés (un poids qui fait éclater un ballon, ou un poids de plus),
-//  et « − 1 » enlève un poids ou, s'il n'y en a pas, accroche un ballon (enlever 1 = ajouter −1).
-//  Dans l'état, un plateau a des poids OU des ballons (jamais les deux : ils s'annulent) : u < 0 = −u ballons.
+//  pour −1 (il allège son plateau, la balance penche en conséquence). Un poids 1 et un ballon s'annulent :
+//  1 + (−1) = 0 (le ballon éclate). Ainsi x − 3 = 5 : une boîte x et 3 ballons à gauche, 5 poids à droite.
+//  Dans ces équations (option negatifs), chaque plateau a aussi « + 1 » (un poids qui fait éclater un ballon, ou un
+//  poids de plus ; toucher un ballon fait pareil), et « − 1 » enlève un poids ou, s'il n'y en a pas, accroche un ballon
+//  (enlever 1 = ajouter −1). Un plateau a des poids OU des ballons (jamais les deux) : u < 0 = −u ballons.
 //
 //  BALANCE.tache({ gauche:{x:3,u:2}, droite:{x:0,u:11} })  → fonction widget(zone, termine, H) pour une question
 //  BALANCE.question(a,b,c,d)  → question toute faite pour a x + b = c x + d (a, c ≥ 0 ; b, d entiers relatifs ;
@@ -62,6 +63,14 @@
     ".bl-msg.ko{background:var(--ko-bg);color:var(--ko);padding:.55rem .8rem;margin:0 0 .5rem}"+
     ".bl-msg.ok{background:var(--ok-bg);color:var(--ok);padding:.55rem .8rem;margin:0 0 .5rem}"+
     ".bl-choix{grid-template-columns:repeat(4,1fr)}.bl-choix button{min-height:3.6rem;font-size:1.5rem}"+
+    // inclinaison (balance déséquilibrée) : transitions CSS sur le fléau et les deux plateaux
+    ".bl-svg .bl-barre{transform-origin:180px 170px}"+                  // le pivot (PX, PY)
+    ".bl-svg .bl-barre,.bl-svg .bl-cote-g,.bl-svg .bl-cote-d{transition:transform .6s cubic-bezier(.3,1.4,.5,1)}"+
+    ".bl-svg .bl-o{cursor:pointer}"+
+    ".bl-boutons button.bl-bloque{opacity:.45}"+
+    ".bl-boutons button.bl-annuler-op{grid-column:1/-1;border-style:dashed;border-color:var(--ko);color:var(--ko)}"+
+    ".bl-eq.bl-neq{color:var(--ko);font-size:1.18em}"+
+    ".bl-msg.bl-penche{background:var(--ko-bg);color:var(--ko);padding:.55rem .8rem;margin:0 0 .5rem;font-weight:600}"+
     ".bl-ballon ellipse{fill:#f87171;stroke:#fecaca;stroke-width:1.2}.bl-ballon path{fill:#f87171}.bl-ballon text{fill:#fff;font-weight:900;font-size:13px}"+
     ".bl-fil{fill:none;stroke:#cbd5ff;stroke-width:1.1;opacity:.75}.bl-svg .bl-fil-off{opacity:0;transition:opacity .2s}.bl-svg .bl-fil-in{animation:bl-fil-in .45s ease-in}"+
     "@keyframes bl-fil-in{from{opacity:0}}"+
@@ -76,7 +85,9 @@
     "@keyframes bl-zero{30%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}"+
     ".bl-aide svg{vertical-align:-.35em}"+
     ".bl-boutons .bl-large{grid-column:1/-1;min-height:2.9rem;flex-direction:row;gap:.4rem}"+
-    "@media (prefers-reduced-motion:reduce){.bl-svg .bl-part,.bl-svg .bl-reste,.bl-svg .bl-arrive,.bl-svg .bl-tombe,.bl-svg .bl-eclate,.bl-svg .bl-annule,.bl-svg .bl-zero,.bl-svg .bl-fil-in{animation-duration:.01s;animation-delay:0s}}";
+    ".bl-boutons.bl-neg button{min-height:3rem}.bl-note{display:block;margin-bottom:.25rem;color:var(--ok)}"+
+    "@media (prefers-reduced-motion:reduce){.bl-svg .bl-part,.bl-svg .bl-reste,.bl-svg .bl-arrive,.bl-svg .bl-tombe,.bl-svg .bl-eclate,.bl-svg .bl-annule,.bl-svg .bl-zero,.bl-svg .bl-fil-in{animation-duration:.01s;animation-delay:0s}"+
+      ".bl-svg .bl-barre,.bl-svg .bl-cote-g,.bl-svg .bl-cote-d{transition:none}}";
   document.head.appendChild(st);
 
   // ---------- écriture ----------
@@ -168,17 +179,20 @@
         '<g class="bl-barre"><rect class="bl-fleau" x="'+(PX-DX-14)+'" y="'+(PY-4)+'" width="'+(2*DX+28)+'" height="8" rx="4"/><circle class="bl-pied" cx="'+PX+'" cy="'+PY+'" r="6"/></g>'+
       '</g></svg>';
   }
-  // incline la balance de « deg » degrés (positif : le plateau droit descend)
-  function incliner(svg,deg){
-    var r=deg*Math.PI/180,dy=DX*Math.sin(r);
-    svg.querySelector(".bl-barre").setAttribute("transform","rotate("+deg.toFixed(2)+" "+PX+" "+PY+")");
-    svg.querySelector(".bl-cote-g").setAttribute("transform","translate(0 "+(-dy).toFixed(2)+")");
-    svg.querySelector(".bl-cote-d").setAttribute("transform","translate(0 "+dy.toFixed(2)+")");
+  // incline la balance de « deg » degrés (positif : le plateau droit descend) ; style CSS → transition douce
+  // (sans transition si « net » : juste après un redessin, pour repartir de l'angle courant)
+  function incliner(svg,deg,net){
+    var r=deg*Math.PI/180,dy=DX*Math.sin(r),l=[".bl-barre",".bl-cote-g",".bl-cote-d"].map(function(c){return svg.querySelector(c)});
+    if(net)l.forEach(function(el){el.style.transition="none"});
+    l[0].style.transform="rotate("+deg.toFixed(2)+"deg)";
+    l[1].style.transform="translateY("+(-dy).toFixed(2)+"px)";
+    l[2].style.transform="translateY("+dy.toFixed(2)+"px)";
+    if(net){svg.getBoundingClientRect();l.forEach(function(el){el.style.transition=""})}
   }
-  function animer(duree,etape,fin){
-    var t0=null;
-    function f(t){if(t0===null)t0=t;var k=Math.min(1,(t-t0)/duree);etape(k);if(k<1)requestAnimationFrame(f);else if(fin)fin()}
-    requestAnimationFrame(f);
+  // angle pour une différence de masse (droite − gauche), proportionnel mais borné à ± 12°
+  function angle(diff){
+    if(!diff)return 0;
+    return (diff>0?1:-1)*Math.min(12,4+2*Math.abs(diff));
   }
 
   // états par lesquels passent les deux résolutions habituelles (les x d'abord, ou les 1 d'abord) : pour réserver
@@ -205,24 +219,39 @@
     if(neg)haut=Math.min.apply(null,etatsChemins(depart).map(hautPile));   // la place des ballons qui viendront
     return function(zone,termine,Hf){
       Hf=Hf||FLASH.outils;
-      var e,hist,occupe,debut=Date.now(),fini=false,vuPaire,vuBallon;
+      // attente : action faite d'un seul côté, pas encore refaite en face → {t:"u"|"p"|"x", cote:"g"|"d", n:fois de ce côté,
+      //   m:fois en face, av:état avant} ; null si la balance est en équilibre (t : "u" − 1, "p" + 1, "x" − x)
+      var e,hist,occupe,attente,inclin=0,debut=Date.now(),fini=false,vuPaire,vuBallon;
+      var sol=(depart.d.u-depart.g.u)/(depart.g.x-depart.d.x);      // masse d'une boîte x (pour l'angle)
       zone.className="widget bl";
-      zone.innerHTML=(neg?'<p class="bl-aide">'+MINI_BALLON+' Un <b>ballon</b> tire son plateau vers le haut : il compte pour <b>−1</b>. Fais la même chose des deux côtés, jusqu’à avoir <b>une boîte x seule</b>.</p>':
-        '<p class="bl-aide">Fais la même chose des deux côtés, jusqu’à avoir <b>une boîte x seule</b> sur un plateau.</p>')+
+      zone.innerHTML=(neg?'<p class="bl-aide">'+MINI_BALLON+' Un <b>ballon</b> tire son plateau vers le haut : il compte pour <b>−1</b>. '+
+        'Agis sur <b>un</b> plateau, puis fais la même chose sur l’autre, jusqu’à avoir <b>une boîte x seule</b>.</p>':
+        '<p class="bl-aide">Enlève des objets d’<b>un</b> plateau (boutons, ou touche un objet), puis fais la même chose sur l’autre, '+
+        'jusqu’à avoir <b>une boîte x seule</b> sur un plateau.</p>')+
         '<div class="bl-dessin"></div><div class="bl-eqs" aria-live="polite"></div><div class="bl-msg" aria-live="polite"></div><div class="bl-zone"></div>'+
         '<div class="bl-pied-txt"><span class="bl-compte"></span></div>';
       var zD=zone.querySelector(".bl-dessin"),zE=zone.querySelector(".bl-eqs"),zM=zone.querySelector(".bl-msg"),zB=zone.querySelector(".bl-zone");
+      var COTE={g:"à gauche",d:"à droite"},NOM={u:["poids 1","poids 1"],x:["boîte x","boîtes x"]};
+      var VERBE={u:"enlevé",x:"enlevé",p:"ajouté"},INF={u:"enlever",x:"enlever",p:"ajouter"};
+      function quoi(t,n){return neg&&t!=="x"?String(n):n+" "+NOM[t][n>1?1:0]}   // avec des ballons : « 1 », pas « poids 1 »
+      // l'action t est-elle possible sur le plateau c ? (avec des ballons, ± 1 l'est toujours)
+      function possible(t,c){return t==="x"||(t==="u"&&!neg)?e[c][t]>0:true}
+      function autre(c){return c==="g"?"d":"g"}
 
       function etapes(){return hist.length-1}
+      function masse(c){return e[c].x*sol+e[c].u}
       function dessiner(marques){
         if(neg)haut=Math.min(haut,hautPile(e));   // chemin inattendu : le dessin s'agrandit plutôt que de couper des ballons
-        zD.innerHTML=svgBalance(e,marques,"Balance en équilibre : "+equation(e),haut);
+        zD.innerHTML=svgBalance(e,marques,(attente?"Balance déséquilibrée : ":"Balance en équilibre : ")+equation(e),haut);
+        incliner(zD.querySelector("svg"),inclin,true);               // repart de l'angle courant, sans à-coup
       }
+      // la balance prend l'inclinaison de l'état actuel (transition CSS)
+      function reincliner(){inclin=angle(masse("d")-masse("g"));incliner(zD.querySelector("svg"),inclin)}
       function ecrire(){
         zE.innerHTML=hist.map(function(h,i){
           return '<span class="bl-pas">'+(h.op?'<span class="bl-op"><small>'+nomOp(h.op)+'</small>⇔</span>':'')+
-            '<span class="bl-eq'+(i===hist.length-1?' bl-act':'')+'">'+equation(h.e)+'</span></span>';
-        }).join("");
+            '<span class="bl-eq'+(i===hist.length-1&&!attente?' bl-act':'')+'">'+equation(h.e)+'</span></span>';
+        }).join("")+(attente?'<span class="bl-pas"><span class="bl-eq bl-neq">'+equation(e).replace(" = "," ≠ ")+'</span></span>':'');
         zone.querySelector(".bl-compte").textContent="Étapes : "+etapes();
       }
       function message(txt,cls){zM.innerHTML=txt||"";zM.className="bl-msg"+(txt?" "+(cls||"ko"):"")}
@@ -231,124 +260,127 @@
         b.addEventListener("click",function(ev){ev.stopPropagation();if(fini||occupe||Date.now()-debut<400)return;f(b)});
         return b;
       }
+      // une colonne par plateau : gauche | droite
       function boutons(){
-        zB.className="bl-boutons";zB.innerHTML="";
-        if(neg){boutonsNeg();return}
-        zB.appendChild(bouton('<b>− 1</b><small>des deux côtés</small>',"bl-moins1",function(){agir("u")}));
-        zB.appendChild(bouton('<b>− x</b><small>des deux côtés</small>',"bl-moinsx",function(){agir("x")}));
-        zB.appendChild(bouton('<b>÷</b><small>partager en groupes</small>',"bl-partager",groupes));
-        zB.appendChild(bouton('<b>↺</b><small>recommencer</small>',"bl-sec bl-recommencer",function(){init();message("On recommence depuis le début.","ok")}));
-      }
-      // avec des ballons : « − 1 » et « + 1 » des deux côtés, « − x », « ÷ », et « recommencer » en large
-      function boutonsNeg(){
-        zB.appendChild(bouton('<b>− 1</b><small>des deux côtés</small>',"bl-moins1",function(){agirSigne(-1)}));
-        zB.appendChild(bouton('<b>+ 1</b><small>des deux côtés</small>',"bl-plus1",function(){agirSigne(1)}));
-        zB.appendChild(bouton('<b>− x</b><small>des deux côtés</small>',"bl-moinsx",function(){agir("x")}));
-        zB.appendChild(bouton('<b>÷</b><small>partager en groupes</small>',"bl-partager",groupes));
-        zB.appendChild(bouton('<b>↺</b> <small>recommencer</small>',"bl-sec bl-large bl-recommencer",function(){init();message("On recommence depuis le début.","ok")}));
-      }
-      // ajouter (sgn = 1) ou enlever (sgn = −1) 1 des deux côtés. Sur chaque plateau :
-      //   − 1 : un poids s'envole, ou (plus de poids) un ballon arrive ;  + 1 : un ballon éclate (paire nulle), ou un poids arrive
-      function agirSigne(sgn){
-        var av=copie(e),vu=copie(e),marques={g:{x:{},u:{},b:{}},d:{x:{},u:{},b:{}}},quoi={},cotes=["g","d"];
-        if(cotes.some(function(c){var s2=e[c];return s2.x+Math.abs(s2.u+sgn)>MAXJEU&&Math.abs(s2.u+sgn)>Math.abs(s2.u)})){
-          message("Il y a déjà beaucoup d’objets sur la balance : ce n’est sûrement pas le bon chemin. Essaie l’autre bouton, ou recommence (↺).");
-          return;
-        }
-        cotes.forEach(function(c){
-          var u=av[c].u,m=marques[c];
-          if(sgn<0&&u>0){m.u[u-1]="bl-part";quoi[c]="poids-"}                 // le poids du haut s'envole
-          else if(sgn<0){vu[c].u=u-1;m.b[-u]="bl-arrive";quoi[c]="ballon+"}   // nouveau ballon (dessiné tout de suite)
-          else if(u<0){m.b[-u-1]="bl-eclate";m.paire=-u-1;quoi[c]="paire"}     // un poids vient annuler un ballon
-          else{vu[c].u=u+1;m.u[u]="bl-tombe";quoi[c]="poids+"}
-          e[c].u+=sgn;
+        zB.className="bl-boutons"+(neg?" bl-neg":"");zB.innerHTML="";
+        (neg?[["u","− 1","moins1"],["p","+ 1","plus1"],["x","− x","moinsx"]]:[["u","− 1","moins1"],["x","− x","moinsx"]]).forEach(function(r){
+          ["g","d"].forEach(function(c){
+            var bloque=attente&&attente.t!==r[0];
+            zB.appendChild(bouton('<b>'+r[1]+'</b><small>'+COTE[c]+'</small>',"bl-"+r[2]+"-"+c+(bloque?" bl-bloque":""),function(){enlever(r[0],c)}));
+          });
         });
-        var der=hist[hist.length-1],t=sgn<0?"u":"p";
-        if(der.op&&der.op.t===t){der.op.n++;der.e=copie(e)}
-        else hist.push({op:{t:t,n:1},e:copie(e)});
-        // explication, la première fois
-        var paire=cotes.some(function(c){return quoi[c]==="paire"}),txt="";
-        if(paire&&!vuPaire){vuPaire=true;
-          txt="Un poids 1 et un ballon s’annulent : 1 + (−1) = 0. Ajouter 1, c’est faire éclater un ballon !"}
-        else if(cotes.some(function(c){return quoi[c]==="ballon+"})&&!vuBallon){vuBallon=true;
-          var c0=quoi.g==="ballon+"?(quoi.d==="ballon+"?"":" à gauche"):" à droite";
-          txt="Pas de poids 1 à enlever"+c0+" : on accroche un ballon, il enlève 1 (il compte pour −1)."}
-        message(txt,"ok");
-        occupe=true;
-        var sv=e;e=vu;dessiner(marques);e=sv;ecrire();
-        setTimeout(function(){
-          occupe=false;
-          dessiner();
-          var v=isole(e);
-          if(v!==null)valeur(v);
-        },paire?680:450);
+        zB.appendChild(bouton('<b>÷</b><small>partager en groupes</small>',"bl-partager"+(attente?" bl-bloque":""),function(){
+          if(attente){rappel(true);return}groupes()}));
+        zB.appendChild(bouton('<b>↺</b><small>recommencer</small>',"bl-sec bl-recommencer",function(){init();message("On recommence depuis le début.","ok")}));
+        if(attente)zB.appendChild(bouton('<b>↶ Annuler</b><small>'+(attente.t==="p"?"reprendre ce que j’ai ajouté ":neg&&attente.t==="u"?"défaire ce que j’ai fait ":"remettre ce que j’ai enlevé ")+COTE[attente.cote]+'</small>',"bl-annuler-op",annuler));
       }
       function groupes(){
         message("");
-        zB.className="bl-boutons bl-groupes";zB.innerHTML="<p>Partager chaque plateau en combien de groupes égaux ?</p>";
+        zB.className="bl-boutons bl-groupes";zB.innerHTML="<p>Partager chaque plateau en combien de groupes égaux ?</p>";
         [2,3,4,5,6].forEach(function(n){zB.appendChild(bouton("<b>"+n+"</b>","bl-n"+n,function(){boutons();agir("d",n)}))});
         zB.appendChild(bouton("Annuler","bl-sec bl-annuler",boutons));
       }
+      // toucher un objet sur un plateau = l'enlever de ce plateau (toucher un ballon : + 1, il éclate)
+      zD.addEventListener("click",function(ev){
+        var o=ev.target.closest&&ev.target.closest(".bl-o"),c=o&&o.closest(".bl-cote-g,.bl-cote-d");
+        if(!o||!c||fini||occupe||Date.now()-debut<400||!zB.classList.contains("bl-boutons")||zB.classList.contains("bl-groupes"))return;
+        if(o.classList.contains("bl-annule"))return;
+        enlever(o.classList.contains("bl-boite")?"x":o.classList.contains("bl-ballon")?"p":"u",c.classList.contains("bl-cote-g")?"g":"d");
+      });
 
-      // la balance penche vers le côté le plus lourd (démonstration d'une action faite d'un seul côté), puis revient
-      // (les boutons restent actifs : une vraie action redessine la balance, droite)
-      function pencher(sens){
-        var svg=zD.querySelector("svg"),amp=9*sens;
-        if(svg.penche)return;
-        svg.penche=true;
-        animer(450,function(k){incliner(svg,amp*Math.sin(k*Math.PI/2))},function(){
-          setTimeout(function(){animer(450,function(k){incliner(svg,amp*Math.cos(k*Math.PI/2))},function(){svg.penche=false})},650);
-        });
+      // message tant que la balance penche
+      function rappel(bloque,note){
+        var a=attente,reste=a.n-a.m,f=COTE[autre(a.cote)];
+        message((note||"")+(bloque?"D’abord, rééquilibre la balance ! ":"La balance n’est plus en équilibre ! ")+
+          "Tu as "+VERBE[a.t]+" "+quoi(a.t,a.n)+" "+COTE[a.cote]+" : fais la même chose de l’autre côté "+
+          "(encore "+quoi(a.t,reste)+" à "+INF[a.t]+" "+f+"), ou annule.","bl-penche");
+      }
+      // agir sur UN plateau : t = "u" (− 1), "x" (− x) ou, avec des ballons, "p" (+ 1).
+      // Avec des ballons, « − 1 » enlève un poids ou accroche un ballon ; « + 1 » fait éclater un ballon ou ajoute un poids.
+      function enlever(t,c){
+        var a=attente,s=e[c];
+        if(a&&a.t!==t){rappel(true);return}
+        if(!possible(t,c)){
+          if(a&&c!==a.cote)message("Il n’y a plus de "+NOM[t][1]+" "+COTE[c]+" : impossible de rééquilibrer comme ça. Annule ce que tu as fait "+COTE[a.cote]+".");
+          else message("Il n’y a pas de "+NOM[t][0]+" "+COTE[c]+".");
+          return;
+        }
+        if(t!=="x"&&neg){                                  // pas d'entassement sans fin de ballons ou de poids
+          var nu=s.u+(t==="p"?1:-1);
+          if(s.x+Math.abs(nu)>MAXJEU&&Math.abs(nu)>Math.abs(s.u)){
+            message("Il y a déjà beaucoup d’objets sur ce plateau : ce n’est sûrement pas le bon chemin. "+(a?"Annule, ou recommence (↺).":"Essaie autre chose, ou recommence (↺)."));
+            return;
+          }
+        }
+        var marques={g:{x:{},u:{},b:{}},d:{x:{},u:{},b:{}}},m=marques[c],av=copie(e),vu=copie(e),note="",paire=false;
+        if(t==="x"){m.x[s.x-1]="bl-part";s.x--}
+        else if(t==="u"&&s.u>0){m.u[s.u-1]="bl-part";s.u--}                  // un poids s'envole
+        else if(t==="u"){vu[c].u=s.u-1;m.b[-s.u]="bl-arrive";s.u--;           // un ballon arrive (dessiné tout de suite)
+          if(!vuBallon){vuBallon=true;note="Pas de poids 1 à enlever "+COTE[c]+" : on accroche un ballon, il enlève 1 (il compte pour −1)."}}
+        else if(s.u<0){m.b[-s.u-1]="bl-eclate";m.paire=-s.u-1;s.u++;paire=true; // un poids vient annuler un ballon
+          if(!vuPaire){vuPaire=true;note="Un poids 1 et un ballon s’annulent : 1 + (−1) = 0. Ajouter 1, c’est faire éclater un ballon !"}}
+        else{vu[c].u=s.u+1;m.u[s.u]="bl-tombe";s.u++}                          // un poids de plus
+        note=note?'<span class="bl-note">'+note+'</span>':"";
+        if(!a)a=attente={t:t,cote:c,n:0,m:0,av:av};
+        if(c===a.cote)a.n++;else a.m++;
+        var equilibre=a.m===a.n;
+        if(equilibre){                                     // même chose des deux côtés : une étape de plus
+          attente=null;
+          var der=hist[hist.length-1];
+          if(der.op&&der.op.t===t){der.op.n+=a.n;der.e=copie(e)}   // plusieurs « − 1 » de suite : une seule étape
+          else hist.push({op:{t:t,n:a.n},e:copie(e)});
+        }
+        // animation : l'objet s'envole, puis la balance se redessine et s'incline (ou se redresse)
+        occupe=true;
+        var sv=e;e=vu;dessiner(marques);e=sv;ecrire();boutons();
+        if(equilibre)message(note+"Équilibre retrouvé : tu as "+VERBE[t]+" "+quoi(t,a.n)+" de chaque côté. ✓","ok");
+        else if(a.m===0&&!possible(t,autre(c)))message(note+"La balance penche, et il n’y a pas de "+NOM[t][0]+" "+COTE[autre(c)]+
+          " pour faire la même chose : annule.","bl-penche");
+        else rappel(false,note);
+        setTimeout(function(){
+          occupe=false;
+          dessiner();reincliner();
+          if(!attente){var v=isole(e);if(v!==null)valeur(v)}
+        },paire?680:430);
+      }
+      function annuler(){
+        if(!attente)return;
+        e=attente.av;attente=null;
+        dessiner();reincliner();ecrire();boutons();
+        message("C’est annulé : la balance est de nouveau en équilibre.","ok");
       }
 
+      // partager : toujours des deux côtés à la fois (balance en équilibre seulement)
       function agir(t,n){
-        var g=e.g,d=e.d,av=copie(e),marques={g:{x:{},u:{}},d:{x:{},u:{}}};
-        if(t==="u"||t==="x"){
-          var nom=t==="u"?"poids 1":"boîte x",nomPl=t==="u"?"poids 1":"boîtes x";
-          if(!g[t]&&!d[t]){message("Il n’y a plus de "+nomPl+" sur la balance.");return}
-          if(!g[t]||!d[t]){
-            var vide=g[t]?"droite":"gauche";
-            message("À "+vide+", il n’y a pas de "+nom+". En enlever un seulement à "+(vide==="droite"?"gauche":"droite")+" ferait pencher la balance : ce que tu fais d’un côté, fais-le de l’autre !");
-            pencher(g[t]?1:-1);                // le côté qui perd un objet remonte
-            return;
-          }
-          message("");
-          marques.g[t][g[t]-1]="bl-part";marques.d[t][d[t]-1]="bl-part";
-          g[t]--;d[t]--;
-          var der=hist[hist.length-1];
-          if(der.op&&der.op.t===t){der.op.n++;der.e=copie(e)}       // plusieurs « − 1 » de suite : une seule étape
-          else hist.push({op:{t:t,n:1},e:copie(e)});
-        }else{
-          var pas=[g.x,g.u,d.x,d.u].filter(function(v){return v%n!==0});
-          if(pas.length){
-            var quoi=[];
-            [["à gauche",g],["à droite",d]].forEach(function(c){
-              if(c[1].x%n)quoi.push(pluriel(c[1].x,"boîte")+" "+c[0]);
-              if(c[1].u%n)quoi.push((c[1].u<0?pluriel(-c[1].u,"ballon"):pluriel(c[1].u,"poids"))+" "+c[0]);
-            });
-            message("On ne peut pas partager "+quoi.join(" et ")+" en "+n+" groupes égaux.");
-            return;
-          }
-          message("");
-          ["g","d"].forEach(function(c){["x","u"].forEach(function(k){
-            var tot=av[c][k],kk=k;
-            if(tot<0){tot=-tot;kk="b";marques[c].b={}}                         // des ballons
-            var garde=tot/n;
-            for(var i=0;i<tot;i++)marques[c][kk][i]=i<garde?"bl-reste":"bl-part";
-          })});
-          g.x/=n;g.u/=n;d.x/=n;d.u/=n;
-          hist.push({op:{t:"d",n:n},e:copie(e)});
+        var g=e.g,d=e.d,av=copie(e),marques={g:{x:{},u:{},b:{}},d:{x:{},u:{},b:{}}};
+        var pas=[g.x,g.u,d.x,d.u].filter(function(v){return v%n!==0});
+        if(pas.length){
+          var lq=[];
+          [["à gauche",g],["à droite",d]].forEach(function(c){
+            if(c[1].x%n)lq.push(pluriel(c[1].x,"boîte")+" "+c[0]);
+            if(c[1].u%n)lq.push((c[1].u<0?pluriel(-c[1].u,"ballon"):pluriel(c[1].u,"poids"))+" "+c[0]);
+          });
+          message("On ne peut pas partager "+lq.join(" et ")+" en "+n+" groupes égaux.");
+          return;
         }
+        message("");
+        ["g","d"].forEach(function(c){["x","u"].forEach(function(k){
+          var tot=av[c][k],kk=k;
+          if(tot<0){tot=-tot;kk="b"}                                       // des ballons
+          var garde=tot/n;
+          for(var i=0;i<tot;i++)marques[c][kk][i]=i<garde?"bl-reste":"bl-part";
+        })});
+        g.x/=n;g.u/=n;d.x/=n;d.u/=n;
+        hist.push({op:{t:"d",n:n},e:copie(e)});
         // animation : les objets enlevés s'envolent, puis la balance se redessine
         occupe=true;
         var sv=e;e=av;dessiner(marques);e=sv;ecrire();
         setTimeout(function(){
           occupe=false;
-          var m={g:{x:{},u:{}},d:{x:{},u:{}}};
-          dessiner(m);
+          dessiner();
           var v=isole(e);
           if(v!==null)valeur(v);
-        },t==="d"?560:430);
+        },560);
       }
 
       // x est seul : l'élève choisit sa valeur
@@ -377,8 +409,8 @@
       }
 
       function init(){
-        e=copie(depart);hist=[{op:null,e:copie(e)}];occupe=false;vuPaire=vuBallon=false;
-        message("");dessiner();ecrire();boutons();
+        e=copie(depart);hist=[{op:null,e:copie(e)}];occupe=false;attente=null;vuPaire=vuBallon=false;
+        message("");dessiner();reincliner();ecrire();boutons();
       }
       init();
       // petit écran : si les boutons sont sous le bord, on fait défiler juste assez (la question reste visible)
