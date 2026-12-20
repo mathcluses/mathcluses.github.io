@@ -2,14 +2,16 @@
 //  ÉQUATIONS SUR UNE BALANCE (questions flash 5e, 4e, 3e) — à charger après flash.js. Donne window.BALANCE.
 //
 //  Une balance à plateaux, en équilibre : des boîtes « x » (toutes de la même masse inconnue) et des poids « 1 ».
-//  L'élève résout l'équation avec de gros boutons (au doigt) qui agissent TOUJOURS DES DEUX CÔTÉS à la fois :
-//    « − 1 »       enlever un poids 1 de chaque plateau
-//    « − x »       enlever une boîte x de chaque plateau
-//    « Partager »  partager chaque plateau en n groupes égaux et n'en garder qu'un (diviser par n)
+//  L'élève agit sur UN plateau à la fois (gros boutons « − 1 à gauche », « − x à droite »… ou en touchant un objet) :
+//    il enlève un poids 1 ou une boîte x d'un seul plateau → la balance PENCHE (du côté le plus lourd, d'autant plus
+//    que le déséquilibre est grand, borné) et un message demande de faire la même chose de l'autre côté. Tant que ce
+//    n'est pas rééquilibré, les autres opérations sont bloquées (on peut continuer la même, ou « Annuler »).
+//    Quand l'autre plateau a perdu autant, la balance revient à l'horizontale : l'étape est notée (− 2, − x…).
+//    « Partager »  partager chaque plateau en n groupes égaux et n'en garder qu'un (diviser par n) : reste fait
+//    des deux côtés à la fois (partager un seul plateau n'a pas de « même chose » simple à refaire en face).
 //  L'équation écrite suit sous la balance : 3x + 2 = 11 ⇔ 3x = 9 ⇔ x = 3 (l'opération est notée sur chaque ⇔ ;
 //  plusieurs « − 1 » de suite forment une seule étape, « − 2 »).
-//  Une action impossible des deux côtés (plus de poids 1 à droite, 3 boîtes en 2 groupes…) est refusée et expliquée ;
-//  quand elle ne serait possible que d'un côté, la balance montre ce qui se passerait : elle penche, puis revient.
+//  Une action impossible (plus de poids 1 sur ce plateau, 3 boîtes en 2 groupes…) est refusée et expliquée.
 //  Quand une boîte x est seule sur un plateau, en face de poids 1 seulement, l'élève choisit la valeur de x.
 //  Juste si la valeur est la bonne ; le nombre d'étapes est comparé au minimum (remarque si on pouvait faire plus court).
 //
@@ -53,7 +55,16 @@
     ".bl-msg.ko{background:var(--ko-bg);color:var(--ko);padding:.55rem .8rem;margin:0 0 .5rem}"+
     ".bl-msg.ok{background:var(--ok-bg);color:var(--ok);padding:.55rem .8rem;margin:0 0 .5rem}"+
     ".bl-choix{grid-template-columns:repeat(4,1fr)}.bl-choix button{min-height:3.6rem;font-size:1.5rem}"+
-    "@media (prefers-reduced-motion:reduce){.bl-svg .bl-part,.bl-svg .bl-reste{animation-duration:.01s}}";
+    // inclinaison (balance déséquilibrée) : transitions CSS sur le fléau et les deux plateaux
+    ".bl-svg .bl-barre{transform-origin:180px 170px}"+                  // le pivot (PX, PY)
+    ".bl-svg .bl-barre,.bl-svg .bl-cote-g,.bl-svg .bl-cote-d{transition:transform .6s cubic-bezier(.3,1.4,.5,1)}"+
+    ".bl-svg .bl-o{cursor:pointer}"+
+    ".bl-boutons button.bl-bloque{opacity:.45}"+
+    ".bl-boutons button.bl-annuler-op{grid-column:1/-1;border-style:dashed;border-color:var(--ko);color:var(--ko)}"+
+    ".bl-eq.bl-neq{color:var(--ko);font-size:1.18em}"+
+    ".bl-msg.bl-penche{background:var(--ko-bg);color:var(--ko);padding:.55rem .8rem;margin:0 0 .5rem;font-weight:600}"+
+    "@media (prefers-reduced-motion:reduce){.bl-svg .bl-part,.bl-svg .bl-reste{animation-duration:.01s}"+
+      ".bl-svg .bl-barre,.bl-svg .bl-cote-g,.bl-svg .bl-cote-d{transition:none}}";
   document.head.appendChild(st);
 
   // ---------- écriture ----------
@@ -133,17 +144,20 @@
         '<g class="bl-barre"><rect class="bl-fleau" x="'+(PX-DX-14)+'" y="'+(PY-4)+'" width="'+(2*DX+28)+'" height="8" rx="4"/><circle class="bl-pied" cx="'+PX+'" cy="'+PY+'" r="6"/></g>'+
       '</g></svg>';
   }
-  // incline la balance de « deg » degrés (positif : le plateau droit descend)
-  function incliner(svg,deg){
-    var r=deg*Math.PI/180,dy=DX*Math.sin(r);
-    svg.querySelector(".bl-barre").setAttribute("transform","rotate("+deg.toFixed(2)+" "+PX+" "+PY+")");
-    svg.querySelector(".bl-cote-g").setAttribute("transform","translate(0 "+(-dy).toFixed(2)+")");
-    svg.querySelector(".bl-cote-d").setAttribute("transform","translate(0 "+dy.toFixed(2)+")");
+  // incline la balance de « deg » degrés (positif : le plateau droit descend) ; style CSS → transition douce
+  // (sans transition si « net » : juste après un redessin, pour repartir de l'angle courant)
+  function incliner(svg,deg,net){
+    var r=deg*Math.PI/180,dy=DX*Math.sin(r),l=[".bl-barre",".bl-cote-g",".bl-cote-d"].map(function(c){return svg.querySelector(c)});
+    if(net)l.forEach(function(el){el.style.transition="none"});
+    l[0].style.transform="rotate("+deg.toFixed(2)+"deg)";
+    l[1].style.transform="translateY("+(-dy).toFixed(2)+"px)";
+    l[2].style.transform="translateY("+dy.toFixed(2)+"px)";
+    if(net){svg.getBoundingClientRect();l.forEach(function(el){el.style.transition=""})}
   }
-  function animer(duree,etape,fin){
-    var t0=null;
-    function f(t){if(t0===null)t0=t;var k=Math.min(1,(t-t0)/duree);etape(k);if(k<1)requestAnimationFrame(f);else if(fin)fin()}
-    requestAnimationFrame(f);
+  // angle pour une différence de masse (droite − gauche), proportionnel mais borné à ± 12°
+  function angle(diff){
+    if(!diff)return 0;
+    return (diff>0?1:-1)*Math.min(12,4+2*Math.abs(diff));
   }
 
   // ---------- la tâche ----------
@@ -152,22 +166,33 @@
     var mini=minimum(depart),haut=hautPile(depart);
     return function(zone,termine,Hf){
       Hf=Hf||FLASH.outils;
-      var e,hist,occupe,debut=Date.now(),fini=false;
+      // attente : action faite d'un seul côté, pas encore refaite en face → {t:"u"|"x", cote:"g"|"d", n:enlevés de ce côté,
+      //   m:enlevés en face, av:état avant} ; null si la balance est en équilibre
+      var e,hist,occupe,attente,inclin=0,debut=Date.now(),fini=false;
+      var sol=(depart.d.u-depart.g.u)/(depart.g.x-depart.d.x);      // masse d'une boîte x (pour l'angle)
       zone.className="widget bl";
-      zone.innerHTML='<p class="bl-aide">Fais la même chose des deux côtés, jusqu’à avoir <b>une boîte x seule</b> sur un plateau.</p>'+
+      zone.innerHTML='<p class="bl-aide">Enlève des objets d’<b>un</b> plateau (boutons, ou touche un objet), puis fais la même chose sur l’autre, '+
+        'jusqu’à avoir <b>une boîte x seule</b> sur un plateau.</p>'+
         '<div class="bl-dessin"></div><div class="bl-eqs" aria-live="polite"></div><div class="bl-msg" aria-live="polite"></div><div class="bl-zone"></div>'+
         '<div class="bl-pied-txt"><span class="bl-compte"></span></div>';
       var zD=zone.querySelector(".bl-dessin"),zE=zone.querySelector(".bl-eqs"),zM=zone.querySelector(".bl-msg"),zB=zone.querySelector(".bl-zone");
+      var COTE={g:"à gauche",d:"à droite"},NOM={u:["poids 1","poids 1"],x:["boîte x","boîtes x"]};
+      function quoi(t,n){return n+" "+NOM[t][n>1?1:0]}
+      function autre(c){return c==="g"?"d":"g"}
 
       function etapes(){return hist.length-1}
+      function masse(c){return e[c].x*sol+e[c].u}
       function dessiner(marques){
-        zD.innerHTML=svgBalance(e,marques,"Balance en équilibre : "+equation(e),haut);
+        zD.innerHTML=svgBalance(e,marques,(attente?"Balance déséquilibrée : ":"Balance en équilibre : ")+equation(e),haut);
+        incliner(zD.querySelector("svg"),inclin,true);               // repart de l'angle courant, sans à-coup
       }
+      // la balance prend l'inclinaison de l'état actuel (transition CSS)
+      function reincliner(){inclin=angle(masse("d")-masse("g"));incliner(zD.querySelector("svg"),inclin)}
       function ecrire(){
         zE.innerHTML=hist.map(function(h,i){
           return '<span class="bl-pas">'+(h.op?'<span class="bl-op"><small>'+nomOp(h.op)+'</small>⇔</span>':'')+
-            '<span class="bl-eq'+(i===hist.length-1?' bl-act':'')+'">'+equation(h.e)+'</span></span>';
-        }).join("");
+            '<span class="bl-eq'+(i===hist.length-1&&!attente?' bl-act':'')+'">'+equation(h.e)+'</span></span>';
+        }).join("")+(attente?'<span class="bl-pas"><span class="bl-eq bl-neq">'+equation(e).replace(" = "," ≠ ")+'</span></span>':'');
         zone.querySelector(".bl-compte").textContent="Étapes : "+etapes();
       }
       function message(txt,cls){zM.innerHTML=txt||"";zM.className="bl-msg"+(txt?" "+(cls||"ko"):"")}
@@ -176,77 +201,110 @@
         b.addEventListener("click",function(ev){ev.stopPropagation();if(fini||occupe||Date.now()-debut<400)return;f(b)});
         return b;
       }
+      // une colonne par plateau : gauche | droite
       function boutons(){
         zB.className="bl-boutons";zB.innerHTML="";
-        zB.appendChild(bouton('<b>− 1</b><small>des deux côtés</small>',"bl-moins1",function(){agir("u")}));
-        zB.appendChild(bouton('<b>− x</b><small>des deux côtés</small>',"bl-moinsx",function(){agir("x")}));
-        zB.appendChild(bouton('<b>÷</b><small>partager en groupes</small>',"bl-partager",groupes));
+        [["u","1"],["x","x"]].forEach(function(r){
+          ["g","d"].forEach(function(c){
+            var bloque=attente&&attente.t!==r[0];
+            zB.appendChild(bouton('<b>− '+r[1]+'</b><small>'+COTE[c]+'</small>',"bl-moins"+r[1]+"-"+c+(bloque?" bl-bloque":""),function(){enlever(r[0],c)}));
+          });
+        });
+        zB.appendChild(bouton('<b>÷</b><small>partager en groupes</small>',"bl-partager"+(attente?" bl-bloque":""),function(){
+          if(attente){rappel(true);return}groupes()}));
         zB.appendChild(bouton('<b>↺</b><small>recommencer</small>',"bl-sec bl-recommencer",function(){init();message("On recommence depuis le début.","ok")}));
+        if(attente)zB.appendChild(bouton('<b>↶ Annuler</b><small>remettre ce que j’ai enlevé '+COTE[attente.cote]+'</small>',"bl-annuler-op",annuler));
       }
       function groupes(){
         message("");
-        zB.className="bl-boutons bl-groupes";zB.innerHTML="<p>Partager chaque plateau en combien de groupes égaux ?</p>";
+        zB.className="bl-boutons bl-groupes";zB.innerHTML="<p>Partager chaque plateau en combien de groupes égaux ?</p>";
         [2,3,4,5,6].forEach(function(n){zB.appendChild(bouton("<b>"+n+"</b>","bl-n"+n,function(){boutons();agir("d",n)}))});
         zB.appendChild(bouton("Annuler","bl-sec bl-annuler",boutons));
       }
+      // toucher un objet sur un plateau = l'enlever de ce plateau
+      zD.addEventListener("click",function(ev){
+        var o=ev.target.closest&&ev.target.closest(".bl-o"),c=o&&o.closest(".bl-cote-g,.bl-cote-d");
+        if(!o||!c||fini||occupe||Date.now()-debut<400||!zB.classList.contains("bl-boutons")||zB.classList.contains("bl-groupes"))return;
+        enlever(o.classList.contains("bl-boite")?"x":"u",c.classList.contains("bl-cote-g")?"g":"d");
+      });
 
-      // la balance penche vers le côté le plus lourd (démonstration d'une action faite d'un seul côté), puis revient
-      // (les boutons restent actifs : une vraie action redessine la balance, droite)
-      function pencher(sens){
-        var svg=zD.querySelector("svg"),amp=9*sens;
-        if(svg.penche)return;
-        svg.penche=true;
-        animer(450,function(k){incliner(svg,amp*Math.sin(k*Math.PI/2))},function(){
-          setTimeout(function(){animer(450,function(k){incliner(svg,amp*Math.cos(k*Math.PI/2))},function(){svg.penche=false})},650);
-        });
+      // message tant que la balance penche
+      function rappel(bloque){
+        var a=attente,reste=a.n-a.m,f=COTE[autre(a.cote)];
+        message((bloque?"D’abord, rééquilibre la balance ! ":"La balance n’est plus en équilibre ! ")+
+          "Tu as enlevé "+quoi(a.t,a.n)+" "+COTE[a.cote]+" : fais la même chose de l’autre côté "+
+          "(encore "+quoi(a.t,reste)+" à enlever "+f+"), ou annule.","bl-penche");
+      }
+      // enlever un objet (t = "u" ou "x") d'UN plateau
+      function enlever(t,c){
+        var a=attente;
+        if(a&&a.t!==t){rappel(true);return}
+        if(!e[c][t]){
+          if(a&&c!==a.cote)message("Il n’y a plus de "+NOM[t][1]+" "+COTE[c]+" : impossible de rééquilibrer comme ça. Annule ce que tu as fait "+COTE[a.cote]+".");
+          else message("Il n’y a pas de "+NOM[t][0]+" "+COTE[c]+".");
+          return;
+        }
+        var marques={g:{x:{},u:{}},d:{x:{},u:{}}};
+        marques[c][t][e[c][t]-1]="bl-part";
+        if(!a)a=attente={t:t,cote:c,n:0,m:0,av:copie(e)};
+        if(c===a.cote)a.n++;else a.m++;
+        var av=copie(e);e[c][t]--;
+        var equilibre=a.m===a.n;
+        if(equilibre){                                     // même chose des deux côtés : une étape de plus
+          attente=null;
+          var der=hist[hist.length-1];
+          if(der.op&&der.op.t===t){der.op.n+=a.n;der.e=copie(e)}   // plusieurs « − 1 » de suite : une seule étape
+          else hist.push({op:{t:t,n:a.n},e:copie(e)});
+        }
+        // animation : l'objet s'envole, puis la balance se redessine et s'incline (ou se redresse)
+        occupe=true;
+        var sv=e;e=av;dessiner(marques);e=sv;ecrire();boutons();
+        if(equilibre)message("Équilibre retrouvé : tu as enlevé "+quoi(t,a.n)+" de chaque côté. ✓","ok");
+        else if(a.m===0&&!e[autre(c)][t])message("La balance penche, et il n’y a pas de "+NOM[t][0]+" "+COTE[autre(c)]+
+          " pour faire la même chose : annule.","bl-penche");
+        else rappel();
+        setTimeout(function(){
+          occupe=false;
+          dessiner();reincliner();
+          if(!attente){var v=isole(e);if(v!==null)valeur(v)}
+        },430);
+      }
+      function annuler(){
+        if(!attente)return;
+        e=attente.av;attente=null;
+        dessiner();reincliner();ecrire();boutons();
+        message("C’est annulé : la balance est de nouveau en équilibre.","ok");
       }
 
+      // partager : toujours des deux côtés à la fois (balance en équilibre seulement)
       function agir(t,n){
         var g=e.g,d=e.d,av=copie(e),marques={g:{x:{},u:{}},d:{x:{},u:{}}};
-        if(t==="u"||t==="x"){
-          var nom=t==="u"?"poids 1":"boîte x",nomPl=t==="u"?"poids 1":"boîtes x";
-          if(!g[t]&&!d[t]){message("Il n’y a plus de "+nomPl+" sur la balance.");return}
-          if(!g[t]||!d[t]){
-            var vide=g[t]?"droite":"gauche";
-            message("À "+vide+", il n’y a pas de "+nom+". En enlever un seulement à "+(vide==="droite"?"gauche":"droite")+" ferait pencher la balance : ce que tu fais d’un côté, fais-le de l’autre !");
-            pencher(g[t]?1:-1);                // le côté qui perd un objet remonte
-            return;
-          }
-          message("");
-          marques.g[t][g[t]-1]="bl-part";marques.d[t][d[t]-1]="bl-part";
-          g[t]--;d[t]--;
-          var der=hist[hist.length-1];
-          if(der.op&&der.op.t===t){der.op.n++;der.e=copie(e)}       // plusieurs « − 1 » de suite : une seule étape
-          else hist.push({op:{t:t,n:1},e:copie(e)});
-        }else{
-          var pas=[g.x,g.u,d.x,d.u].filter(function(v){return v%n!==0});
-          if(pas.length){
-            var quoi=[];
-            [["à gauche",g],["à droite",d]].forEach(function(c){
-              if(c[1].x%n)quoi.push(pluriel(c[1].x,"boîte")+" "+c[0]);
-              if(c[1].u%n)quoi.push(pluriel(c[1].u,"poids")+" "+c[0]);
-            });
-            message("On ne peut pas partager "+quoi.join(" et ")+" en "+n+" groupes égaux.");
-            return;
-          }
-          message("");
-          ["g","d"].forEach(function(c){["x","u"].forEach(function(k){
-            var tot=av[c][k],garde=tot/n;
-            for(var i=0;i<tot;i++)marques[c][k][i]=i<garde?"bl-reste":"bl-part";
-          })});
-          g.x/=n;g.u/=n;d.x/=n;d.u/=n;
-          hist.push({op:{t:"d",n:n},e:copie(e)});
+        var pas=[g.x,g.u,d.x,d.u].filter(function(v){return v%n!==0});
+        if(pas.length){
+          var lq=[];
+          [["à gauche",g],["à droite",d]].forEach(function(c){
+            if(c[1].x%n)lq.push(pluriel(c[1].x,"boîte")+" "+c[0]);
+            if(c[1].u%n)lq.push(pluriel(c[1].u,"poids")+" "+c[0]);
+          });
+          message("On ne peut pas partager "+lq.join(" et ")+" en "+n+" groupes égaux.");
+          return;
         }
+        message("");
+        ["g","d"].forEach(function(c){["x","u"].forEach(function(k){
+          var tot=av[c][k],garde=tot/n;
+          for(var i=0;i<tot;i++)marques[c][k][i]=i<garde?"bl-reste":"bl-part";
+        })});
+        g.x/=n;g.u/=n;d.x/=n;d.u/=n;
+        hist.push({op:{t:"d",n:n},e:copie(e)});
         // animation : les objets enlevés s'envolent, puis la balance se redessine
         occupe=true;
         var sv=e;e=av;dessiner(marques);e=sv;ecrire();
         setTimeout(function(){
           occupe=false;
-          var m={g:{x:{},u:{}},d:{x:{},u:{}}};
-          dessiner(m);
+          dessiner();
           var v=isole(e);
           if(v!==null)valeur(v);
-        },t==="d"?560:430);
+        },560);
       }
 
       // x est seul : l'élève choisit sa valeur
@@ -272,8 +330,8 @@
       }
 
       function init(){
-        e=copie(depart);hist=[{op:null,e:copie(e)}];occupe=false;
-        message("");dessiner();ecrire();boutons();
+        e=copie(depart);hist=[{op:null,e:copie(e)}];occupe=false;attente=null;
+        message("");dessiner();reincliner();ecrire();boutons();
       }
       init();
       // petit écran : si les boutons sont sous le bord, on fait défiler juste assez (la question reste visible)
