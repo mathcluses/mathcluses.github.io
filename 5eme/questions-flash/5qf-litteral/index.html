@@ -18,6 +18,7 @@
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
 <script src="../../../6eme/questions-flash/commun/resolution.js"></script>
+<script src="../../../6eme/questions-flash/commun/balance.js"></script>
 <script>
 (function(){
   var O=FLASH.outils, A=ALG, R=FRAC;
@@ -157,6 +158,10 @@
             return { q: k+" × "+(a+1)+" − "+k+" × "+a+" = ?", r:k, pieges:[k*a,1],
                      correction: k+" × ("+(a+1)+" − "+a+") = "+k+" × 1 = "+k+"." };
           } }
+      ]},
+
+      { groupe: "Équations", nom: "Équations sur une balance", nb: 5, image: BALANCE.icone(), types: [
+        BALANCE.type("x+b=c"), BALANCE.type("ax=c"), BALANCE.type("ax+b=c"), BALANCE.type("ax+b=c")
       ]},
 
       { groupe: "Équations", nom: "Équations en une étape", image: "x+7=12", types: [

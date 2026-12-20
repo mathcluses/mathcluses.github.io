@@ -18,6 +18,7 @@
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
 <script src="../../../6eme/questions-flash/commun/resolution.js"></script>
+<script src="../../../6eme/questions-flash/commun/balance.js"></script>
 <script>
 (function(){
   var O=FLASH.outils, A=ALG, R=FRAC;
@@ -71,6 +72,10 @@
             return { q: "Factorise : "+O.nw(e), choix:choix(r,f), r:r, large:true,
                      correction: (forme?"x":k)+" est le facteur commun aux deux termes : "+e+" = "+r+"." };
           } }
+      ]},
+
+      { groupe: "Rappels", nom: "Rappel : équations sur une balance", affiche: "Équations sur une balance", nb: 4, image: BALANCE.icone(), types: [
+        BALANCE.type("ax+b=c"), BALANCE.type("ax+b=cx+d")
       ]},
 
       { groupe: "Équations", nom: "Équations du 1er degré (en étapes)", affiche: "ax + b = cx + d · en étapes", nb: 6, image: "4x+8=18", types: [
