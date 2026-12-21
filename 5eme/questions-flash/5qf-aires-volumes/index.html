@@ -10,7 +10,7 @@
 <!--
   QUESTIONS FLASH 5e : AIRES, PÉRIMÈTRES ET VOLUMES
   Programme du cycle 4 (5e) : aire du triangle, du parallélogramme, du disque ; périmètre du cercle ;
-  prisme droit et cylindre (reconnaître, volume) ; conversions d'unités d'aire, de volume et de contenance.
+  pavé droit et cube (volume, en litres), patrons de cube, prisme droit et cylindre (reconnaître, volume) ; conversions d'unités d'aire, de volume et de contenance.
   Avec π : la réponse est donnée « en fonction de π » (ex. 25π cm²) pour éviter les calculs à la calculatrice.
 -->
 <main id="flash"></main>
@@ -21,6 +21,44 @@
   function nb(x){return O.nb(Math.round(x*1e6)/1e6)}
   function pi(k,u){return (k===1?"":nb(k))+"π "+u}
   function choixPi(bon,faux,u){var l=[bon];faux.forEach(function(k){var t=pi(k,u);if(k>0&&l.indexOf(t)<0&&l.length<6)l.push(t)});return l}
+
+  // ----- Patrons de cube -----
+  // Un assemblage de 6 carrés est un patron de cube si, en « roulant » un cube sur ses carrés, chaque carré touche
+  // une face différente. (Sinon deux carrés tombent sur la même face : on ne peut pas fermer le cube.)
+  var ROULER={e:function(d){return {b:d.e,hh:d.o,n:d.n,s:d.s,e:d.hh,o:d.b}},o:function(d){return {b:d.o,hh:d.e,n:d.n,s:d.s,e:d.b,o:d.hh}},
+              s:function(d){return {b:d.s,hh:d.n,n:d.b,s:d.hh,e:d.e,o:d.o}},n:function(d){return {b:d.n,hh:d.s,n:d.hh,s:d.b,e:d.e,o:d.o}}};
+  function faces(cases){   // face du cube (0 à 5) touchée par chaque carré ; 0/1, 2/3, 4/5 sont des faces opposées
+    var cle=function(c){return c[0]+","+c[1]},vu={},res={},file=[[cases[0],{b:0,hh:1,n:2,s:3,e:4,o:5}]];
+    vu[cle(cases[0])]=1;
+    while(file.length){
+      var t=file.shift(),c=t[0],d=t[1];res[cle(c)]=d.b;
+      [["e",1,0],["o",-1,0],["s",0,1],["n",0,-1]].forEach(function(m){
+        var v=[c[0]+m[1],c[1]+m[2]];
+        if(!vu[cle(v)]&&cases.some(function(x){return x[0]===v[0]&&x[1]===v[1]})){vu[cle(v)]=1;file.push([v,ROULER[m[0]](d)])}
+      });
+    }
+    return cases.map(function(c){return res[cle(c)]});
+  }
+  function estPatron(cases){var f=faces(cases);return f.filter(function(x,i){return f.indexOf(x)===i}).length===6}
+  function hexomino(h){   // 6 carrés accolés, au hasard, dans un rectangle d'au plus 5 × 4
+    for(;;){
+      var c=[[0,0]];
+      while(c.length<6){var p=h.choix(c),d=h.choix([[1,0],[-1,0],[0,1],[0,-1]]),v=[p[0]+d[0],p[1]+d[1]];
+        if(!c.some(function(x){return x[0]===v[0]&&x[1]===v[1]}))c.push(v)}
+      var mx=Math.min.apply(null,c.map(function(x){return x[0]})),my=Math.min.apply(null,c.map(function(x){return x[1]}));
+      c=c.map(function(x){return [x[0]-mx,x[1]-my]});
+      if(Math.max.apply(null,c.map(function(x){return x[0]}))<=4&&Math.max.apply(null,c.map(function(x){return x[1]}))<=3)return c;
+    }
+  }
+  function cleForme(c){return c.map(function(x){return x[0]+","+x[1]}).sort().join(" ")}
+  function dessinPatron(c,u,ox,oy,lettres){
+    var s="";
+    c.forEach(function(x,i){
+      s+='<rect x="'+(ox+x[0]*u)+'" y="'+(oy+x[1]*u)+'" width="'+u+'" height="'+u+'" fill="rgba(99,102,241,.35)" stroke="#e8ecff" stroke-width="1.5"/>';
+      if(lettres)s+='<text x="'+(ox+x[0]*u+u/2)+'" y="'+(oy+x[1]*u+u/2+6)+'" text-anchor="middle" font-weight="700" font-size="17">'+lettres[i]+'</text>';
+    });
+    return s;
+  }
 
   FLASH.chapitre({
     niveau: "5e",
@@ -72,6 +110,54 @@
             var r=h.choix([1,2,3,5,10]),v=Math.round(Math.PI*r*r);
             return { q: "Une valeur approchée de l’aire d’un disque de rayon "+r+" cm est…", r:v, pieges:[Math.round(2*Math.PI*r),Math.round(Math.PI*r),r*r],
                      correction: "π × "+r+"² ≈ 3,14 × "+(r*r)+" ≈ "+v+" cm²." };
+          } }
+      ]},
+
+      { groupe: "Volumes", nom: "Pavé droit et cube", image: "L×l×h", types: [
+        { nom: "Volume d’un pavé droit",
+          gen: function(h){
+            var L=h.rnd(3,12),l=h.rnd(2,8),H=h.rnd(2,10);
+            return { q: "Un pavé droit mesure "+L+" cm de long, "+l+" cm de large et "+H+" cm de haut. Quel est son volume (en cm³)&nbsp;?", r:L*l*H, pieges:[L+l+H,L*l,2*(L*l+L*H+l*H),L*l*H/2],
+                     correction: "Volume = longueur × largeur × hauteur = "+L+" × "+l+" × "+H+" = "+nb(L*l*H)+" cm³." };
+          } },
+        { nom: "Volume d’un cube",
+          gen: function(h){
+            var c=h.rnd(2,10);
+            return { q: "Quel est le volume d’un cube d’arête "+c+" cm (en cm³)&nbsp;?", r:c*c*c, pieges:[3*c,c*c,6*c*c,12*c].filter(function(x){return x!==c*c*c}),
+                     correction: "Volume = arête × arête × arête = "+c+" × "+c+" × "+c+" = "+c+"³ = "+nb(c*c*c)+" cm³." };
+          } },
+        { nom: "Volume en litres",
+          gen: function(h){
+            if(h.rnd(0,2)===0){var c=h.choix([10,20,30]);
+              return { q: "Combien de litres peut contenir un cube d’arête "+c+" cm&nbsp;?", r:c*c*c/1000, pieges:[c*c*c/100,c/10,3*c/10,c*c*c],
+                       correction: "Volume = "+c+" × "+c+" × "+c+" = "+nb(c*c*c)+" cm³, et 1 L = 1 dm³ = 1 000 cm³ : "+nb(c*c*c)+" cm³ = "+nb(c*c*c/1000)+" L."+(c===10?" (Un cube de 10 cm d’arête, c’est 1 dm³ = 1 L.)":"") };}
+            var L=10*h.rnd(3,8),l=10*h.rnd(2,4),H=10*h.rnd(2,5),V=L*l*H;
+            return { q: "Un aquarium a la forme d’un pavé droit de "+L+" cm × "+l+" cm × "+H+" cm. Combien de litres d’eau peut-il contenir&nbsp;?", r:V/1000, pieges:[V/100,V/10000,(L+l+H)/10],
+                     correction: "Volume = "+L+" × "+l+" × "+H+" = "+nb(V)+" cm³. Or 1 L = 1 000 cm³, donc "+nb(V)+" cm³ = "+nb(V/1000)+" L." };
+          } }
+      ]},
+
+      { groupe: "Volumes", nom: "Patrons", image: "✚", types: [
+        { nom: "Lequel est un patron de cube ?",
+          gen: function(h){
+            var bon,faux=[],vus={},essais=0;
+            while((!bon||faux.length<3)&&essais<400){essais++;
+              var c=hexomino(h),k=cleForme(c);if(vus[k])continue;vus[k]=1;
+              if(estPatron(c)){if(!bon)bon=c}else if(faux.length<3)faux.push(c)}
+            if(!bon||faux.length<3)return this.gen(h);
+            var l=O.melange([bon].concat(faux)),L=["A","B","C","D"],u=17,svg='<svg class="fig" viewBox="0 0 236 194" width="236" role="img" aria-label="quatre assemblages de 6 carrés, A, B, C et D">';
+            l.forEach(function(c,i){var ox=8+(i%2)*120,oy=18+Math.floor(i/2)*96;svg+='<text x="'+ox+'" y="'+(oy-4)+'" font-weight="700" fill="#fbbf24">'+L[i]+'</text>'+dessinPatron(c,u,ox+14,oy,null)});
+            var r=L[l.indexOf(bon)];
+            return { q: "Lequel de ces dessins est un patron de cube&nbsp;?"+svg+"</svg>", choix:L, r:r,
+                     correction: "Le dessin "+r+" se replie en cube : chaque carré devient une face différente. Pour les autres, deux carrés viendraient sur la même face du cube (et une face resterait ouverte)." };
+          } },
+        { nom: "Face opposée",
+          gen: function(h){
+            var c;do{c=hexomino(h)}while(!estPatron(c));
+            var f=faces(c),L=O.melange(["A","B","C","D","E","F"]),i=h.rnd(0,5),opp=f[i]%2?f[i]-1:f[i]+1,r=L[f.indexOf(opp)];
+            var u=30,svg='<svg class="fig" viewBox="0 0 '+(10+5*u)+' '+(10+4*u)+'" width="'+(10+5*u)+'" role="img" aria-label="patron de cube">'+dessinPatron(c,u,5,5,L)+'</svg>';
+            return { q: "On replie ce patron pour fabriquer un cube. Quelle face sera opposée à la face "+L[i]+"&nbsp;?"+svg, choix:L.filter(function(x){return x!==L[i]}).sort(), r:r,
+                     correction: "En repliant, la face "+r+" arrive en face de la face "+L[i]+". Astuce : deux faces séparées par une seule face sur une même ligne du patron sont opposées." };
           } }
       ]},
 

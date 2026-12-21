@@ -10,7 +10,8 @@
 <!--
   QUESTIONS FLASH 3e : ESPACE ET FORMULES
   Chapitre 14 du cours de 3e : rappels (unités d'aire et de volume, aires et volumes des solides usuels),
-  sphère et boule (aire 4πr², volume 4/3 πr³), sections de solides par un plan.
+  sphère et boule (aire 4πr², volume 4/3 πr³), sections de solides par un plan ;
+  grandeurs composées (km/h et m/s, débit, énergie en kWh, masse volumique).
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
@@ -101,6 +102,40 @@
             var faux=q==="l’aire"?["4 × π × "+D+"²","π × "+(D/2)+"²","4 × π × "+D]:["4/3 × π × "+D+"³","4 × π × "+(D/2)+"²","π × "+(D/2)+"³"];
             return { q: "Une boule a un diamètre de "+D+" cm. Quel calcul donne "+q+(q==="l’aire"?" de sa surface":"")+" ?", choix:O.melange([r].concat(faux)), r:r, large:true,
                      correction: "Attention : les formules utilisent le rayon, r = "+D+" ÷ 2 = "+(D/2)+" cm. "+r+"." };
+          } }
+      ]},
+
+      { groupe: "Grandeurs composées", nom: "Vitesse, débit, énergie, masse volumique", affiche: "Grandeurs composées", image: "km/h → m/s", types: [
+        { nom: "km/h et m/s",
+          gen: function(h){
+            var c=h.choix([[18,5],[36,10],[54,15],[72,20],[90,25],[108,30],[144,40],[180,50]]);
+            if(h.rnd(0,1))return { q: "Convertis "+c[0]+" km/h en m/s.", r:c[1], pieges:[c[0]*3.6,c[0]/60,c[0]*1000/60,c[0]/10].map(function(x){return Math.round(x*100)/100}).filter(function(x){return x!==c[1]}),
+                     correction: c[0]+" km/h = "+n(c[0]*1000)+" m en 3 600 s, soit "+n(c[0]*1000)+" ÷ 3 600 = "+c[1]+" m/s (on divise par 3,6)." };
+            return { q: "Convertis "+c[1]+" m/s en km/h.", r:c[0], pieges:[Math.round(c[1]/3.6*100)/100,c[1]*60,c[1]*3600/100].filter(function(x){return x!==c[0]}),
+                     correction: c[1]+" m/s = "+c[1]+" × 3 600 = "+n(c[1]*3600)+" m en 1 h, soit "+c[0]+" km/h (on multiplie par 3,6)." };
+          } },
+        { nom: "Débit",
+          gen: function(h){
+            var d=h.choix([6,8,10,12,15,20]),t=h.rnd(3,12),f=h.rnd(0,1);
+            if(f)return { q: "Un robinet a un débit de "+d+" L/min. Quel volume d’eau coule en "+t+" min, en litres ?", r:d*t, pieges:[d+t,d*t*60,d*10].filter(function(x){return x!==d*t}),
+                     correction: "Volume = débit × durée = "+d+" × "+t+" = "+(d*t)+" L." };
+            return { q: "Un robinet remplit un bac de "+(d*t)+" L en "+t+" min. Quel est son débit, en L/min ?", r:d, pieges:[d*t*t,d+t,t].filter(function(x){return x!==d}),
+                     correction: "Débit = volume ÷ durée = "+(d*t)+" ÷ "+t+" = "+d+" L/min." };
+          } },
+        { nom: "Énergie (kWh)",
+          gen: function(h){
+            var P=h.choix([[500,0.5],[1000,1],[1500,1.5],[2000,2],[2500,2.5],[3000,3]]),t=h.choix([2,3,4,6]),E=P[1]*t;
+            return { q: "Un appareil de puissance "+n(P[0])+" W fonctionne pendant "+t+" h. Quelle énergie consomme-t-il, en kWh ?", r:E, pieges:[P[0]*t,P[1]/t,E*10,P[1]+t].map(function(x){return Math.round(x*1e4)/1e4}).filter(function(x){return x!==E}),
+                     correction: n(P[0])+" W = "+n(P[1])+" kW. Énergie = puissance × durée = "+n(P[1])+" kW × "+t+" h = "+n(E)+" kWh." };
+          } },
+        { nom: "Masse volumique",
+          gen: function(h){
+            var c=h.choix([["d’huile",0.9],["d’eau",1],["de lait",1.03],["d’éthanol",0.8],["de miel",1.4]]),f=h.rnd(0,1);
+            if(f)return { q: "1 L "+c[0]+" a une masse de "+n(c[1]*1000)+" g. Quelle est sa masse volumique, en g/cm³ ?", r:c[1], pieges:[c[1]*1000,c[1]*10,c[1]*100].filter(function(x){return x!==c[1]}),
+                     correction: "1 L = 1 000 cm³ : "+n(c[1]*1000)+" g ÷ 1 000 cm³ = "+n(c[1])+" g/cm³." };
+            var V=h.choix([2,3,5,10]);
+            return { q: "La masse volumique "+(c[0].indexOf("d’")===0?c[0].replace(/^d’/,"de l’"):c[0].replace(/^de /,"du "))+" est de "+n(c[1])+" kg/L. Quelle est la masse de "+V+" L "+c[0]+", en kg ?", r:Math.round(c[1]*V*100)/100, pieges:[Math.round(V/c[1]*100)/100,V,Math.round(c[1]*V*1000)].filter(function(x){return Math.abs(x-c[1]*V)>1e-9}),
+                     correction: "Masse = masse volumique × volume = "+n(c[1])+" × "+V+" = "+n(c[1]*V)+" kg." };
           } }
       ]},
 
