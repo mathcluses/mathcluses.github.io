@@ -136,6 +136,25 @@
             var t=h.rnd(12,30),e=h.rnd(2,t-2),g=pgcd(e,t);
             return { q: e+" élèves sur "+t+" ont un chien. Quelle est la fréquence des élèves qui ont un chien (fraction irréductible) ?", fraction:[e/g,t/g], pieges:[[t-e,t],[e,t-e]].map(function(p){var k=pgcd(p[0],p[1]);return [p[0]/k,p[1]/k]}),
                      correction: "Fréquence = "+O.frac(e,t)+(g>1?" = "+O.frac(e/g,t/g):"")+"." };
+          } },
+        { nom: "Fréquence en écriture décimale",
+          tuto: function(h){
+            var t=h.choix([10,20,25,50,4,5]),e;do{e=h.rnd(1,t-1)}while(String(e/t).length>4);
+            var k=100/t;
+            return { titre: "Une fréquence en écriture décimale", r:e/t, etapes: [
+              { dit: e+" élèves sur "+t+" font du sport le mercredi. Quelle est la fréquence, en écriture décimale ?", lignes: [e+" élèves sur "+t] },
+              { dit: "La fréquence, c’est l’effectif divisé par l’effectif total.", lignes: ["Fréquence = "+fr("[["+e+"]]","[["+t+"]]")+" = "+e+" ÷ "+t] },
+              { dit: "Astuce : on écrit la fraction sur 100, en multipliant en haut et en bas par "+nb(k)+".", lignes: [fr(e,t)+" = "+fr(e+" × "+nb(k),t+" × "+nb(k))+" = "+fr(nb(e*k),100)] },
+              { dit: nb(e*k)+" centièmes, c’est "+nb(e/t)+".", lignes: [fr(nb(e*k),100)+" = [["+nb(e/t)+"]]"] },
+              { dit: "Piège : une fréquence est toujours entre 0 et 1. Ce n’est pas "+nb(e*k)+" : ça, c’est le pourcentage.", lignes: ["!!Entre 0 et 1 ("+nb(e/t)+" = "+nb(e*k)+" %)!!"] },
+              { dit: "La fréquence est "+nb(e/t)+".", lignes: ["Fréquence = {{"+nb(e/t)+"}}"] } ] };
+          },
+          gen: function(h){
+            var t=h.choix([10,20,25,50,4,5,40]),e;do{e=h.rnd(1,t-1)}while(String(e/t).length>5);
+            var f=e/t,sujet=h.choix([["viennent en bus","qui viennent en bus"],["mangent à la cantine","qui mangent à la cantine"],["ont un animal","qui ont un animal"],["font du foot","qui font du foot"]]);
+            return { q: "Sur "+t+" élèves, "+e+" "+sujet[0]+". Quelle est la fréquence des élèves "+sujet[1]+" (en écriture décimale) ?", r:f,
+                     pieges:[Math.round(f*10000)/100,Math.round((1-f)*1000)/1000,e/10===f?e/100:e/10],
+                     correction: "Fréquence = "+O.frac(e,t)+" = "+e+" ÷ "+t+" = "+nb(f)+" (soit "+nb(Math.round(f*10000)/100)+" %)." };
           } }
       ]},
 
