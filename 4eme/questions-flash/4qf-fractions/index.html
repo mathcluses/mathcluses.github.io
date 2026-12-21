@@ -379,6 +379,40 @@
     }
   };
 
+  // ---- Nombres premiers et décomposition (repères 4e : nombres premiers ≤ 100, décomposition, fraction irréductible)
+  var EXP=["","","²","³","⁴","⁵","⁶","⁷"];
+  // décomposition de n : [[2,2],[3,1],[7,1]] pour 84
+  function decomp(n){var l=[],p=2;while(n>1){if(n%p===0){var e=0;while(n%p===0){n/=p;e++}l.push([p,e])}p++}return l}
+  // écriture « 2² × 3 × 7 » (liste de [facteur, exposant], dans l'ordre donné)
+  function ecrD(l){return l.map(function(f){return f[0]+EXP[f[1]]}).join(" × ")}
+  function valD(l){return l.reduce(function(v,f){return v*Math.pow(f[0],f[1])},1)}
+  // les divisions successives par des nombres premiers : 84 ÷ 2 = 42 ; 42 ÷ 2 = 21…
+  function divisions(n){var l=[],p=2;while(n>1){if(n%p===0){l.push(n+" ÷ "+p+" = "+(n/p));n/=p}else p++}return l}
+  // un nombre de 12 à 400 qui a au moins 3 facteurs premiers (avec répétition), dont un carré au moins une fois sur deux
+  function aDecomposer(h){
+    var n;do{n=h.rnd(12,400);var d=decomp(n),nb=d.reduce(function(s,f){return s+f[1]},0)}
+    while(nb<3||d.length<2||d.some(function(f){return f[1]>5})||d[d.length-1][0]>13||(h.rnd(0,1)&&!d.some(function(f){return f[1]>1})));
+    return n;
+  }
+  // propositions de décomposition (fausses : un facteur non premier, un exposant faux, un facteur premier remplacé)
+  function choixDecomp(h,n){
+    var d=decomp(n),bonne=ecrD(d),l=[bonne];
+    function ajoute(s){if(l.indexOf(s)<0&&l.length<5)l.push(s)}
+    // facteur non premier (produit juste mais pas « premier ») : on regroupe deux facteurs
+    var i=d.findIndex(function(f){return f[1]>1});
+    if(i>=0){var q=d.map(function(f){return f.slice()});q[i][1]-=2;var g=[[d[i][0]*d[i][0],1]].concat(q.filter(function(f){return f[1]>0}));ajoute(g.map(function(f){return f[0]+EXP[f[1]]}).join(" × "))}
+    else{var g2=[[d[0][0]*d[1][0],1]].concat(d.slice(2));ajoute(ecrD(g2))}
+    // exposant faux
+    var j=h.rnd(0,d.length-1),e1=d.map(function(f){return f.slice()});e1[j][1]+=(e1[j][1]>1&&h.rnd(0,1))?-1:1;ajoute(ecrD(e1));
+    // tous les exposants oubliés
+    if(d.some(function(f){return f[1]>1}))ajoute(d.map(function(f){return f[0]}).join(" × "));
+    // un facteur premier remplacé par le suivant
+    var P=[2,3,5,7,11,13,17],k=h.rnd(0,d.length-1),e2=d.map(function(f){return f.slice()});
+    var nv=P[P.indexOf(e2[k][0])+1];if(nv&&!d.some(function(f){return f[0]===nv})){e2[k][0]=nv;ajoute(ecrD(e2))}
+    var e3=d.map(function(f){return f.slice()});e3[d.length-1][1]+=1;ajoute(ecrD(e3));
+    return l;
+  }
+
   FLASH.chapitre({
     niveau: "4e",
     titre: "Fractions et inverse",
@@ -425,6 +459,68 @@
             return compare(h,S(f1[0],f1[1]),v1,S(f2[0],f2[1]),v2,
               v1*v2<0?"Un nombre négatif est toujours plus petit qu’un nombre positif.":
               "Sur "+R.ppcm(f1[1],f2[1])+" : "+S(f1[0]*R.ppcm(f1[1],f2[1])/f1[1],R.ppcm(f1[1],f2[1]))+" et "+S(f2[0]*R.ppcm(f1[1],f2[1])/f2[1],R.ppcm(f1[1],f2[1]))+(v1<0?" (entre deux négatifs, le plus petit est celui qui est le plus loin de 0).":"."));
+          } }
+      ]},
+
+      // =================================================================== NOMBRES PREMIERS
+      { groupe: "Nombres premiers", nom: "Nombres premiers et décomposition", image: "84 = 2² × 3 × 7", types: [
+        { nom: "Décomposer en facteurs premiers",
+          tuto: function(h){
+            var n=aDecomposer(h),d=decomp(n),r=ecrD(d);
+            return { titre: "Décomposer en produit de facteurs premiers", r:r, etapes: [
+              { dit: "On veut écrire "+n+" comme un produit de nombres premiers.", lignes: ["Décompose "+n+" en facteurs premiers"] },
+              { dit: "Rappel : les premiers nombres premiers sont 2, 3, 5, 7, 11, 13…", lignes: ["Nombres premiers : 2 ; 3 ; 5 ; 7 ; 11 ; 13 ; 17 ; 19…"] },
+              { dit: "On divise par le plus petit nombre premier possible, encore et encore, jusqu’à obtenir 1.", lignes: divisions(n) },
+              { dit: "On écrit le produit de tous les diviseurs utilisés, avec des puissances quand un facteur se répète.",
+                lignes: [O.nw(n+" = "+divisions(n).map(function(s){return s.split(" ÷ ")[1].split(" =")[0]}).join(" × "))] },
+              { dit: "Piège : 4, 6, 9 ou 15 ne sont pas premiers. Il faut les décomposer encore.", lignes: ["!!4 = 2 × 2 : ce n’est pas un facteur premier!!"] },
+              { dit: "La décomposition de "+n+" est "+r+".", lignes: [O.nw(n+" = {{"+r+"}}")] } ] };
+          },
+          gen: function(h){
+            var n=aDecomposer(h),r=ecrD(decomp(n));
+            return { q: "Quelle est la décomposition de "+n+" en produit de facteurs premiers ?", choix:choixDecomp(h,n), r:r, large:true,
+                     correction: divisions(n).join(" ; ")+". Donc "+n+" = "+r+"." };
+          } },
+        { nom: "Est-ce une décomposition en facteurs premiers ?",
+          tuto: function(h){
+            var n=aDecomposer(h),d=decomp(n),c=choixDecomp(h,n)[1],juste=valD(d)===n;
+            return { titre: "Reconnaître une décomposition en facteurs premiers", r:"non", etapes: [
+              { dit: "Est-ce que "+n+" = "+c+" est sa décomposition en facteurs premiers ?", lignes: [O.nw(n+" = "+c)+" ?"] },
+              { dit: "Deux choses à vérifier. 1 : tous les facteurs sont-ils premiers ? 2 : le produit fait-il bien "+n+" ?",
+                lignes: ["① facteurs premiers ?","② produit égal à "+n+" ?"] },
+              { dit: "On regarde chaque facteur.", lignes: c.split(" × ").map(function(f){var b=parseInt(f,10);return f+(decomp(b).length===1&&decomp(b)[0][1]===1?(f===String(b)?" :":" : "+b+" est")+" premier":" : [[pas premier]] ("+b+" = "+ecrD(decomp(b))+")")}) },
+              { dit: "La bonne décomposition s’obtient en divisant par 2, 3, 5, 7… autant de fois que possible.", lignes: [O.nw(n+" = [["+ecrD(d)+"]]")] },
+              { dit: "Piège : un produit qui fait "+n+" ne suffit pas. Il faut aussi que tous les facteurs soient premiers.", lignes: ["!!Produit juste ≠ décomposition en facteurs premiers!!"] },
+              { dit: "Réponse : non.", lignes: [O.nw(n+" = "+c)+" : {{non}}"] } ] };
+          },
+          gen: function(h){
+            var n=aDecomposer(h),d=decomp(n),c=choixDecomp(h,n),oui=h.rnd(0,2)===0,e=oui?c[0]:h.choix(c.slice(1));
+            var facteurs=e.split(" × ").map(function(f){return parseInt(f,10)}),premiers=facteurs.every(function(b){return decomp(b).length===1&&decomp(b)[0][1]===1});
+            var v=e.split(" × ").reduce(function(s,f){var m=f.match(/^(\d+)(.*)$/);return s*Math.pow(+m[1],m[2]?EXP.indexOf(m[2]):1)},1);
+            return { q: "Est-ce la décomposition de "+n+" en produit de facteurs premiers ?<br>"+O.nw(n+" = "+e), choix:["oui","non"], r:oui?"oui":"non",
+                     correction: oui?"Oui : tous les facteurs sont premiers et le produit fait bien "+n+".":
+                       (!premiers?"Non : "+facteurs.filter(function(b){return !(decomp(b).length===1&&decomp(b)[0][1]===1)}).join(" et ")+" n’est pas premier. ":"Non : ce produit fait "+v+", pas "+n+". ")+
+                       "La décomposition est "+n+" = "+ecrD(d)+"." };
+          } },
+        { nom: "Simplifier grâce à la décomposition",
+          tuto: function(h){
+            var r=irred(h,2,9),k=h.choix([6,10,12,14,15,18,21]),n=r[0]*k,d=r[1]*k;
+            return { titre: "Simplifier avec les facteurs premiers", r:h.frac(r[0],r[1]), etapes: [
+              { dit: "On veut la forme irréductible de cette fraction.", lignes: [h.frac(n,d)] },
+              { dit: "On décompose le numérateur et le dénominateur en facteurs premiers.", lignes: [O.nw(n+" = "+ecrD(decomp(n))), O.nw(d+" = "+ecrD(decomp(d)))] },
+              { dit: "Les facteurs communs sont en haut ET en bas : ici "+ecrD(decomp(k))+", c’est-à-dire "+k+".", lignes: ["Facteurs communs : [["+ecrD(decomp(k))+" = "+k+"]]"] },
+              { dit: "On divise le numérateur et le dénominateur par "+k+".", lignes: [O.nw(h.frac(n,d)+" = "+h.frac(n+" ÷ "+k,d+" ÷ "+k)+" = "+h.frac(r[0],r[1]))] },
+              { dit: "Piège : on ne barre que les facteurs présents en haut ET en bas.", lignes: ["!!Un facteur seulement en haut reste en haut!!"] },
+              { dit: "Plus aucun facteur commun : la fraction est irréductible.", lignes: [O.nw(h.frac(n,d)+" = {{"+h.frac(r[0],r[1])+"}}")] } ] };
+          },
+          gen: function(h){
+            var r,k,n,d;do{r=irred(h,2,12,h.choix([false,false,true]));k=h.choix([6,10,12,14,15,18,20,21,30]);n=r[0]*k;d=r[1]*k}while(Math.max(n,d)>360);
+            var pieges=[[r[1],r[0]],[r[0]+1,r[1]]],pn=decomp(r[0]),pd=decomp(r[1]);
+            if(pn.length&&r[0]>1)pieges.unshift([r[0]/pn[0][0],r[1]]);          // facteur barré seulement en haut
+            if(pd.length&&r[1]/pd[0][0]>=2)pieges.unshift([r[0],r[1]/pd[0][0]]); // facteur barré seulement en bas
+            return { q: O.nw(n+" = "+ecrD(decomp(n)))+" et "+O.nw(d+" = "+ecrD(decomp(d)))+".<br>Quelle est la forme irréductible de "+F(n,d)+" ?",
+                     fraction:r, pieges:pieges,
+                     correction: "Facteurs communs : "+ecrD(decomp(k))+" = "+k+". "+F(n+" ÷ "+k,d+" ÷ "+k)+" = "+F(r[0],r[1])+"." };
           } }
       ]},
 
