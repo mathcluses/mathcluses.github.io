@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>6e · Questions flash : Masses et contenances</title>
+<link rel="stylesheet" href="../commun/flash.css">
+</head>
+<body>
+<!--
+  QUESTIONS FLASH 6e : MASSES ET CONTENANCES (grandeurs et mesures, programme 2025 : masses en t, kg, g, mg ;
+  contenances en L, dL, cL, mL)
+  Parties : convertir des masses (de tête, tableau), convertir des contenances (de tête, tableau),
+  choisir l'unité adaptée, lire une graduation (verre doseur), comparer, calculer avec des unités différentes.
+  Le tableau des masses (kg … mg) est ajouté ici à commun/conversion.js (CONVERSION.TYPES.masse).
+  Titre : « Permis masses » (2 tests d'affilée à 17 / 20 ou plus).
+  Mode d'emploi : voir ../6qf-fractions/index.html.
+-->
+<main id="flash"></main>
+<script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
+<script src="../commun/nombres.js"></script>
+<script src="../commun/conversion.js"></script>
+<script>
+(function(){
+  var O=FLASH.outils, N=NOMBRES, nb=O.nb, A=N.arrondi, Q="&nbsp;?";
+  if(!CONVERSION.TYPES.masse)CONVERSION.TYPES.masse={unites:["kg","hg","dag","g","dg","cg","mg"],cases:1};
+  var UM=["kg","hg","dag","g","dg","cg","mg"], UC=["hL","daL","L","dL","cL","mL"];
+  function texte(n){return n.e+(n.d?","+n.d:"")}
+  function s(k){return k>1?"s":""}
+  // une conversion dans la liste d'unités U ; idx : unités les plus utilisées (tirées plus souvent)
+  function conversion(h,U,idx){
+    var i,j,n,v;
+    do{
+      if(h.rnd(0,2)){i=h.choix(idx);j=h.choix(idx)}else{i=h.rnd(0,U.length-1);j=h.rnd(Math.max(0,i-3),Math.min(U.length-1,i+3))}
+      n=N.nombre(h,h.rnd(1,3),h.rnd(0,2));v=CONVERSION.convertir(texte(n),j-i);
+    }while(i===j||v>=100000||v<.001);
+    return {de:U[i],vers:U[j],txt:texte(n),v:v,i:i,j:j};
+  }
+  function masse(h){
+    if(h.rnd(0,4)===0){            // la tonne : 1 t = 1 000 kg (elle n'est pas dans la suite des unités du tableau)
+      var n=N.nombre(h,h.rnd(1,2),h.rnd(0,2)),t=texte(n),versKg=h.rnd(0,1);
+      if(versKg)return {de:"t",vers:"kg",txt:t,v:CONVERSION.convertir(t,3),i:-3,j:0,tonne:true};
+      var k=N.nombre(h,h.rnd(3,5),0);return {de:"kg",vers:"t",txt:texte(k),v:CONVERSION.convertir(texte(k),-3),i:0,j:-3,tonne:true};
+    }
+    return conversion(h,UM,[0,3,6]);
+  }
+  function contenance(h){return conversion(h,UC,[2,3,4,5])}
+  function enTete(c,famille){
+    var k=c.j-c.i,a=Math.abs(k),moins=CONVERSION.convertir(c.txt,k-(k>0?1:-1)),plus=CONVERSION.convertir(c.txt,k+(k>0?1:-1));
+    return {q:c.txt+" "+c.de+" = … "+c.vers,r:c.v,pieges:[moins,plus,CONVERSION.convertir(c.txt,-k)],
+            correction:(c.tonne?"1 t = 1 000 kg. ":"")+"De "+c.de+" à "+c.vers+", on "+(k>0?"multiplie":"divise")+" par "+nb(Math.pow(10,a))+
+              (c.tonne?"":" ("+a+" colonne"+s(a)+" dans le tableau des "+famille+")")+" : "+c.txt+" "+c.de+" = "+nb(c.v)+" "+c.vers+"."};
+  }
+  function tutoTete(c,U,titre,unites){
+    var k=c.j-c.i,a=Math.abs(k),av=k>0;
+    var E=[{dit:"On écrit les unités dans l’ordre, de la plus grande à la plus petite.",lignes:[unites],duree:4},
+      {dit:"D’une unité à la suivante, on multiplie par 10.",lignes:["1 "+U[0]+" = 10 "+U[1]+" ; 1 "+U[1]+" = 10 "+U[2]+" …"],duree:4}];
+    if(c.tonne)E=[{dit:"La tonne est une très grande unité de masse.",lignes:["[[1 t = 1 000 kg]]"],duree:4}];
+    E.push({dit:"On veut convertir "+c.txt+" "+c.de+" en "+c.vers+".",lignes:["[["+c.txt+" "+c.de+"]] = … "+c.vers],efface:true,duree:4},
+      {dit:c.tonne?"De "+c.de+" à "+c.vers+", on "+(av?"multiplie":"divise")+" par 1 000.":"De "+c.de+" à "+c.vers+", on "+(av?"avance":"recule")+" de "+a+" colonne"+s(a)+".",
+        lignes:["On "+(av?"multiplie":"divise")+" par "+nb(Math.pow(10,a))+" : la virgule "+(av?"avance":"recule")+" de "+a+" rang"+s(a)+"."],duree:5},
+      {dit:av?"L’unité est plus petite : le nombre devient plus grand.":"L’unité est plus grande : le nombre devient plus petit.",
+        lignes:["!!Vérifie le sens : unité plus petite → nombre plus grand.!!"],duree:4},
+      {dit:"On écrit le résultat avec son unité.",lignes:[c.txt+" "+c.de+" = {{"+nb(c.v)+" "+c.vers+"}}"],duree:4});
+    return {titre:titre,r:c.v,etapes:E};
+  }
+  // petit tableau pour les tutos : col = unités montrées, chiffres = {index:chiffre}, virg = index de la colonne de la virgule
+  // col0, col1 : première et dernière colonne (elles peuvent dépasser la liste U : colonnes sans unité)
+  function tabSvg(U,col0,col1,cases,o){
+    var w=38,W=(col1-col0+1)*w+8,t='<svg viewBox="0 0 '+W+' 72" style="width:100%;max-width:'+Math.max(240,W*1.3)+'px">';
+    for(var c=col0;c<=col1;c++){var x=4+(c-col0)*w,fond=c===o.de?"#dbeafe":c===o.vers?"#dcfce7":"#fff";
+      t+='<rect x="'+x+'" y="4" width="'+w+'" height="26" fill="'+fond+'" stroke="#555"/><rect x="'+x+'" y="30" width="'+w+'" height="34" fill="#fff" stroke="#555"/>';
+      if(U[c])t+='<text x="'+(x+w/2)+'" y="22" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">'+U[c]+'</text>';
+      var k=cases[c];if(k)t+='<text x="'+(x+w/2)+'" y="55" text-anchor="middle" font-size="20" fill="'+k.c+'">'+k.t+'</text>';}
+    if(o.virg!=null)t+='<circle cx="'+(4+(o.virg-col0+1)*w)+'" cy="62" r="3.5" fill="#dc2626"/>';
+    return t+'</svg>';
+  }
+  // le nombre tient-il dans le tableau à remplir (CONVERSION.widget montre une colonne de plus de chaque côté seulement) ?
+  function tient(type,txt,de,vers){
+    var T=CONVERSION.TYPES[type],U=T.unites,k=T.cases,a=U.indexOf(de),b=U.indexOf(vers),
+        i0=Math.max(0,Math.min(a,b)-1),i1=Math.min(U.length-1,Math.max(a,b)+1),p=String(txt).split(","),u=(a-i0)*k+k-1;
+    return u-(p[0].length-1)>=0&&u+(p[1]||"").length<=(i1-i0+1)*k-1;
+  }
+  function enTableau(c,type){
+    return {q:"Convertis : "+O.nw(c.txt+" "+c.de+" = … "+c.vers),r:nb(c.v)+" "+c.vers,widget:CONVERSION.widget(type,c.txt,c.de,c.vers),
+            correction:c.txt+" "+c.de+" = "+nb(c.v)+" "+c.vers+"."};
+  }
+  function tutoTableau(c,U,titre){
+    var p=c.txt.split(","),e=p[0],d=p[1]||"",cases={},i;
+    for(i=0;i<e.length;i++)cases[c.i-e.length+1+i]={t:e[i],c:"#1d4ed8"};
+    for(i=0;i<d.length;i++)cases[c.i+1+i]={t:d[i],c:"#1d4ed8"};
+    var avant=JSON.parse(JSON.stringify(cases)),g=Math.min(c.i-e.length+1,c.j),dr=Math.max(c.i+d.length,c.j);
+    for(i=g;i<=dr;i++)if(!cases[i])cases[i]={t:"0",c:"#ea580c"};
+    var c0=Math.min(0,g),c1=Math.max(U.length-1,dr),o={de:c.i,vers:c.j},T=function(k,x){return tabSvg(U,c0,c1,k,x||o)};
+    return {titre:titre,r:nb(c.v)+" "+c.vers,etapes:[
+      {dit:"Le tableau : une colonne par unité, de la plus grande à la plus petite.",lignes:["On convertit [["+c.txt+" "+c.de+"]] en "+c.vers+"."],svg:T({}),duree:4},
+      {dit:"Le chiffre des unités de "+c.txt+" va dans la colonne "+c.de+". Un seul chiffre par case.",lignes:["Chiffre des unités : [["+e[e.length-1]+"]] → colonne "+c.de],svg:T(avant),efface:true,duree:5},
+      {dit:"On complète par des zéros jusqu’à la colonne "+c.vers+", si besoin.",lignes:["Zéros ajoutés en orange."],svg:T(cases),efface:true,duree:4},
+      {dit:"La nouvelle virgule se place juste après la colonne "+c.vers+".",lignes:["Virgule après les "+c.vers+"."],svg:T(cases,{de:c.i,vers:c.j,virg:c.j}),efface:true,duree:5},
+      {dit:"On lit le nombre, sans les zéros inutiles.",lignes:["!!Pas de zéro inutile à la fin après la virgule.!!"],duree:4},
+      {dit:"Voici le résultat.",lignes:[c.txt+" "+c.de+" = {{"+nb(c.v)+" "+c.vers+"}}"],duree:4}
+    ]};
+  }
+
+  // ---------- Conversions ----------
+  var MASSE_TETE={ nom:"Convertir des masses de tête", gen:function(h){return enTete(masse(h),"masses")},
+    tuto:function(h){var c=masse(h);return tutoTete(c,UM,"Convertir des masses de tête","kg · hg · dag · g · dg · cg · mg")}};
+  var MASSE_TAB={ nom:"Tableau de conversion (masses)", gen:function(h){var c;do{c=conversion(h,UM,[0,3,6])}while(!tient("masse",c.txt,c.de,c.vers));return enTableau(c,"masse")},
+    tuto:function(h){return tutoTableau(conversion(h,UM,[0,3,6]),UM,"Le tableau de conversion des masses")}};
+  var CONT_TETE={ nom:"Convertir des contenances de tête", gen:function(h){return enTete(contenance(h),"contenances")},
+    tuto:function(h){return tutoTete(contenance(h),UC,"Convertir des contenances de tête","hL · daL · L · dL · cL · mL")}};
+  var CONT_TAB={ nom:"Tableau de conversion (contenances)", gen:function(h){var c;do{c=contenance(h)}while(!tient("contenance",c.txt,c.de,c.vers));return enTableau(c,"contenance")},
+    tuto:function(h){return tutoTableau(contenance(h),UC,"Le tableau de conversion des contenances")}};
+
+  // ---------- Choisir l'unité ----------
+  var OBJ_M=[["un éléphant",5,"t"],["une voiture",1,"t"],["un camion chargé",20,"t"],["une pomme",150,"g"],["un trombone",1,"g"],
+    ["un élève de 6e",40,"kg"],["une baguette de pain",250,"g"],["un cartable",6,"kg"],["un sac de farine",1,"kg"],
+    ["un comprimé de vitamine",500,"mg"],["un grain de riz",20,"mg"],["une tablette de chocolat",100,"g"],["un chat",4,"kg"],["un vélo",12,"kg"]];
+  var OBJ_C=[["une cuillère à café",5,"mL"],["une canette",33,"cL"],["une bouteille d’eau",1.5,"L"],["une baignoire",200,"L"],
+    ["un verre",20,"cL"],["un seau",10,"L"],["un flacon de parfum",50,"mL"],["un bol",50,"cL"],["un arrosoir",8,"L"],["une cuillère à soupe",15,"mL"],["un pot de yaourt",12,"cL"]];
+  function objet(h){var m=h.rnd(0,1),o=h.choix(m?OBJ_M:OBJ_C);return {m:m,o:o,U:m?["mg","g","kg","t"]:["mL","cL","L","hL"]}}
+  var UNITE={ nom:"Choisir l’unité adaptée", gen:function(h){
+    var x=objet(h),o=x.o,choix=x.U.map(function(u){return nb(o[1])+" "+u});
+    return {q:(x.m?"Quelle est la masse d’":"Quelle est la contenance d’")+o[0]+Q,
+            choix:choix,r:nb(o[1])+" "+o[2],
+            correction:(x.m?"La masse d’":"La contenance d’")+o[0]+" : environ "+nb(o[1])+" "+o[2]+"."+(x.m?" Repères : 1 g ≈ un trombone, 1 kg ≈ la masse d’un litre d’eau, 1 t ≈ une voiture.":" Repères : 1 mL ≈ quelques gouttes, 33 cL ≈ une canette, 1 L ≈ une brique de lait.")};
+  }, tuto:function(h){
+    var x=objet(h),o=x.o;
+    return {titre:"Choisir l’unité adaptée",r:nb(o[1])+" "+o[2],etapes:[
+      {dit:x.m?"Pour une masse, on a des objets repères en tête.":"Pour une contenance, on a des objets repères en tête.",
+        lignes:x.m?["1 g : un trombone","1 kg : la masse d’un litre d’eau","1 t : une petite voiture"]:["1 mL : quelques gouttes","33 cL : une canette","1 L : une brique de lait"],duree:6},
+      {dit:"Le nombre est le même partout : seule l’unité change.",lignes:[x.U.map(function(u){return nb(o[1])+" "+u}).join(" ; ")],efface:true,duree:4},
+      {dit:"On compare avec les repères.",lignes:["Pour "+o[0]+" : on imagine chaque réponse."],duree:4},
+      {dit:"On élimine les réponses beaucoup trop grandes ou trop petites.",lignes:["!!Une unité trop petite ou trop grande donne un résultat absurde.!!"],duree:4},
+      {dit:"Voici la bonne réponse.",lignes:[(x.m?"Masse d’":"Contenance d’")+o[0]+" : {{"+nb(o[1])+" "+o[2]+"}}"],duree:4}
+    ]};
+  }};
+
+  // ---------- Lire une graduation : verre doseur ----------
+  function verre(h){
+    var max=h.choix([500,1000,1000]),lab=max===500?100:200,pas=h.choix(max===500?[25,50]:[50,100]),k,v;
+    do{k=h.rnd(2,max/pas-1);v=k*pas}while(v%lab===0&&h.rnd(0,3));
+    return {max:max,lab:lab,pas:pas,v:v};
+  }
+  function verreSvg(o){
+    var H0=200,y0=215,haut=function(x){return y0-x/o.max*H0},t=o.q?'<svg class="fig" viewBox="0 0 170 240" width="170" role="img" aria-label="verre doseur">':'<svg viewBox="0 0 170 240" style="width:100%;max-width:200px">';
+    t+='<path d="M50 '+(y0-H0-10)+' L50 '+y0+' Q50 225 60 225 L120 225 Q130 225 130 '+y0+' L130 '+(y0-H0-10)+'" fill="rgba(148,163,184,.12)" stroke="#94a3b8" stroke-width="2.5"/>';
+    t+='<rect x="51.5" y="'+haut(o.v)+'" width="77" height="'+(y0-haut(o.v)+8)+'" fill="#93c5fd" opacity=".8"/>';
+    for(var x=o.pas;x<=o.max;x+=o.pas){var y=haut(x),lb=x%o.lab===0;
+      t+='<line x1="130" y1="'+y+'" x2="'+(lb?110:118)+'" y2="'+y+'" stroke="currentColor" stroke-width="'+(lb?1.6:1)+'"/>';
+      if(lb)t+='<text x="136" y="'+(y+4)+'" font-size="12" fill="currentColor">'+(o.max===1000&&x===1000?"1 L":x)+'</text>';}
+    t+='<text x="90" y="238" font-size="11" text-anchor="middle" fill="currentColor">mL</text>';
+    if(o.marque)t+='<line x1="40" y1="'+haut(o.v)+'" x2="140" y2="'+haut(o.v)+'" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    return t+'</svg>';
+  }
+  var VERRE={ nom:"Lire un verre doseur", gen:function(h){
+    var o=verre(h),n=o.lab/o.pas;o.q=true;
+    return {q:"Quelle quantité de liquide contient ce verre doseur (en mL)"+Q+verreSvg(o),r:o.v,
+            pieges:[o.v+o.pas,o.v-o.pas,Math.floor(o.v/o.lab)*o.lab+(o.v%o.lab)/o.pas,o.v+o.lab/2].filter(function(x){return x>0&&x!==o.v}),
+            correction:"Entre deux nombres écrits ("+o.lab+" mL d’écart), il y a "+n+" intervalles : une graduation vaut "+o.lab+" ÷ "+n+" = "+o.pas+" mL. Le liquide arrive à "+nb(o.v)+" mL."};
+  }, tuto:function(h){
+    var o=verre(h),n=o.lab/o.pas;
+    return {titre:"Lire un verre doseur",r:o.v,etapes:[
+      {dit:"On regarde les nombres écrits sur le verre doseur.",lignes:["Nombres écrits : de "+o.lab+" en "+o.lab+" mL."],svg:verreSvg(o),duree:4},
+      {dit:"On compte les petits intervalles entre deux nombres écrits.",lignes:["Entre deux nombres : [["+n+" intervalles]]"],duree:4},
+      {dit:"Une graduation vaut donc l’écart divisé par le nombre d’intervalles.",lignes:[o.lab+" ÷ "+n+" = [["+o.pas+" mL]]"],duree:5},
+      {dit:"On lit le niveau du liquide, bien en face.",lignes:["!!Une graduation ne vaut pas toujours 1, ni 10 : on la calcule.!!"],svg:verreSvg({max:o.max,lab:o.lab,pas:o.pas,v:o.v,marque:true}),efface:true,duree:5},
+      {dit:"On part du dernier nombre écrit et on avance de graduation en graduation.",lignes:[nb(Math.floor(o.v/o.lab)*o.lab)+" + "+((o.v%o.lab)/o.pas)+" × "+o.pas+" = "+nb(o.v)],duree:5},
+      {dit:"Voici la quantité de liquide.",lignes:["{{"+nb(o.v)+" mL}}"],duree:3}
+    ]};
+  }};
+
+  // ---------- Comparer ----------
+  // deux quantités en unités différentes ; [valeur dans l'unité de base, texte]
+  function paire(h){
+    var m=h.rnd(0,1),a,b,ua,ub,base;
+    if(m){var c=h.choix([["kg","g",1000],["g","mg",1000],["t","kg",1000]]);ua=c[0];ub=c[1];base=c[2];
+      a=h.choix([0.5,0.8,1.2,1.5,2.5,0.75,0.25,3.2,0.9]);
+      b=h.choix([a*base,A(a*base/10),a*base+h.choix([-100,100,-50,50]),A(a*base*10)]);}
+    else{var d=h.choix([["L","cL",100],["L","mL",1000],["cL","mL",10]]);ua=d[0];ub=d[1];base=d[2];
+      a=h.choix([0.5,0.75,1.5,0.25,2,1.2,0.4]);if(ua==="cL")a=h.choix([25,33,50,75,12]);
+      b=h.choix([a*base,A(a*base/10),a*base+h.choix([-5,5,-10,10])*(base===1000?10:1),A(a*base*10)]);}
+    b=A(b);if(b<=0)b=a*base;
+    var x={t:nb(a)+" "+ua,v:a*base},y={t:nb(b)+" "+ub,v:b};
+    return {m:m,ua:ua,ub:ub,base:base,xs:[x,y],a:a,b:b};
+  }
+  var COMPARER={ nom:"Comparer des masses, des contenances", gen:function(h){
+    var p=paire(h),L=h.melange(p.xs),g=L[0],d=L[1];
+    var r=Math.abs(g.v-d.v)<1e-9?"=":g.v<d.v?"<":">";
+    return {q:"Compare : "+O.nw(g.t+" … "+d.t),choix:["<","=",">"],r:r,
+            correction:"On convertit dans la même unité : "+nb(p.a)+" "+p.ua+" = "+nb(A(p.a*p.base))+" "+p.ub+". Donc "+g.t+" "+r+" "+d.t+"."};
+  }, tuto:function(h){
+    var p=paire(h),g=p.xs[0],d=p.xs[1],r=Math.abs(g.v-d.v)<1e-9?"=":g.v<d.v?"<":">";
+    return {titre:"Comparer des quantités dans des unités différentes",r:r,etapes:[
+      {dit:"On veut comparer "+g.t+" et "+d.t+".",lignes:["[["+g.t+"]] … [["+d.t+"]]"],duree:4},
+      {dit:"Les unités sont différentes : on ne compare pas directement les nombres.",lignes:["!!"+nb(p.a)+" et "+nb(p.b)+" : les comparer tels quels serait faux.!!"],duree:5},
+      {dit:"On convertit dans la même unité, ici en "+p.ub+".",lignes:["1 "+p.ua+" = "+nb(p.base)+" "+p.ub,nb(p.a)+" "+p.ua+" = "+nb(A(p.a*p.base))+" "+p.ub],duree:5},
+      {dit:"Maintenant, on compare deux nombres dans la même unité.",lignes:[nb(A(p.a*p.base))+" "+p.ub+" "+r+" "+d.t],duree:4},
+      {dit:"Voici la réponse.",lignes:["{{"+g.t+" "+r+" "+d.t+"}}"],duree:3}
+    ]};
+  }};
+
+  // ---------- Calculer avec des unités différentes ----------
+  function calcul(h){
+    var t=h.rnd(0,3),a,b;
+    if(t===0){a=h.choix([1.5,2.5,1.2,3.5,0.5,2.25,1.75]);b=h.choix([200,300,450,600,750,800,150]);
+      return {q:nb(a)+" kg + "+b+" g = … g",r:A(a*1000+b),pieges:[A(a+b),A(a*100+b),A(a*1000)+b*10],etapes:[nb(a)+" kg = "+nb(A(a*1000))+" g",nb(A(a*1000))+" + "+b+" = "+nb(A(a*1000+b))],u:"g",idee:"On convertit d’abord les kg en g (× 1 000)."};}
+    if(t===1){b=h.choix([25,33,40,75,15,60]);a=h.choix([1,2]);
+      return {q:a+" L − "+b+" cL = … cL",r:a*100-b,pieges:[a*10-b,a*1000-b,Math.abs(a-b)],etapes:[a+" L = "+a*100+" cL",a*100+" − "+b+" = "+(a*100-b)],u:"cL",idee:"On convertit d’abord les L en cL (× 100)."};}
+    if(t===2){var v=h.choix([[1.5,25],[1,25],[2,25],[1.5,50],[1,20],[2,40],[3,75],[1,50]]);
+      return {q:"Avec une bouteille de "+nb(v[0])+" L, combien de verres de "+v[1]+" cL peut-on remplir"+Q,r:v[0]*100/v[1],pieges:[Math.round(v[0]*10/v[1]*10)/10,v[0]*1000/v[1],v[1]/v[0]].filter(function(x){return x!==v[0]*100/v[1]}),
+        etapes:[nb(v[0])+" L = "+nb(v[0]*100)+" cL",nb(v[0]*100)+" ÷ "+v[1]+" = "+v[0]*100/v[1]],u:"verres",idee:"On convertit la bouteille en cL (× 100), puis on divise."};}
+    a=h.choix([250,125,500,200,400]);b=h.choix([2,3,4,6,8]);
+    if(a*b%1000===0&&h.rnd(0,1))b+=1;
+    return {q:b+" paquets de "+a+" g : quelle masse en kg"+Q,r:A(a*b/1000),pieges:[a*b,A(a*b/100),A(a*b/10000)],etapes:[b+" × "+a+" = "+nb(a*b)+" g",nb(a*b)+" g = "+nb(A(a*b/1000))+" kg"],u:"kg",idee:"On multiplie, puis on convertit les g en kg (÷ 1 000)."};
+  }
+  var CALCUL={ nom:"Calculer avec des unités différentes", gen:function(h){
+    var c=calcul(h);return {q:c.q,r:c.r,pieges:c.pieges,correction:c.idee+" "+c.etapes.join(" ; ")+"."};
+  }, tuto:function(h){
+    var c=calcul(h);
+    return {titre:"Calculer avec des unités différentes",r:c.r,etapes:[
+      {dit:"Voici le problème.",lignes:[c.q],duree:4},
+      {dit:"Avant de calculer, toutes les quantités doivent être dans la même unité.",lignes:["!!On n’additionne jamais des kg et des g (ou des L et des cL) sans convertir.!!"],duree:5},
+      {dit:c.idee,lignes:["[["+c.etapes[0]+"]]"],duree:5},
+      {dit:"Puis on calcule.",lignes:[c.etapes[1]],duree:4},
+      {dit:"Voici le résultat.",lignes:["{{"+nb(c.r)+" "+c.u+"}}"],duree:3}
+    ]};
+  }};
+
+  FLASH.chapitre({
+    titre: "Masses et contenances",
+    image: '<span class="ill-dec">⚖ kg · L</span>',
+    nbQuestions: 10,
+    testAuto: false,
+    titres: [{ nom:"Permis masses", medaille:["PERMIS","MASSES","kg"],
+      serie:{partie:"Test : tout le chapitre",fois:2,minimum:17},
+      condition:"Réussis le test du chapitre (20 questions) 2 fois d’affilée :", bravo:"Grammes, kilogrammes, litres : tu convertis et tu compares sans te tromper.", tampon:"Validé" }],
+    sections: [
+      { groupe:"Masses", nom:"Masses de tête", image:'<span class="ill-dec">1 kg = 1 000 g</span>', types:[MASSE_TETE] },
+      { groupe:"Masses", nom:"Tableau des masses", image:'<span class="ill-dec">kg … mg</span>', nb:6, types:[MASSE_TAB] },
+      { groupe:"Contenances", nom:"Contenances de tête", image:'<span class="ill-dec">1 L = 100 cL</span>', types:[CONT_TETE] },
+      { groupe:"Contenances", nom:"Tableau des contenances", image:'<span class="ill-dec">L dL cL mL</span>', nb:6, types:[CONT_TAB] },
+      { groupe:"Mesurer", nom:"Choisir l’unité", image:'<span class="ill-dec">🐘 5 t</span>', types:[UNITE] },
+      { groupe:"Mesurer", nom:"Lire un verre doseur", image:'<span class="ill-dec">250 mL</span>', types:[VERRE] },
+      { groupe:"Comparer et calculer", nom:"Comparer", image:'<span class="ill-dec">1,2 kg > 950 g</span>', types:[COMPARER] },
+      { groupe:"Comparer et calculer", nom:"Calculer", image:'<span class="ill-dec">1 L − 25 cL</span>', types:[CALCUL] },
+      { groupe:"Test", nom:"Test : tout le chapitre", commeTest:true, nb:20, image:'<span class="ill-dec">kg · L</span>',
+        types:[MASSE_TETE,MASSE_TETE,MASSE_TETE,MASSE_TETE,CONT_TETE,CONT_TETE,CONT_TETE,CONT_TETE,MASSE_TAB,CONT_TAB,UNITE,UNITE,UNITE,VERRE,VERRE,COMPARER,COMPARER,COMPARER,CALCUL,CALCUL] }
+    ]
+  });
+})();
+</script>
+</body>
+</html>
