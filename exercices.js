@@ -82,6 +82,15 @@ var EXERCICES = [
     themes: ["Nombres relatifs"],
     format: "Séries de 10 questions",
     url: "5eme/exerciseurs/5exo-relatifs-additions-soustractions/index.html"
+  },
+
+  {
+    titre: "Géométrie libre : règle, équerre, compas, rapporteur",
+    description: "Une grande feuille (quadrillée, pointée ou blanche) pour tracer librement avec les instruments virtuels, nommer et coder, puis imprimer en A4 à l’échelle ou télécharger l’image.",
+    niveaux: ["6eme", "5eme", "4eme", "3eme"],
+    themes: ["Géométrie"],
+    format: "Outil · Impression A4 · Image PNG",
+    url: "6eme/geometrie-libre/index.html"
   }
 
 ];

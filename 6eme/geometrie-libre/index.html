@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Géométrie libre · règle, équerre, compas, rapporteur</title>
+<!--
+  GÉOMÉTRIE LIBRE (6e et plus) : une grande feuille où l'on trace ce qu'on veut avec les instruments
+  virtuels du site (ceux des questions flash de géométrie : ../questions-flash/commun/geo.js).
+  Le code de la page est dans geometrie-libre.js, son style dans geometrie-libre.css.
+  La figure est gardée sur l'appareil (localStorage) ; impression A4 à l'échelle (1 carreau = 1 cm).
+-->
+<link rel="stylesheet" href="../questions-flash/commun/flash.css">
+<link rel="stylesheet" href="geometrie-libre.css">
+<style id="gl-page">@page{size:A4 portrait;margin:1cm}</style>
+</head>
+<body class="gl-corps">
+<div class="gl-app" id="app">
+  <header class="gl-tete">
+    <a class="gl-retour" href="../../index.html" title="Retour à l’accueil" aria-label="Retour à l’accueil">←</a>
+    <h1>Géométrie libre</h1>
+    <span class="gl-sauve" id="sauve" aria-live="polite"></span>
+    <span class="gl-annul" id="annul"></span>
+    <button type="button" class="gb-b gl-bmenu" id="bMenu" aria-expanded="false" aria-controls="menu">☰ <span>Menu</span></button>
+  </header>
+  <div class="gl-zone gl-papier" id="zone"></div>
+
+  <div class="gl-menu hide" id="menu" role="menu">
+    <button type="button" class="gb-b" data-action="nouvelle">✚ Nouvelle figure</button>
+    <div class="gl-groupe"><span>Feuille</span>
+      <button type="button" class="gb-b" data-feuille="carreaux">Quadrillage</button>
+      <button type="button" class="gb-b" data-feuille="points">Pointée</button>
+      <button type="button" class="gb-b" data-feuille="blanche">Blanche</button></div>
+    <div class="gl-groupe"><span>Format</span>
+      <button type="button" class="gb-b" data-format="portrait">A4 portrait</button>
+      <button type="button" class="gb-b" data-format="paysage">A4 paysage</button></div>
+    <button type="button" class="gb-b" data-action="png">⬇ Télécharger l’image (PNG)</button>
+    <button type="button" class="gb-b" data-action="imprimer">🖨 Imprimer (A4, 1 carreau = 1 cm)</button>
+    <button type="button" class="gb-b" data-action="plein">⛶ Plein écran</button>
+    <button type="button" class="gb-b" data-action="aide">✋ Comment faire les gestes ?</button>
+  </div>
+
+  <div class="gl-fond hide" id="aide" role="dialog" aria-modal="true" aria-labelledby="aideTitre">
+    <div class="gl-boite">
+      <div class="gl-boite-tete"><h2 id="aideTitre">✋ Comment faire les gestes ?</h2><button type="button" class="sec petit" data-fermer>Fermer</button></div>
+      <ul class="gl-gestes">
+        <li><b>Prendre un instrument</b> : touche <b>Règle</b>, <b>Équerre</b>, <b>Rapporteur</b> ou <b>Compas</b> (touche encore pour le ranger).</li>
+        <li><b>Déplacer</b> l’instrument : prends-le par le milieu (✥) et glisse. <b>Tourner</b> : poignée <b>⟳</b> (ou reste appuyé dessus, puis tourne). Il s’aimante sur les traits et les points tout proches.</li>
+        <li><b>Tracer</b> le long de la règle ou de l’équerre : pars du <b>bord gradué</b> (la bande bleue juste dehors) et glisse le long du bord. Toucher le bord place un point.</li>
+        <li><b>Compas</b> : pose la pointe sur un point, tire la tête <b>↔</b> (ou − / +) pour l’écartement, puis fais tourner le crayon.</li>
+        <li><b>✕ Point</b> : touche la feuille (glisse pour ajuster, lâche pour poser). Il s’accroche aux points et aux croisements et prend le nom suivant : A, B, C…</li>
+        <li><b>Relier deux points</b> sans outil : touche-les l’un après l’autre (ou glisse de l’un à l’autre).</li>
+        <li><b>✎ Main levée</b> : dessine librement. <b>Couleur</b> : choisis la couleur et l’épaisseur des prochains traits.</li>
+        <li><b>⌫ Gomme</b> : touche (ou frotte) ce que tu veux effacer. Sans outil, toucher un trait l’efface aussi.</li>
+        <li><b>Aa Nommer</b> : touche un point pour changer son nom, ou un trait pour l’appeler (d)…</li>
+        <li><b>∟ Coder</b> : angle droit (touche dans l’angle, près du sommet) ou longueurs égales (touche le segment : /, //, ///, ○).</li>
+        <li><b>Zoomer</b> : écarte deux doigts (molette à la souris). <b>Bouger la feuille</b> : deux doigts, ou un doigt sur un endroit vide quand on a zoomé. <b>⤢</b> pour tout revoir.</li>
+        <li><b>↶ Annuler</b> / <b>↷ Refaire</b> (Ctrl+Z / Ctrl+Y au clavier).</li>
+        <li>La figure est <b>gardée sur cet appareil</b> : tu la retrouves en revenant. Pour l’imprimer à la bonne taille, choisis « Taille réelle » ou « 100 % » dans la fenêtre d’impression.</li>
+      </ul>
+      <p class="gl-tutos-titre">🎬 Voir une construction</p>
+      <div class="gl-tutos" id="tutos"></div>
+    </div>
+  </div>
+  <div class="gl-toast hide" id="toast" role="status"></div>
+</div>
+<!-- ce qui est imprimé (et sert à l'image PNG) : la figure seule, à l'échelle 1 unité = 1 cm -->
+<div class="gl-impression gl-papier" id="impression" aria-hidden="true"></div>
+
+<script src="../questions-flash/commun/flash.js"></script>
+<script src="../questions-flash/commun/geo.js"></script>
+<script src="../questions-flash/commun/tuto.js"></script>
+<script src="geometrie-libre.js"></script>
+</body>
+</html>

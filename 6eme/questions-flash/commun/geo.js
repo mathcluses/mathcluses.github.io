@@ -166,10 +166,13 @@
     GEO.derniere=T;                                  // (pour les vérifications automatiques des générateurs)
     return function(zone,termine){
       zone.innerHTML="";
+      // (Géométrie libre, 6eme/geometrie-libre : feuille plus grande, zoom plus fort, figure reprise d'une sauvegarde ;
+      //  sans ces réglages, rien ne change pour les questions)
+      var W=T.largeur||GEO.W,Hh=T.hauteur||GEO.H,ZM=T.zoomMax||ZOOM_MAX;
       var outils=T.outils||[],aPlacer=(T.placer||[]).slice(),fait=false;
-      var etat={traits:[],arcs:[],points:[]},histoire=[],refaire=[];
+      var etat=T.etat||{traits:[],arcs:[],points:[]},histoire=[],refaire=[];
       // histoire : ce que l'élève a fait, dans l'ordre ({k:"traits"|"arcs"|"points", item, efface?, i?}) pour ↶ Annuler et ↷ Refaire
-      function noter(k,item){histoire.push({k:k,item:item});refaire=[];majAnnul()}
+      function noter(k,item){if(T.nouveau)T.nouveau(k,item);histoire.push({k:k,item:item});refaire=[];majAnnul()}
       function oublier(k,item){var i=etat[k].indexOf(item);if(i>=0)etat[k].splice(i,1);
         for(var j=histoire.length-1;j>=0;j--)if(histoire[j].item===item){histoire.splice(j,1);break}majAnnul()}
       var D=T.donnees||{},PTS=D.points||{};
@@ -227,7 +230,7 @@
       var VB=[0,0,W,Hh];
       function vue(){return VB}
       function regarder(x,y,z){
-        z=Math.max(1,Math.min(ZOOM_MAX,z));var w=W/z,h=Hh/z;
+        z=Math.max(1,Math.min(ZM,z));var w=W/z,h=Hh/z;
         x=Math.max(0,Math.min(W-w,x));y=Math.max(0,Math.min(Hh-h,y));VB=[x,y,w,h];
         svg.setAttribute("viewBox",f(x)+" "+f(y)+" "+f(w)+" "+f(h));
         bZoom.classList.toggle("hide",z<1.02);bZoom.textContent="⤢ "+Math.round(z*100)+" %";
@@ -246,7 +249,7 @@
       function majPince(){
         var a=doigts[pince.ids[0]],b=doigts[pince.ids[1]];if(!a||!b)return;
         var c=V.mul(V.add(a,b),.5),z=pince.z0*V.dist(a,b)/pince.d0,R=svg.getBoundingClientRect();
-        z=Math.max(1,Math.min(ZOOM_MAX,z));var w=W/z,h=Hh/z;
+        z=Math.max(1,Math.min(ZM,z));var w=W/z,h=Hh/z;
         regarder(pince.F[0]-(c[0]-R.left)/R.width*w,pince.F[1]-(c[1]-R.top)/R.height*h,z);
       }
       // (écouté AVANT tout le reste) : un 2e doigt sur la figure annule le geste du 1er et passe en zoom
@@ -294,13 +297,16 @@
       // ----- ce que l'élève a fait -----
       function redessiner(){
         while(gEleve.firstChild)gEleve.removeChild(gEleve.firstChild);
-        etat.traits.forEach(function(t){el("line",{x1:f(t[0][0]),y1:f(t[0][1]),x2:f(t[1][0]),y2:f(t[1][1]),class:"gb-trait"},gEleve)});
+        // (couleur et épaisseur propres à un tracé : Géométrie libre)
+        function deco(e,o){if(o.couleur)e.style.stroke=o.couleur;if(o.ep)e.style.strokeWidth=o.ep;return e}
+        etat.traits.forEach(function(t){deco(el("line",{x1:f(t[0][0]),y1:f(t[0][1]),x2:f(t[1][0]),y2:f(t[1][1]),class:"gb-trait"},gEleve),t)});
         etat.arcs.forEach(function(a){
-          if(Math.abs(a.bal)>=359.5){el("circle",{cx:f(a.c[0]),cy:f(a.c[1]),r:f(a.r),class:"gb-trait gb-vide"},gEleve);return}
+          if(Math.abs(a.bal)>=359.5){deco(el("circle",{cx:f(a.c[0]),cy:f(a.c[1]),r:f(a.r),class:"gb-trait gb-vide"},gEleve),a);return}
           var p0=V.add(a.c,V.mul(V.rot([1,0],a.a0),a.r)),p1=V.add(a.c,V.mul(V.rot([1,0],a.a0+a.bal),a.r));
-          el("path",{d:"M"+f(p0[0])+" "+f(p0[1])+" A"+f(a.r)+" "+f(a.r)+" 0 "+(Math.abs(a.bal)>180?1:0)+" "+(a.bal>0?1:0)+" "+f(p1[0])+" "+f(p1[1]),class:"gb-trait gb-vide"},gEleve);
+          deco(el("path",{d:"M"+f(p0[0])+" "+f(p0[1])+" A"+f(a.r)+" "+f(a.r)+" 0 "+(Math.abs(a.bal)>180?1:0)+" "+(a.bal>0?1:0)+" "+f(p1[0])+" "+f(p1[1]),class:"gb-trait gb-vide"},gEleve),a);
         });
         etat.points.forEach(function(p){croix(gEleve,p.p,p.nom,"gb-ptel")});
+        if(T.dessiner)T.dessiner(gEleve,etat);if(T.change)T.change(etat);
         majBarre();majAide();
       }
       // points d'accroche : points donnés, points placés, intersections de tout ce qui est tracé
@@ -317,7 +323,7 @@
       }
       function accrochesPoint(){return accroches().concat(milieux())}
       function pointsReels(){return Object.keys(PTS).map(function(n){return PTS[n]}).concat(etat.points.map(function(p){return p.p}))}
-      function ajouterPoint(p){if(plusProche(p,pointsReels(),.08))return;var pt={p:p,nom:aPlacer[etat.points.length]||""};etat.points.push(pt);noter("points",pt);redessiner()}
+      function ajouterPoint(p){if(plusProche(p,pointsReels(),.08))return;var pt={p:p,nom:T.nomPoint?T.nomPoint(etat):(aPlacer[etat.points.length]||"")};etat.points.push(pt);noter("points",pt);redessiner()}
       function plusProche(p,l,max){var best=null,d=max;l.forEach(function(q){var x=V.dist(p,q);if(x<d){d=x;best=q}});return best}
 
       // ----- position du doigt dans la figure (en cm) -----
@@ -366,7 +372,7 @@
           if(x.poignee)tourner(I,x.poignee,e);else if(x.bord)appuiBord(I,x.bord,e);else prendre(I,e);
         });
         instr[nom]=I;placer(I);
-        bouton(M.nom,"Prendre ou ranger : "+M.nom,function(b){I.visible=!I.visible;I.g.classList.toggle("hide",!I.visible);b.classList.toggle("actif",I.visible);if(I.visible){taillePoignees();cadrer()}});
+        bouton(M.nom,"Prendre ou ranger : "+M.nom,function(b){I.visible=!I.visible;I.g.classList.toggle("hide",!I.visible);b.classList.toggle("actif",I.visible);if(I.visible){if(T.libre&&!dansVue([I.x,I.y])){amener(I,nom==="regle"?[.08,.62]:nom==="rapporteur"?[.5,.8]:[.3,.72]);placer(I)}taillePoignees();cadrer()}});
       });
       // les poignées gardent la même taille À L'ÉCRAN (au moins 48 px au doigt), quelle que soit la largeur de la figure ou le zoom
       function taillePoignees(){
@@ -375,6 +381,9 @@
           o.zone.setAttribute("r",f(R));o.rond.setAttribute("r",f(r));o.txt.setAttribute("font-size",f(r*1.35));o.txt.setAttribute("y",f(o.pg[1]+r*.45))})});
       }
       window.addEventListener("resize",function(){if(svg.isConnected)taillePoignees()});
+      // (Géométrie libre : un instrument qu'on prend apparaît dans la partie de la feuille qu'on regarde)
+      function dansVue(p){var v=VB;return p[0]>v[0]+.3&&p[0]<v[0]+v[2]-.3&&p[1]>v[1]+.3&&p[1]<v[1]+v[3]-.3}
+      function amener(I,k){var v=VB;I.x=v[0]+v[2]*k[0];I.y=v[1]+v[3]*k[1]}
       // sous le doigt : une poignée ⟳ (dans son rond à toucher), sinon une bande de tracé (le long d'un bord, surtout dehors),
       // sinon l'instrument lui-même (on le prend) ; tout près mais hors de tout ça : ce que le navigateur a visé
       function quoiSous(I,p,cible){
@@ -536,7 +545,8 @@
           l.sort(function(a,b){return Math.abs(V.dist(c,a)-ecart)-Math.abs(V.dist(c,b)-ecart)});return V.ang(V.sub(l[0],c))-25;
         };
         // … et toujours dans la figure (sinon on ne pourrait pas l'attraper) : on tourne un peu jusqu'à ce qu'il y soit
-        var dedans=function(c,a){var m=V.add(c,V.mul(V.rot([1,0],a),ecart));return m[0]>.35&&m[0]<W-.35&&m[1]>.35&&m[1]<Hh-.35};
+        // (Géométrie libre : dans la partie de la feuille qu'on regarde)
+        var dedans=function(c,a){var m=V.add(c,V.mul(V.rot([1,0],a),ecart)),v=T.libre?VB:[0,0,W,Hh];return m[0]>v[0]+.35&&m[0]<v[0]+v[2]-.35&&m[1]>v[1]+.35&&m[1]<v[1]+v[3]-.35};
         var poser=function(c){var nouveau=!pose||V.dist(pose,c)>.01;pose=c;PC=c;
           if(nouveau){var a=angleDepart(c);for(var k=0;k<=12;k++){if(dedans(c,a+15*k)){a+=15*k;break}if(dedans(c,a-15*k)){a-=15*k;break}}dir=a}
           dessinerC()};
@@ -613,7 +623,9 @@
         },true);
         bCompas=bouton("Compas","Prendre ou ranger le compas",function(b){
           if(modeCompas){ranger();return}
-          modeCompas=true;b.classList.add("actif");C.g.classList.remove("hide");reglage.classList.remove("hide");dessinerC();
+          modeCompas=true;b.classList.add("actif");C.g.classList.remove("hide");reglage.classList.remove("hide");
+          if(T.libre&&!dansVue(PC)){pose=null;PC=[VB[0]+VB[2]*.2,VB[1]+VB[3]*.75];dir=-45}
+          dessinerC();
           if(modePoint&&bPoint){modePoint=false;bPoint.classList.remove("actif")}
           choisi=null;majChoix();cadrer();
         });
@@ -730,7 +742,7 @@
       if(T.aide){var pa=document.createElement("p");pa.className="gb-aide";pa.innerHTML=T.aide;zone.insertBefore(pa,barre)}
 
       // rappel des gestes (si l'élève a des instruments à manipuler)
-      if(true){
+      if(!T.libre){
         // l'aide aux gestes est repliée (elle prend de la place) ; ouverte d'office les 3 premières fois sur cet appareil
         var vues=0;try{vues=+localStorage.getItem("flash6|gestes")||0;localStorage.setItem("flash6|gestes",vues+1)}catch(_){}
         var mg=document.createElement("details");mg.className="gb-gestes";if(vues<3)mg.open=true;
@@ -755,7 +767,8 @@
         Object.keys(c.points||{}).forEach(function(n){croix(gCorr,c.points[n],n,"")});
         Object.keys(instr).forEach(function(k){instr[k].g.classList.add("gi-pale")});
       }
-      if(T.choix){
+      if(T.libre){rang.classList.add("hide")}         // Géométrie libre : rien à valider
+      else if(T.choix){
         T.choix.forEach(function(ch){var b=document.createElement("button");b.type="button";b.className="gb-choix";b.innerHTML=ch;rang.appendChild(b);
           b.addEventListener("click",function(e){e.stopPropagation();if(fait)return;fait=true;var ok=ch===T.r;b.classList.add(ok?"bon":"faux");
             [].forEach.call(rang.children,function(x){if(x.innerHTML===T.r)x.classList.add("bon")});corriger();termine(ok,ch)})});
@@ -769,6 +782,10 @@
           else termine(false,"construction à revoir");
         });
       }
+      // (pour la Géométrie libre : de quoi ajouter ses propres outils par-dessus l'atelier)
+      zone.geo.api={svg:svg,scene:scene,gEleve:gEleve,redessiner:redessiner,noter:noter,vue:vue,regarder:regarder,
+        accroches:accrochesPoint,W:W,H:Hh,
+        effacer:function(k,item,p){var i=etat[k].indexOf(item);if(i>=0)effacerTrace({k:k,i:i},p||[0,0])}};
     };
   }
 
