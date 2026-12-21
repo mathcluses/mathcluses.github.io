@@ -10,10 +10,12 @@
 <!--
   QUESTIONS FLASH 5e : STATISTIQUES ET PROBABILITÉS
   Programme du cycle 4 (5e) : effectifs, fréquences (fraction, décimal, pourcentage), moyenne ;
-  lire un diagramme en barres ; vocabulaire des probabilités (certain, impossible), probabilité d'un événement simple.
+  lire un diagramme en barres ; vocabulaire des probabilités (certain, impossible), probabilité en fraction, décimal
+  ou pourcentage, échelle de 0 à 1, probabilité d'un événement simple.
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/graphiques.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -100,6 +102,28 @@
               ["tirer une boule rouge dans un sac qui ne contient que des boules bleues","impossible"],["tirer une boule bleue dans un sac qui ne contient que des boules bleues","certain"],["obtenir pile en lançant une pièce","possible"]]);
             return { q: "L’événement « "+c[0]+" » est…", choix:["certain","possible","impossible"], r:c[1],
                      correction: c[1]==="certain"?"Il se produit à coup sûr : certain (probabilité 1).":c[1]==="impossible"?"Il ne peut pas se produire : impossible (probabilité 0).":"Il peut se produire ou non : possible." };
+          } },
+        { nom: "Trois écritures d’une probabilité",
+          gen: function(h){
+            var E=h.choix([[1,2,"0,5",50],[1,4,"0,25",25],[3,4,"0,75",75],[1,5,"0,2",20],[2,5,"0,4",40],[3,5,"0,6",60],[4,5,"0,8",80],[1,10,"0,1",10],[3,10,"0,3",30],[7,10,"0,7",70],[1,20,"0,05",5]]),f=h.rnd(0,3);
+            var ch=function(a,b){return a+" chance"+(a>1?"s":"")+" sur "+b};
+            if(f===0)return { q: "Un évènement a "+ch(E[0],E[1])+" de se réaliser. Quelle est sa probabilité, en pourcentage&nbsp;?", r:E[3], pieges:[E[0]*10,E[1],E[0]*E[1]].filter(function(x){return x!==E[3]}),
+                     correction: ch(E[0],E[1])+", c’est "+O.frac(E[0],E[1])+" = "+E[2]+" = "+E[3]+" %." };
+            if(f===1)return { q: "La probabilité d’un évènement est "+E[2]+". Écris-la sous forme d’une fraction.", fraction:[E[0],E[1]], pieges:[[E[0],10],[1,E[0]+1]].filter(function(p){return p[1]>=2}),
+                     correction: E[2]+" = "+O.frac(Math.round(E[3]/(E[3]%10?1:10)),E[3]%10?100:10)+" = "+O.frac(E[0],E[1])+"." };
+            if(f===2)return { q: "La probabilité d’un évènement est "+E[3]+" %. Quelle est son écriture décimale&nbsp;?", r:E[3]/100, pieges:[E[3]/10,E[3],E[0]/10].filter(function(x){return x!==E[3]/100}),
+                     correction: E[3]+" % = "+O.frac(E[3],100)+" = "+E[2]+"." };
+            return { q: "La probabilité d’un évènement est "+O.frac(E[0],E[1])+". Quelle est son écriture décimale&nbsp;?", r:E[3]/100, pieges:[E[0]/10,E[1]/10,E[0]+E[1]/10].filter(function(x){return x!==E[3]/100}),
+                     correction: O.frac(E[0],E[1])+" = "+E[0]+" ÷ "+E[1]+" = "+E[2]+" (soit "+E[3]+" %)." };
+          } },
+        { nom: "Échelle des probabilités",
+          gen: function(h){
+            var ev=h.choix([["obtenir 7 avec un dé à 6 faces",0],["obtenir un nombre entre 1 et 6 avec un dé à 6 faces",1],["obtenir pile en lançant une pièce",.5],
+              ["obtenir un nombre pair avec un dé à 6 faces",.5],["tirer un cœur dans un jeu de 32 cartes (8 cœurs)",.25],["ne pas tirer un cœur dans un jeu de 32 cartes (8 cœurs)",.75],
+              ["tirer une boule rouge dans un sac de 3 boules rouges et 1 boule verte",.75],["tirer la boule verte dans un sac de 3 boules rouges et 1 boule verte",.25]]);
+            var lettres=O.melange(["A","B","C","D","E"]),pos=[0,.25,.5,.75,1],r=lettres[pos.indexOf(ev[1])];
+            return { q: "Quelle lettre de l’échelle correspond à la probabilité de l’évènement « "+ev[0]+" »&nbsp;?"+GRAPHE.echelle(pos.map(function(p,i){return [p,lettres[i]]})), choix:["A","B","C","D","E"], r:r,
+                     correction: "Sa probabilité est "+(ev[1]===0?"0 (impossible)":ev[1]===1?"1 (certain)":O.frac(ev[1]*4/(ev[1]===.5?2:1),ev[1]===.5?2:4))+" : c’est la lettre "+r+"." };
           } },
         { nom: "Probabilité entre 0 et 1",
           gen: function(h){

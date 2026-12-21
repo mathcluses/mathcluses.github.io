@@ -24,6 +24,9 @@
   Depuis la session 2026, l'épreuve de mathématiques du DNB (2 h, sur 20 points) commence par une partie
   « Automatismes » : 20 minutes, SANS calculatrice, 6 points, des questions courtes (QCM ou réponse directe),
   sans justification. Les sujets zéro A et B et le sujet de métropole 2026 en comptent 9, de tous les thèmes.
+  Types ajoutés d'après la liste indicative d'automatismes du DNB (tout le cycle 4) : critères de divisibilité, carrés,
+  écritures fraction / décimal / %, fréquence, repérage, droite graduée, graphiques et diagrammes, codages, angles,
+  volumes (prisme, cylindre, pyramide, cône), transformations, équations x + b = c et ax = c.
   Ici : une partie par thème, puis le « Sujet blanc » (9 questions, une par grand thème, comme le jour J)
   et un grand entraînement de 20 questions.
   Titre à débloquer : « Prêt pour les automatismes » (3 sujets blancs réussis d'affilée, au moins 8 / 9).
@@ -31,6 +34,8 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/figures.js"></script>
+<script src="../../../6eme/questions-flash/commun/graphiques.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -535,6 +540,219 @@
     }};
 
   // =====================================================================
+  //  TYPES AJOUTÉS (liste indicative d'automatismes du DNB 2026 : tout le cycle 4)
+  // =====================================================================
+  function chiffres(x){return String(x).split("").map(Number)}
+  T.divisibilite={ nom:"Critères de divisibilité",
+    gen:function(h){
+      var d=h.choix([2,5,3,3,9,9]),ok=function(x){return x%d===0},bon,f=[];
+      do{bon=h.rnd(102,9998)}while(!ok(bon)||(d>2&&bon%10===0));
+      if(d===9){var p;do{p=3*h.rnd(34,3333)}while(p%9===0);f.push(p)}           // piège : divisible par 3 mais pas par 9
+      while(f.length<3){var x=h.rnd(102,9998);if(!ok(x)&&f.indexOf(x)<0&&x!==bon)f.push(x)}
+      var c=chiffres(bon),s=c.reduce(function(a,b){return a+b},0);
+      return {q:"Lequel de ces nombres est divisible par "+d+"&nbsp;?",choix:O.melange([bon].concat(f)).map(n),r:n(bon),
+        correction:d===2?n(bon)+" se termine par un chiffre pair : il est divisible par 2.":d===5?n(bon)+" se termine par 0 ou 5 : il est divisible par 5."
+          :"La somme des chiffres de "+n(bon)+" est "+c.join(" + ")+" = "+s+", qui est divisible par "+d+" : "+n(bon)+" est divisible par "+d+"."+(d===9?" (Attention : un nombre divisible par 3 ne l’est pas toujours par 9.)":"")};
+    }};
+  T.carres={ nom:"Carrés et racines carrées",
+    gen:function(h){
+      var m=h.rnd(2,12),f=h.rnd(0,2);
+      if(f===0)return {q:"Calcule "+m+"².",r:m*m,pieges:[2*m,m*m+m,m+2].filter(function(x){return x!==m*m}),correction:m+"² = "+m+" × "+m+" = "+(m*m)+" (et non "+m+" × 2)."};
+      if(f===1)return {q:"Calcule "+O.nw("√"+(m*m))+".",r:m,pieges:[m*m/2,m+1,m-1],correction:m+" × "+m+" = "+(m*m)+" et "+m+" est positif, donc √"+(m*m)+" = "+m+"."};
+      return {q:"Quel nombre positif a pour carré "+(m*m)+"&nbsp;?",r:m,pieges:[m*m/2,m+1,2*m],correction:m+"² = "+(m*m)+" : c’est "+m+" (c’est √"+(m*m)+")."};
+    }};
+  T.ecritures={ nom:"Fraction, décimal, pourcentage",
+    gen:function(h){
+      var E=h.choix([[1,2,0.5],[1,4,0.25],[3,4,0.75],[1,5,0.2],[2,5,0.4],[3,5,0.6],[4,5,0.8],[1,10,0.1],[3,10,0.3],[7,10,0.7],[1,20,0.05],[3,2,1.5],[5,4,1.25]]),pc=Math.round(E[2]*100),f=h.rnd(0,3);
+      if(f===0)return {q:"Complète : "+O.nw(F(E[0],E[1])+" = … %")+".",r:pc,pieges:[E[0]*10,E[1],E[0]*E[1],100-pc].filter(function(x){return x!==pc&&x>0}),correction:F(E[0],E[1])+" = "+n(E[2])+" = "+F(pc,100)+" = "+pc+"&nbsp;%."};
+      if(f===1)return {q:"Complète : "+O.nw(n(E[2])+" = … %")+".",r:pc,pieges:[pc/10,E[2],pc*10].filter(function(x){return x!==pc}),correction:n(E[2])+" = "+F(pc,100)+" = "+pc+"&nbsp;% (on multiplie par 100)."};
+      if(f===2)return {q:"Quelle fraction est égale à "+pc+"&nbsp;%&nbsp;?",fraction:[E[0],E[1]],pieges:[[pc,10],[1,pc]].filter(function(p){return p[1]>=2}),correction:pc+"&nbsp;% = "+F(pc,100)+" = "+F(E[0],E[1])+"."};
+      return {q:"Complète : "+O.nw(n(E[2])+" = "+F("…",E[1]))+".",r:E[0],pieges:[Math.round(E[2]*10),E[1]-E[0],pc].filter(function(x){return x!==E[0]&&x>0}),correction:n(E[2])+" = "+F(pc,100)+" = "+F(E[0],E[1])+" : le numérateur est "+E[0]+"."};
+    }};
+  T.frequence={ nom:"Fréquence",
+    gen:function(h){
+      var N=h.choix([20,25,40,50,200]),pc=h.choix([5,10,15,20,25,30,40,45,60,75,80]),k=N*pc/100;
+      if(k%1||k<1)return this.gen(h);
+      var c=h.choix([["Dans "+(N<=40?"une classe":"un collège")+" de "+N+" élèves, "+k+" sont des filles. Quelle est la fréquence des filles, en pourcentage&nbsp;?","filles"],
+                     ["Sur "+N+" lancers d’un dé, on a obtenu "+k+" fois le 6. Quelle est la fréquence du 6, en pourcentage&nbsp;?","6"],
+                     ["Sur "+N+" personnes interrogées, "+k+" ont répondu « oui ». Quelle est la fréquence des « oui », en pourcentage&nbsp;?","oui"]]);
+      return {q:c[0],r:pc,pieges:[k,100-pc,N-k].filter(function(x){return x!==pc&&x>0}),correction:"Fréquence = effectif ÷ effectif total = "+F(k,N)+" = "+n(pc/100)+" = "+pc+"&nbsp;%."};
+    }};
+  T.codage={ nom:"Lire un codage, médiatrice",
+    gen:function(h){
+      if(h.rnd(0,2)===0){
+        var c=h.choix([["MA = MB","sur la médiatrice de [AB]","Les points à égale distance de A et de B sont sur la médiatrice de [AB].",
+                         ["sur la médiatrice de [AB]","forcément au milieu de [AB]","sur la droite (AB)","sur le cercle de diamètre [AB]"]],
+                        ["OM = 3 cm (O est un point fixé)","sur le cercle de centre O et de rayon 3 cm","Les points situés à 3 cm de O forment le cercle de centre O et de rayon 3 cm.",
+                         ["sur le cercle de centre O et de rayon 3 cm","sur le cercle de centre O et de diamètre 3 cm","à l’intérieur du cercle de centre O et de rayon 3 cm","sur une droite qui passe par O"]]]);
+        return {q:"Le point M vérifie "+O.nw(c[0])+". Où se trouve M&nbsp;?",choix:O.melange(c[3]),r:c[1],large:true,correction:c[2]};
+      }
+      var cas=h.rnd(0,2),A=[.4,2.6],B=[6.4,2.6],I=cas===1?[2.4,2.6]:[3.4,2.6],els=[{seg:[A,B]},{point:A,nom:"A",pos:"so"},{point:B,nom:"B",pos:"se"}];
+      if(cas===2)els.push({droite:[I,[I[0]+1.2,I[1]-2]],nom:"(d)",posNom:[I[0]+1.55,.25]},{egal:[A,I],n:2},{egal:[I,B],n:2});
+      else{els.push({droite:[I,[I[0],0]],nom:"(d)",posNom:[I[0]+.2,.25]},{droit:[I,B,[I[0],0]]});if(cas===0)els.push({egal:[A,I],n:2},{egal:[I,B],n:2})}
+      var rep=["la médiatrice de [AB]","une perpendiculaire à (AB), mais pas la médiatrice de [AB]","une droite qui passe par le milieu de [AB], mais pas la médiatrice de [AB]"];
+      return {q:"D’après le codage de la figure, que représente la droite (d) pour le segment [AB]&nbsp;?"+FIG.dessin(6.8,5.2,els,{px:40}),choix:rep,r:rep[cas],large:true,
+        correction:cas===0?"(d) est perpendiculaire à [AB] (angle droit codé) et passe par son milieu (longueurs égales codées) : c’est la médiatrice de [AB]."
+          :cas===1?"L’angle droit est codé, mais rien n’indique que (d) passe par le milieu de [AB] : c’est seulement une perpendiculaire à (AB)."
+          :"Le codage montre que (d) passe par le milieu de [AB], mais aucun angle droit n’est codé : ce n’est pas la médiatrice."};
+    }};
+  T.anglesDroites={ nom:"Angles et droites",
+    gen:function(h){
+      var a;do{a=h.rnd(21,159)}while(a===90);
+      var f=h.rnd(0,3),pg=[180-a,90-a,360-a].filter(function(x){return x>0&&x!==a});
+      if(f===0)return {q:"Deux droites sécantes forment deux angles opposés par le sommet. L’un mesure "+a+"°. Combien mesure l’autre, en degrés&nbsp;?",r:a,pieges:pg,correction:"Deux angles opposés par le sommet ont la même mesure : "+a+"°."};
+      if(f===1)return {q:"Les points A, O et B sont alignés dans cet ordre, et "+O.nw("AÔC = "+a+"°")+". Combien mesure l’angle "+O.nw("CÔB")+", en degrés&nbsp;?",r:180-a,pieges:[a,90-a,360-a].filter(function(x){return x>0&&x!==180-a}),
+        correction:"AÔB est un angle plat (180°) : "+O.nw("CÔB = 180° − "+a+"° = "+(180-a)+"°")+"."};
+      var nom=f===2?"alternes-internes":"correspondants";
+      return {q:"Les droites (d) et (d′) sont parallèles et coupées par une sécante. Deux angles "+nom+" sont formés : l’un mesure "+a+"°. Combien mesure l’autre, en degrés&nbsp;?",r:a,pieges:pg,
+        correction:"Avec deux droites parallèles, deux angles "+nom+" ont la même mesure : "+a+"°."};
+    }};
+  T.volumesSolides={ nom:"Volume : prisme, cylindre, pyramide, cône",
+    gen:function(h){
+      var f=h.rnd(0,3),u=function(c){return c+"π cm³"};
+      if(f===0){var B=h.rnd(3,20),H=h.rnd(2,12);return {q:"Un prisme droit a une base d’aire "+B+" cm² et une hauteur de "+H+" cm. Quel est son volume, en cm³&nbsp;?",r:B*H,pieges:[B*H/3%1?B+H:B*H/3,B*H*2,B+H].filter(function(x){return x!==B*H}),
+        correction:"Volume d’un prisme droit = aire de la base × hauteur = "+B+" × "+H+" = "+(B*H)+" cm³."}}
+      if(f===1){var H2=h.choix([3,6,9,12]),B2=h.rnd(2,15);return {q:"Une pyramide a une base d’aire "+B2+" cm² et une hauteur de "+H2+" cm. Quel est son volume, en cm³&nbsp;?",r:B2*H2/3,pieges:[B2*H2,B2*H2/2],
+        correction:"Volume d’une pyramide = aire de la base × hauteur ÷ 3 = "+B2+" × "+H2+" ÷ 3 = "+(B2*H2/3)+" cm³."}}
+      var r=h.rnd(1,5),H3=f===3?h.choix([3,6,9]):h.rnd(2,10),c=f===3?r*r*H3/3:r*r*H3;
+      var l=[u(c),u(2*r*H3),u(r*H3),u(f===3?r*r*H3:r*r*H3*2)].concat(f===3?[]:[u(r*r*H3/3%1?r*r+H3:r*r*H3/3)]);
+      if(!distincts(l))return this.gen(h);
+      return {q:"Quel est le volume d’un "+(f===3?"cône":"cylindre")+" de rayon "+r+" cm et de hauteur "+H3+" cm, en fonction de π&nbsp;?",choix:O.melange(l),r:u(c),
+        correction:f===3?"Volume d’un cône = π × r² × h ÷ 3 = π × "+(r*r)+" × "+H3+" ÷ 3 = "+u(c)+".":"Volume d’un cylindre = π × r² × h = π × "+(r*r)+" × "+H3+" = "+u(c)+"."};
+    }};
+  // figure « F » (non symétrique) sur un quadrillage et son image par une transformation
+  var FORME=[[0,0],[3,0],[3,1],[1,1],[1,2],[2,2],[2,3],[1,3],[1,5],[0,5]];
+  T.transformation={ nom:"Reconnaître une transformation",
+    gen:function(h){
+      var noms=["une symétrie axiale","une symétrie centrale","une translation","une rotation de 90°"],k=h.rnd(0,3),W=12,Ht=8,P,Q,t;
+      for(var essai=0;essai<200;essai++){
+        var ox=h.rnd(0,W-3),oy=h.rnd(0,Ht-5);P=FORME.map(function(p){return [p[0]+ox,p[1]+oy]});
+        if(k===0){var c=h.rnd(1,W-1),vert=h.rnd(0,1);if(!vert)c=h.rnd(1,Ht-1);t=function(p){return vert?[2*c-p[0],p[1]]:[p[0],2*c-p[1]]}}
+        else if(k===1){var cx=h.rnd(2,2*W-2)/2,cy=h.rnd(2,2*Ht-2)/2;t=function(p){return [2*cx-p[0],2*cy-p[1]]}}
+        else if(k===2){var dx=h.rnd(-6,6),dy=h.rnd(-3,3);if(Math.abs(dx)<4)continue;t=function(p){return [p[0]+dx,p[1]+dy]}}
+        else{var rx=h.rnd(1,W-1),ry=h.rnd(1,Ht-1),sg=h.choix([1,-1]);t=function(p){return [rx-sg*(p[1]-ry),ry+sg*(p[0]-rx)]}}
+        Q=P.map(t);
+        var dedans=Q.every(function(p){return p[0]>=0&&p[0]<=W&&p[1]>=0&&p[1]<=Ht});
+        var minx=function(L){return Math.min.apply(null,L.map(function(p){return p[0]}))},maxx=function(L){return Math.max.apply(null,L.map(function(p){return p[0]}))};
+        var miny=function(L){return Math.min.apply(null,L.map(function(p){return p[1]}))},maxy=function(L){return Math.max.apply(null,L.map(function(p){return p[1]}))};
+        var separes=maxx(P)<minx(Q)||maxx(Q)<minx(P)||maxy(P)<miny(Q)||maxy(Q)<miny(P);
+        if(dedans&&separes)break;
+        Q=null;
+      }
+      if(!Q)return this.gen(h);
+      var u=22,s='<svg class="fig" viewBox="-4 -4 '+(W*u+8)+' '+(Ht*u+8)+'" width="'+(W*u+8)+'" role="img" aria-label="deux figures sur un quadrillage">';
+      for(var i=0;i<=W;i++)s+='<line x1="'+i*u+'" y1="0" x2="'+i*u+'" y2="'+Ht*u+'" stroke="#2c3760"/>';
+      for(var j=0;j<=Ht;j++)s+='<line x1="0" y1="'+j*u+'" x2="'+W*u+'" y2="'+j*u+'" stroke="#2c3760"/>';
+      var poly=function(L,c){return '<polygon points="'+L.map(function(p){return (p[0]*u)+","+(p[1]*u)}).join(" ")+'" fill="'+c+'" fill-opacity=".45" stroke="'+c+'" stroke-width="2"/>'};
+      var etiq=function(L,txt,c){var x=(minx(L)+maxx(L))/2*u,y=(miny(L)+maxy(L))/2*u;return '<text x="'+x+'" y="'+(y+5)+'" text-anchor="middle" font-weight="700" fill="#fff" stroke="#0b1020" stroke-width="3" paint-order="stroke">'+txt+'</text>'};
+      s+=poly(P,"#60a5fa")+poly(Q,"#f472b6")+etiq(P,"F₁")+etiq(Q,"F₂")+'</svg>';
+      var exp=["La figure est retournée, comme dans un miroir : c’est une symétrie axiale (on plie le long d’une droite).",
+               "La figure a fait un demi-tour (elle est « à l’envers » mais pas retournée) : c’est une symétrie centrale.",
+               "La figure a glissé sans tourner ni se retourner : c’est une translation.",
+               "La figure a tourné d’un quart de tour, sans se retourner : c’est une rotation de 90°."][k];
+      return {q:"Par quelle transformation la figure F₂ (rose) est-elle l’image de la figure F₁ (bleue)&nbsp;?"+s,choix:noms,r:noms[k],large:true,correction:exp};
+    }};
+  T.equationSimple={ nom:"Équations : x + b = c, ax = c",
+    gen:function(h){
+      var x0=h.choix([-1,1])*h.rnd(1,12),f=h.rnd(0,2);
+      if(f===0){var b=h.choix([-1,1])*h.rnd(1,15),c=x0+b;return {q:"Quelle est la solution de l’équation "+O.nw(lin(1,b)+" = "+n(c))+"&nbsp;?",r:x0,relatifs:true,pieges:[c+b,-x0,c].filter(function(v){return v!==x0}),
+        correction:"On "+(b>0?"soustrait "+b:"ajoute "+(-b))+" aux deux membres : "+X+" = "+n(c)+(b>0?" − "+b:" + "+(-b))+" = "+n(x0)+"."}}
+      var a=h.choix([-1,1])*h.rnd(2,9),c2=a*x0;
+      return {q:"Quelle est la solution de l’équation "+O.nw(lin(a,0)+" = "+n(c2))+"&nbsp;?",r:x0,relatifs:true,pieges:[c2-a,-x0,c2*a].filter(function(v){return v!==x0}),
+        correction:"On divise les deux membres par "+n(a)+" : "+X+" = "+n(c2)+" ÷ "+p(a)+" = "+n(x0)+"."};
+    }};
+
+  // ----- Repérage -----
+  function repere4(){return GRAPHE.repere({xmin:-4,xmax:4,ymin:-4,ymax:4,pasX:1,pasY:1,larg:224,haut:224})}
+  function coord(x,y){return "("+n(x)+" ; "+n(y)+")"}
+  function pointRep(h){var x,y;do{x=h.choix([-1,1])*h.rnd(1,4);y=h.choix([-1,1])*h.rnd(1,4)}while(Math.abs(x)===Math.abs(y));return [x,y]}
+  T.coordonnees={ nom:"Lire les coordonnées d’un point",
+    gen:function(h){
+      var P=pointRep(h),x=P[0],y=P[1],G=repere4().point(P,"A"),bon=coord(x,y);
+      return {q:"Quelles sont les coordonnées du point A&nbsp;?"+G.svg(),choix:O.melange([bon,coord(y,x),coord(-x,y),coord(x,-y)]),r:bon,
+        correction:"On lit d’abord l’abscisse sur l’axe horizontal ("+n(x)+"), puis l’ordonnée sur l’axe vertical ("+n(y)+") : A"+bon+"."};
+    }};
+  T.placerPoint={ nom:"Repérer un point",
+    gen:function(h){
+      var P=pointRep(h),x=P[0],y=P[1],pts=[[x,y],[y,x],[-x,y],[x,-y],[-y,-x]],L=O.melange(["A","B","C","D","E"]),G=repere4();
+      pts.forEach(function(q,i){G.point(q,L[i])});
+      return {q:"Quel point a pour coordonnées "+coord(x,y)+"&nbsp;?"+G.svg(),choix:["A","B","C","D","E"],r:L[0],
+        correction:"L’abscisse "+n(x)+" se lit sur l’axe horizontal, l’ordonnée "+n(y)+" sur l’axe vertical : c’est le point "+L[0]+". (Le point "+L[1]+" a les coordonnées inversées.)"};
+    }};
+  T.droiteGraduee={ nom:"Abscisse sur une droite graduée",
+    gen:function(h){
+      var a=h.rnd(-3,4),p=h.choix([2,4,5,10]),k;do{k=h.rnd(1,2*p-1)}while(k%p===0);
+      var v=a+k/p,x0=20,L=280,y=40,s='<svg class="fig" viewBox="0 0 320 70" width="320" role="img" aria-label="droite graduée">';
+      s+='<line x1="4" y1="'+y+'" x2="316" y2="'+y+'" stroke="#e8ecff" stroke-width="1.5"/><path d="M316 '+y+' l-8 -5 M316 '+y+' l-8 5" stroke="#e8ecff" stroke-width="1.5" fill="none"/>';
+      for(var i=0;i<=2*p;i++){var gx=x0+i*L/(2*p),ent=i%p===0;s+='<line x1="'+gx+'" y1="'+(y-(ent?9:5))+'" x2="'+gx+'" y2="'+(y+(ent?9:5))+'" stroke="#e8ecff" stroke-width="1.5"/>';
+        if(ent)s+='<text x="'+gx+'" y="'+(y+25)+'" text-anchor="middle">'+n(a+i/p)+'</text>'}
+      var xa=x0+k*L/(2*p);s+='<circle cx="'+xa+'" cy="'+y+'" r="5" fill="#f472b6"/><text x="'+xa+'" y="'+(y-14)+'" text-anchor="middle" font-weight="700" fill="#f472b6">A</text></svg>';
+      var pg=[a+k/10,a+k,v+1/p,v-1/p].map(function(t){return Math.round(t*1e6)/1e6}).filter(function(t){return Math.abs(t-v)>1e-9});
+      return {q:"Quelle est l’abscisse du point A&nbsp;?"+s,r:v,relatifs:a<0,pieges:pg,
+        correction:"Une unité est partagée en "+p+" parts égales : chaque graduation vaut "+F(1,p)+" = "+n(1/p)+". A est à "+(k%p)+" graduation"+(k%p>1?"s":"")+" après "+n(a+Math.floor(k/p))+" : "+n(a+Math.floor(k/p))+" + "+(k%p)+" × "+n(1/p)+" = "+n(v)+"."};
+    }};
+
+  // ----- Lire des graphiques -----
+  T.courbe={ nom:"Lire un graphique (température, trajet)",
+    gen:function(h){
+      if(h.rnd(0,1)){   // température sur une journée : une valeur paire toutes les 2 h
+        var tmin=h.choix([4,6]),tmax=h.choix([14,16]),bas=2*h.rnd(1,4),haut=bas+2*h.rnd(4,7),v=[];
+        for(var t=0;t<=24;t+=2){
+          var val;
+          if(t>=tmin&&t<=tmax)val=bas+(haut-bas)*(1-Math.cos(Math.PI*(t-tmin)/(tmax-tmin)))/2;                    // on se réchauffe
+          else{var z=((t<tmin?t+24:t)-tmax)/(tmin+24-tmax);val=haut-(haut-bas)*(1-Math.cos(Math.PI*z))/2}             // on se refroidit
+          v.push(2*Math.round(val/2));
+        }
+        var G=GRAPHE.repere({xmin:0,xmax:24,ymin:0,ymax:24,pasX:2,pasY:2,etX:4,etY:4,suffixeX:" h",titreY:"Température (°C)",titreX:"Heure"});
+        G.ligne(v.map(function(y,i){return [2*i,y]}));
+        var svg=G.svg(),f=h.rnd(0,2),intro="Ce graphique donne la température relevée pendant une journée. ";
+        if(f===1){var mx=Math.max.apply(null,v);if(v.filter(function(y){return y===mx}).length===1){var hm=2*v.indexOf(mx);
+          return {q:intro+"À quelle heure la température a-t-elle été la plus élevée&nbsp;?"+svg,choix:O.melange([hm,hm-2,hm+2,hm-4].map(function(x){return x+" h"})),r:hm+" h",
+            correction:"Le point le plus haut de la courbe est à "+hm+" h : il faisait alors "+mx+" °C."}}}
+        if(f===2){var V=v[h.rnd(1,11)],heures=[],coupe=false;
+          v.forEach(function(y,i){if(y===V)heures.push(2*i);if(i<12&&((y-V)*(v[i+1]-V)<0||(y===V&&v[i+1]===V)))coupe=true});
+          if(heures.length===2&&!coupe){var bon=heures[0]+" h et "+heures[1]+" h",a2=heures.map(function(x){return x+" h"});
+            var l=[bon,a2[0]+" seulement",a2[1]+" seulement",(heures[0]+2)+" h et "+(heures[1]-2)+" h"];
+            if(distincts(l))return {q:intro+"À quelles heures la température était-elle de "+V+" °C&nbsp;?"+svg,choix:O.melange(l),r:bon,large:true,
+              correction:"On part de "+V+" °C sur l’axe vertical et on va horizontalement : la courbe est atteinte deux fois, à "+bon+"."}}}
+        var j=h.rnd(1,11)*2;
+        return {q:intro+"Quelle température faisait-il à "+j+" h, en °C&nbsp;?"+svg,r:v[j/2],pieges:[v[j/2]+2,v[j/2]-2,j].filter(function(x){return x>=0&&x!==v[j/2]}),
+          correction:"On part de "+j+" h sur l’axe horizontal, on monte jusqu’à la courbe, puis on lit sur l’axe vertical : "+v[j/2]+" °C."};
+      }
+      // trajet à vélo : distance parcourue en fonction de la durée, avec une pause
+      var t1=h.choix([1,2]),v1=h.choix([10,20]),pause=h.choix([.5,1]),t2=h.choix([1,1.5,2]),v2=t2===1.5?20:h.choix([10,20]),d1=v1*t1,d2=v2*t2,tf=t1+pause+t2;
+      var G2=GRAPHE.repere({xmin:0,xmax:Math.ceil(tf),ymin:0,ymax:Math.ceil((d1+d2)/10)*10,pasX:.5,pasY:5,etX:1,etY:10,titreX:"Durée (h)",titreY:"Distance (km)"});
+      G2.ligne([[0,0],[t1,d1],[t1+pause,d1],[tf,d1+d2]]);
+      var svg2=G2.svg(),f2=h.rnd(0,2),intro2="Ce graphique représente la distance parcourue par un cycliste en fonction de la durée de sa balade. ";
+      if(f2===0)return {q:intro2+"Quelle distance a-t-il parcourue au bout de "+t1+" h, en km&nbsp;?"+svg2,r:d1,pieges:[d1+5,d1-5,d1+d2,t1*10].filter(function(x){return x>0&&x!==d1}),
+        correction:"On part de "+t1+" h sur l’axe horizontal, on monte jusqu’à la courbe et on lit sur l’axe vertical : "+d1+" km."};
+      if(f2===1){var l2=["15 min","30 min","1 h","1 h 30 min"],bonP=pause===1?"1 h":"30 min";
+        return {q:intro2+"Le cycliste a fait une pause. Combien de temps a-t-elle duré&nbsp;?"+svg2,choix:l2,r:bonP,
+          correction:"Pendant la pause, la distance ne change pas : la courbe est horizontale, de "+duree(t1)+" à "+duree(t1+pause)+", soit "+bonP+"."}}
+      return {q:intro2+"Quelle distance a-t-il parcourue en tout, en km&nbsp;?"+svg2,r:d1+d2,pieges:[d1,d2,d1+d2+10].filter(function(x){return x!==d1+d2}),
+        correction:"On lit la distance à la fin de la balade (au bout de "+duree(tf)+") : "+(d1+d2)+" km."};
+    }};
+  function duree(t){var hh=Math.floor(t),mm=Math.round((t-hh)*60);return hh+" h"+(mm?" "+mm+" min":"")}
+  T.diagramme={ nom:"Lire un diagramme",
+    gen:function(h){
+      if(h.rnd(0,1)){   // diagramme circulaire : angle d'un secteur → pourcentage ou effectif
+        var P=h.choix([[180,90,90],[90,90,180],[180,90,45,45],[90,45,45,180],[120,120,120],[72,72,144,72],[90,270]]),noms=O.melange(["Bus","Vélo","Voiture","À pied","Train"]).slice(0,P.length);
+        var i=h.rnd(0,P.length-1),a=P[i],svg=GRAPHE.camembert(P.map(function(x,j){return [x,noms[j]]}));
+        if(a!==120&&h.rnd(0,1))return {q:"Ce diagramme circulaire montre comment les élèves d’un collège viennent en cours. Le secteur « "+noms[i]+" » a un angle de "+a+"°. Quel pourcentage des élèves cela représente-t-il&nbsp;?"+svg,
+          r:a/3.6,pieges:[a,a/2,a/10].filter(function(x){return x!==a/3.6}),correction:"Le disque entier (360°) représente 100&nbsp;% : "+F(a,360)+" = "+n(a/3.6)+"&nbsp;%."};
+        var N=h.choix([120,240,360,600,720]),e=N*a/360;
+        return {q:"Ce diagramme circulaire montre comment les "+N+" élèves d’un collège viennent en cours. Le secteur « "+noms[i]+" » a un angle de "+a+"°. Combien d’élèves viennent ainsi&nbsp;?"+svg,
+          r:e,pieges:[a,N-e,e*2,e/2].filter(function(x){return x!==e&&x%1===0}),correction:"Le disque entier (360°) représente les "+N+" élèves : "+a+"° en représentent "+F(a,360)+", soit "+N+" × "+a+" ÷ 360 = "+n(e)+" élèves."};
+      }
+      var pas=h.choix([2,5]),noms2=["Lun","Mar","Mer","Jeu","Ven"].slice(0,h.rnd(4,5)),val=noms2.map(function(){return pas*h.rnd(1,8)});
+      var tot=somme(val),svgB=GRAPHE.barres(noms2,val,pas);
+      if(h.rnd(0,1)){var k=h.rnd(0,noms2.length-1);return {q:"Ce diagramme donne le nombre de livres empruntés au CDI chaque jour. Combien de livres ont été empruntés le "+{Lun:"lundi",Mar:"mardi",Mer:"mercredi",Jeu:"jeudi",Ven:"vendredi"}[noms2[k]]+"&nbsp;?"+svgB,
+        r:val[k],pieges:[val[k]+pas,val[k]-pas,val[k]/pas].filter(function(x){return x>0&&x!==val[k]}),correction:"On lit en face du haut de la barre, sur l’axe vertical (graduations de "+pas+" en "+pas+") : "+val[k]+"."}}
+      return {q:"Ce diagramme donne le nombre de livres empruntés au CDI chaque jour. Combien de livres ont été empruntés en tout&nbsp;?"+svgB,r:tot,pieges:[tot+pas,tot-pas,Math.max.apply(null,val),tot/pas].filter(function(x){return x>0&&x!==tot}),
+        correction:"On additionne les hauteurs des barres : "+val.join(" + ")+" = "+tot+"."};
+    }};
+
+  // =====================================================================
   //  SUJET BLANC : 9 questions, une par grand thème (comme les sujets 2026)
   //  Chaque « case » pioche une question dans son thème ; elle n'est pas reprise au grand entraînement.
   // =====================================================================
@@ -542,14 +760,14 @@
     return {nom:"Sujet blanc : "+nom,horsTest:true,gen:function(h){var t=h.choix(liste),q=t.gen(h);q.section=nom;return q}};
   }
   var SUJET=[
-    caseSujet("calcul numérique",[T.relatifs,T.produitRel,T.priorites,T.fractionDe]),
-    caseSujet("fractions, puissances",[T.decFrac,T.addFrac,T.multFrac,T.scientifique,T.puissances10,T.comparer]),
+    caseSujet("calcul numérique",[T.relatifs,T.produitRel,T.priorites,T.fractionDe,T.divisibilite,T.carres]),
+    caseSujet("fractions, puissances",[T.decFrac,T.addFrac,T.multFrac,T.scientifique,T.puissances10,T.comparer,T.ecritures]),
     caseSujet("proportionnalité",[T.tableau,T.pourcentage,T.evolution,T.recette,T.coef]),
     caseSujet("grandeurs",[T.durees,T.unites,T.vitesse,T.airesVolumes]),
-    caseSujet("calcul littéral",[T.equation,T.valeur,T.developper,T.factoriser]),
-    caseSujet("fonctions, algorithmes",[T.image,T.lecture,T.programme,T.scratch]),
-    caseSujet("statistiques, probabilités",[T.moyenne,T.mediane,T.probaBoules,T.probaDe]),
-    caseSujet("aires, volumes, angles",[T.perimetre,T.aireTriangle,T.disque,T.volume,T.angles]),
+    caseSujet("calcul littéral",[T.equation,T.equationSimple,T.valeur,T.developper,T.factoriser]),
+    caseSujet("fonctions, algorithmes",[T.image,T.lecture,T.programme,T.scratch,T.coordonnees,T.placerPoint,T.droiteGraduee,T.courbe]),
+    caseSujet("statistiques, probabilités",[T.moyenne,T.mediane,T.probaBoules,T.probaDe,T.frequence,T.diagramme]),
+    caseSujet("aires, volumes, angles",[T.perimetre,T.aireTriangle,T.disque,T.volume,T.volumesSolides,T.angles,T.anglesDroites,T.codage,T.transformation]),
     caseSujet("Pythagore, Thalès, trigo",[T.pythagore,T.thales,T.trigo,T.pythagore,T.trigo])
   ];
 
@@ -567,15 +785,19 @@
       { test: true, groupe: "Le jour J", nom: "Grand entraînement" },
 
       { groupe: "Nombres et calculs", nom: "Calcul numérique", image: "−4,7 + 3,5", types: [T.relatifs,T.produitRel,T.priorites,T.fractionDe] },
-      { groupe: "Nombres et calculs", nom: "Fractions", image: F(3,4)+" = 0,75", types: [T.decFrac,T.addFrac,T.multFrac,T.comparer] },
+      { groupe: "Nombres et calculs", nom: "Divisibilité, carrés", image: "√81 = 9", types: [T.divisibilite,T.carres] },
+      { groupe: "Nombres et calculs", nom: "Fractions", image: F(3,4)+" = 0,75", types: [T.decFrac,T.addFrac,T.multFrac,T.comparer,T.ecritures] },
       { groupe: "Nombres et calculs", nom: "Puissances, écriture scientifique", affiche: "Puissances", image: "10⁻³", types: [T.scientifique,T.puissances10,T.puissance] },
       { groupe: "Nombres et calculs", nom: "Nombres premiers", image: "2² × 3", types: [T.premier] , nb: 6 },
       { groupe: "Nombres et calculs", nom: "Proportionnalité, pourcentages", affiche: "Proportion\u00adnalité, %", image: "−30 %", types: [T.tableau,T.pourcentage,T.evolution,T.coef,T.recette] },
       { groupe: "Nombres et calculs", nom: "Grandeurs et conversions", affiche: "Conversions", image: "60 min", types: [T.durees,T.unites,T.airesVolumes,T.vitesse] },
-      { groupe: "Algèbre et fonctions", nom: "Calcul littéral, équations", affiche: "Calcul littéral", image: "3<i>x</i> + 1 = 7", types: [T.equation,T.valeur,T.developper,T.factoriser] },
+      { groupe: "Algèbre et fonctions", nom: "Calcul littéral, équations", affiche: "Calcul littéral", image: "3<i>x</i> + 1 = 7", types: [T.equation,T.equationSimple,T.valeur,T.developper,T.factoriser] },
       { groupe: "Algèbre et fonctions", nom: "Fonctions, algorithmes", image: "<i>f</i>(2) = ?", types: [T.image,T.lecture,T.programme,T.scratch] },
-      { groupe: "Données et probabilités", nom: "Statistiques, probabilités", image: F(4,20), types: [T.moyenne,T.mediane,T.probaBoules,T.probaDe] },
-      { groupe: "Géométrie", nom: "Aires, volumes, angles", image: "π<i>r</i>²", types: [T.perimetre,T.aireTriangle,T.disque,T.volume,T.angles,T.agrandissement] },
+      { groupe: "Algèbre et fonctions", nom: "Repérage, droite graduée", affiche: "Repérage", image: "(−2 ; 3)", types: [T.coordonnees,T.placerPoint,T.droiteGraduee] },
+      { groupe: "Données et probabilités", nom: "Statistiques, probabilités", image: F(4,20), types: [T.moyenne,T.mediane,T.probaBoules,T.probaDe,T.frequence] },
+      { groupe: "Données et probabilités", nom: "Lire des graphiques", affiche: "Graphiques", image: "📈", types: [T.courbe,T.diagramme] },
+      { groupe: "Géométrie", nom: "Aires, volumes, angles", image: "π<i>r</i>²", types: [T.perimetre,T.aireTriangle,T.disque,T.volume,T.volumesSolides,T.angles,T.anglesDroites,T.agrandissement] },
+      { groupe: "Géométrie", nom: "Codages, transformations", affiche: "Codages, transfor\u00admations", image: "⟂ ↻", types: [T.codage,T.transformation] },
       { groupe: "Géométrie", nom: "Pythagore, Thalès, trigonométrie", affiche: "Pythagore, Thalès, trigo", image: "cos", types: [T.pythagore,T.thales,T.trigo] }
     ]
   });

@@ -10,7 +10,7 @@
 <!--
   QUESTIONS FLASH 5e : PRIORITÉS OPÉRATOIRES ET CALCUL MENTAL (chapitre 1 « Règles de calcul »)
   Programme du cycle 4 (5e) : enchaîner des opérations en respectant les priorités, avec ou sans parenthèses ;
-  calcul mental et astuces (distributivité, regroupements) ; ordres de grandeur.
+  calcul mental et astuces (distributivité, regroupements) ; carrés de 0 à 12 et cubes (dont 10³) ; ordres de grandeur.
   Les calculs longs se font EN ÉTAPES (une ligne à choisir parmi 4 à chaque étape).
 -->
 <main id="flash"></main>
@@ -151,6 +151,35 @@
             var k=h.rnd(3,19),a=h.rnd(11,89),b=100-a;
             return { q: k+" × "+a+" + "+k+" × "+b+" = ?", r:k*100, pieges:[k*a+b,k+100],
                      correction: k+" × "+a+" + "+k+" × "+b+" = "+k+" × ("+a+" + "+b+") = "+k+" × 100 = "+(k*100)+"." };
+          } }
+      ]},
+
+      { groupe: "Carrés et cubes", nom: "Carrés et cubes", image: "7² = 49", types: [
+        { nom: "Carré d’un entier (de 0 à 12)",
+          gen: function(h){
+            var n=h.rnd(0,12),f=h.rnd(0,2);
+            if(f===0)return { q: n+"² = ?", r:n*n, pieges:[2*n,n+2,n*n+n].filter(function(x){return x!==n*n}),
+                     correction: n+"² = "+n+" × "+n+" = "+(n*n)+" (et non "+n+" × 2)." };
+            if(f===1)return { q: n+" × "+n+" = ?", r:n*n, pieges:[2*n,n*n+n,n*n-1].filter(function(x){return x>=0&&x!==n*n}),
+                     correction: n+" × "+n+" = "+n+"² = "+(n*n)+"." };
+            var m=h.rnd(2,12);
+            return { q: "Quel nombre positif a pour carré "+(m*m)+"&nbsp;?", r:m, pieges:[m*m/2,m+1,m-1], correction: m+"² = "+m+" × "+m+" = "+(m*m)+" : c’est "+m+"." };
+          } },
+        { nom: "Cube d’un entier",
+          gen: function(h){
+            var n=h.choix([2,3,4,5,10,10]);
+            if(h.rnd(0,3)===0){var l=["<i>a</i>³","3<i>a</i>","<i>a</i>²","<i>a</i> + 3"];
+              return { q: "Le produit "+O.nw("<i>a</i> × <i>a</i> × <i>a</i>")+" s’écrit…", choix:O.melange(l), r:l[0], correction: "<i>a</i> × <i>a</i> × <i>a</i> = <i>a</i>³ (« <i>a</i> au cube ») ; 3<i>a</i>, c’est <i>a</i> + <i>a</i> + <i>a</i>." };}
+            return { q: n+"³ = ?", r:n*n*n, pieges:[3*n,n*n,n*n*n*10].filter(function(x){return x!==n*n*n}),
+                     correction: n+"³ = "+n+" × "+n+" × "+n+" = "+nb(n*n*n)+(n===10?", 1 suivi de 3 zéros":"")+" (et non "+n+" × 3 = "+(3*n)+")." };
+          } },
+        { nom: "Calculer avec des carrés",
+          gen: function(h){
+            var a=h.rnd(2,9),b=h.rnd(2,6),f=h.rnd(0,3);
+            if(f===0)return { q: a+" + "+b+"² = ?", r:a+b*b, pieges:[(a+b)*(a+b),a+2*b], correction: "Le carré d’abord : "+b+"² = "+(b*b)+", puis "+a+" + "+(b*b)+" = "+(a+b*b)+"." };
+            if(f===1)return { q: a+" × "+b+"² = ?", r:a*b*b, pieges:[(a*b)*(a*b),a*b*2], correction: "Le carré d’abord : "+b+"² = "+(b*b)+", puis "+a+" × "+(b*b)+" = "+(a*b*b)+"." };
+            if(f===2){var c=h.rnd(2,5),d=c+h.rnd(1,5);return { q: d+"² − "+c+"² = ?", r:d*d-c*c, pieges:[(d-c)*(d-c),2*(d-c)], correction: d+"² = "+(d*d)+" et "+c+"² = "+(c*c)+", donc "+(d*d)+" − "+(c*c)+" = "+(d*d-c*c)+"." };}
+            var e=h.rnd(1,5),g=h.rnd(1,5);return { q: "("+e+" + "+g+")² = ?", r:(e+g)*(e+g), pieges:[e*e+g*g,2*(e+g)].filter(function(x){return x!==(e+g)*(e+g)}), correction: "Les parenthèses d’abord : "+e+" + "+g+" = "+(e+g)+", puis "+(e+g)+"² = "+((e+g)*(e+g))+"." };
           } }
       ]},
 

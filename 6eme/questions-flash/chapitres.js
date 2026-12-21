@@ -39,9 +39,11 @@ var CHAPITRES_6E = [
   { domaine: "Grandeurs et mesures", chapitres: [
     { titre: "Longueurs et périmètres",             dossier: "6qf-longueurs-perimetres",      pret: true },
     { titre: "Aires",                               dossier: "6qf-aires",                     pret: true },
-    { titre: "Volumes",                             dossier: "6qf-volumes",                   pret: true }
+    { titre: "Volumes",                             dossier: "6qf-volumes",                   pret: true },
+    { titre: "Durées",                              dossier: "6qf-durees",                    pret: true }
   ]},
   { domaine: "Organisation et gestion de données", chapitres: [
-    { titre: "Tableaux et graphiques",              dossier: "6qf-tableaux-graphiques",       pret: true }
+    { titre: "Tableaux et graphiques",              dossier: "6qf-tableaux-graphiques",       pret: true },
+    { titre: "Hasard et probabilités",              dossier: "6qf-probabilites",              pret: true }
   ]}
 ];

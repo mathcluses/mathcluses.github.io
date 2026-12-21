@@ -10,10 +10,12 @@
 <!--
   QUESTIONS FLASH 4e : PROPORTIONNALITÉ, POURCENTAGES ET VITESSES
   Programme du cycle 4 (4e) : quatrième proportionnelle (produit en croix), appliquer un pourcentage
-  d'augmentation ou de réduction, vitesse moyenne (d = v × t), conversions d'unités de durée.
+  d'augmentation ou de réduction, vitesse moyenne (d = v × t), conversions d'unités de durée ;
+  proportionnalité et graphique (droite passant par l'origine, lecture, coefficient).
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/graphiques.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -21,6 +23,52 @@
   function tableau(l1,l2){
     return '<table class="tab-prop"><tr>'+l1.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr><tr>'+l2.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr></table>';
   }
+  var CTX_GRAPHE=[
+    { titre:"la distance parcourue par une voiture qui roule à vitesse constante, en fonction de la durée", x:"Durée (h)", y:"Distance (km)", coefs:[40,50,60,80,90], xmax:6, ux:"h", ux1:"heure", uy:"km", loin:[7,8,10],
+      qy:function(x){return "Quelle distance (en km) la voiture parcourt-elle en "+x+" h&nbsp;?"}, qx:function(y){return "Combien d’heures faut-il à la voiture pour parcourir "+y+" km&nbsp;?"},
+      coef:"Quelle est la vitesse de la voiture, en km/h&nbsp;?" },
+    { titre:"le prix d’un tissu en fonction de la longueur achetée", x:"Longueur (m)", y:"Prix (€)", coefs:[1.5,2.5,3.5,4.5], ux:"m", ux1:"mètre", uy:"€", loin:[10,12,20],
+      qy:function(x){return "Combien coût"+(x>1?"ent ":"e ")+x+" m de tissu, en €&nbsp;?"}, qx:function(y){return "Quelle longueur de tissu (en m) peut-on acheter avec "+y+" €&nbsp;?"},
+      coef:"Quel est le prix d’un mètre de tissu, en €&nbsp;?" }
+  ];
+  // ----- Proportionnalité et graphique (dessins : ../../../6eme/questions-flash/commun/graphiques.js) -----
+  // une situation de proportionnalité est représentée par des points alignés avec l'origine du repère
+  function grapheProp(h){
+    var c=h.choix(CTX_GRAPHE),p=h.choix(c.coefs),xm=c.xmax||8;
+    var G=GRAPHE.repere({xmin:0,xmax:xm,ymin:0,ymax:p*xm,pasX:1,pasY:p,titreX:c.x,titreY:c.y});
+    G.ligne([[0,0],[xm,p*xm]]);
+    return {c:c,p:p,xm:xm,svg:G.svg()};
+  }
+  var GRAPHE_OUI_NON={ nom:"Graphique proportionnel ?",
+    gen:function(h){
+      var cas=h.rnd(0,3),G=GRAPHE.repere({xmin:0,xmax:8,ymin:0,ymax:8,pasX:1,pasY:1}),b=h.rnd(1,3),a=h.choix([.5,1]);
+      if(cas<=1){var k=h.choix([.5,1,2]);G.ligne([[0,0],k<=1?[8,8*k]:[8/k,8]])}
+      else if(cas===2)G.ligne([[0,b],b+8*a<=8?[8,b+8*a]:[(8-b)/a,8]]);
+      else{var pts=[];for(var x=0;x<=8;x+=.5)pts.push([x,x*x/8]);G.ligne(pts)}
+      var oui=cas<=1;
+      return { q:"Ce graphique représente-t-il une situation de proportionnalité&nbsp;?"+G.svg(), choix:["oui","non"], r:oui?"oui":"non",
+               correction: oui?"C’est une droite qui passe par l’origine du repère : oui, c’est une situation de proportionnalité."
+                 :cas===2?"C’est une droite, mais elle ne passe pas par l’origine : non, ce n’est pas une situation de proportionnalité."
+                 :"Les points ne sont pas alignés (ce n’est pas une droite) : non, ce n’est pas une situation de proportionnalité." };
+    } };
+  var GRAPHE_LIRE={ nom:"Lire un graphique de proportionnalité",
+    gen:function(h){
+      var g=grapheProp(h),c=g.c,p=g.p,x=h.rnd(1,g.xm),intro="Ce graphique représente "+c.titre+" (situation de proportionnalité). ";
+      var f=h.rnd(0,2);
+      if(f===0)return { q:intro+c.qy(x)+g.svg, r:p*x, pieges:[p*(x+1),p*(x-1),x,p+x].filter(function(v){return v>0}),
+        correction:"On part de "+nb(x)+" sur l’axe horizontal, on monte jusqu’à la droite et on lit sur l’axe vertical : "+nb(p*x)+" "+c.uy+"." };
+      if(f===1)return { q:intro+c.qx(nb(p*x))+g.svg, r:x, pieges:[x+1,x-1,p*x,p].filter(function(v){return v>0&&v!==x}),
+        correction:"On part de "+nb(p*x)+" sur l’axe vertical, on va jusqu’à la droite et on descend sur l’axe horizontal : "+nb(x)+" "+c.ux+"." };
+      var X=h.choix(c.loin);
+      return { q:intro+"Le graphique s’arrête avant "+X+" "+c.ux+". "+c.qy(X)+g.svg, r:p*X, pieges:[p*X+p,p*g.xm+X-g.xm,p*X/10].filter(function(v){return v>0&&v!==p*X}),
+        correction:"On lit que 1 "+c.ux1+" correspond à "+nb(p)+" "+c.uy+". C’est proportionnel, donc "+X+" "+c.ux+" correspondent à "+X+" × "+nb(p)+" = "+nb(p*X)+" "+c.uy+"." };
+    } };
+  var GRAPHE_COEF={ nom:"Coefficient de proportionnalité",
+    gen:function(h){
+      var g=grapheProp(h),c=g.c,p=g.p,x=h.rnd(2,g.xm);
+      return { q:"Ce graphique représente "+c.titre+" (situation de proportionnalité). "+c.coef+g.svg, r:p, pieges:[p*2,p/2,p+1,x].filter(function(v){return v!==p}),
+        correction:"Par exemple, "+nb(x)+" "+c.ux+" correspondent à "+nb(p*x)+" "+c.uy+" : "+nb(p*x)+" ÷ "+nb(x)+" = "+nb(p)+". Le coefficient de proportionnalité est "+nb(p)+"." };
+    } };
   function duree(min){var h=Math.floor(min/60),m=min%60;return (h?h+" h ":"")+(m?(m<10&&h?"0":"")+m+" min":"").trim()}
 
   FLASH.chapitre({
@@ -51,6 +99,8 @@
                      correction: "x = "+bon+" (produit en croix)." };
           } }
       ]},
+
+      { nom: "Proportionnalité et graphique", image: "↗ (0 ; 0)", types: [GRAPHE_OUI_NON,GRAPHE_LIRE,GRAPHE_COEF] },
 
       { nom: "Pourcentages", image: "+20 %", types: [
         { nom: "Augmentation",

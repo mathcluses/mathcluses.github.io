@@ -10,6 +10,8 @@
 <!--
   QUESTIONS FLASH 6e : MULTIPLICATION ET DIVISION
   Une catégorie par opération : Multiplication, Division euclidienne, Division décimale, chacune avec son test et son permis.
+  Multiplication : aussi moitié, double, tiers, quart, × 5 / 50 / 0,5, calcul astucieux et ordre de grandeur
+  (ces deux derniers types viennent de l'ancien chapitre 6qf-multiplication, qui n'est plus au catalogue).
   Parties « de tête » : QCM. Parties « à poser » : l'élève POSE l'opération sur le site (../commun/poser.js) :
   l'opération est déjà disposée, il remplit les cases (retenues et lignes intermédiaires en brouillon),
   seul le résultat est corrigé.
@@ -92,6 +94,54 @@
     var u=ib%10,dz=Math.floor(ib/10);
     return {q:POSE+nb(a)+" × "+nb(b),r:nb(r),widget:POSER.multiplication(a,b),
             correction:"On calcule "+nb(ia)+" × "+nb(ib)+" = "+nb(ia*ib)+" ; il y a "+(da+db)+" chiffre"+(da+db>1?"s":"")+" après la virgule en tout : "+nb(r)+"."};
+  }};
+
+  // moitié, double, tiers, quart (« la moitié de 8,1 » : 4,05 et pas 4,5)
+  var MOITIE={ nom:"Moitié, double, tiers, quart", gen:function(h){
+    switch(h.rnd(1,5)){
+      case 1: var m=h.choix([h.rnd(11,49)*2,h.rnd(11,99)*2+1,h.rnd(3,9)*20+10]);
+        return {q:"La moitié de "+nb(m)+" = ?",r:A(m/2),pieges:[m*2,A(m/2+5),A((m-1)/2),A(m/2)+0.5].filter(function(x){return x>0}),correction:"La moitié de "+nb(m)+", c’est "+nb(m)+" ÷ 2 = "+nb(A(m/2))+"."};
+      case 2: var e=h.rnd(2,19),d=h.choix([1,3,5,7,9]),x=A(e+d/10);   // 8,1 → 4,05 (erreurs : 4,5 ou 4,1)
+        return {q:"La moitié de "+nb(x)+" = ?",r:A(x/2),pieges:[A(Math.floor(e/2)+.5),A(e/2+d/10),A(x*2),A(x/2+.5)],
+                correction:nb(x)+" = "+e+" + "+nb(d/10)+" ; la moitié de "+e+" est "+nb(e/2)+" et la moitié de "+nb(d/10)+" est "+nb(A(d/20))+" : "+nb(e/2)+" + "+nb(A(d/20))+" = "+nb(A(x/2))+"."};
+      case 3: var y=A(h.rnd(11,99)/10);
+        return {q:"Le double de "+nb(y)+" = ?",r:A(2*y),pieges:[A(y/2),A(2*y-1),A(2*y+1),A(y+2)],correction:"Le double de "+nb(y)+", c’est 2 × "+nb(y)+" = "+nb(A(2*y))+"."};
+      case 4: var t=h.choix([3*h.rnd(3,33),h.choix([30,60,90,120,150,300,600])]);
+        return {q:"Le tiers de "+nb(t)+" = ?",r:t/3,pieges:[t*3,A(t/2),t-3,t/3+10],correction:"Le tiers de "+nb(t)+", c’est "+nb(t)+" ÷ 3 = "+nb(t/3)+"."};
+      default: var c=h.choix([4*h.rnd(3,25),h.rnd(3,9)*10+h.choix([0,2,6])]);if(c%2)c++;
+        return {q:"Le quart de "+nb(c)+" = ?",r:A(c/4),pieges:[A(c/2),c*4,A(c/4+1),A(c-4)],correction:"Le quart de "+nb(c)+", c’est la moitié de la moitié : "+nb(c)+" ÷ 2 = "+nb(A(c/2))+", puis ÷ 2 = "+nb(A(c/4))+"."};
+    }
+  }};
+  var FOIS5={ nom:"Multiplier par 5, 50, 0,5", gen:function(h){
+    var n=h.rnd(6,49)*2,k=h.choix([5,50,0.5]),r=A(n*k);
+    var exp=k===5?"Multiplier par 5, c’est multiplier par 10 puis diviser par 2 : "+nb(n)+" × 10 = "+nb(n*10)+", puis ÷ 2 = "+nb(r)+"."
+          :k===50?"Multiplier par 50, c’est multiplier par 100 puis diviser par 2 : "+nb(n)+" × 100 = "+nb(n*100)+", puis ÷ 2 = "+nb(r)+"."
+          :"Multiplier par 0,5, c’est prendre la moitié : "+nb(n)+" ÷ 2 = "+nb(r)+".";
+    var q=h.choix([true,false])?nb(n)+" × "+nb(k):nb(k)+" × "+nb(n);
+    return {q:q+" = ?",r:r,pieges:[A(r*10),A(r/10),A(n*2),A(r+n)],correction:exp};
+  }};
+  // regrouper les facteurs (4 × 37 × 25) — repris de l'ancien chapitre 6qf-multiplication
+  var ASTUCIEUX={ nom:"Calcul astucieux", gen:function(h){
+    var a=h.rnd(11,99),paire=h.choix([[2,5],[4,25],[2,50],[5,20]]),ordre=h.melange([a,paire[0],paire[1]]);
+    return {q:ordre.join(" × ")+" = ?",r:a*paire[0]*paire[1],pieges:[a*paire[0]+paire[1],a+paire[0]*paire[1],a*paire[0]*paire[1]*10],
+            correction:"On regroupe "+paire[0]+" × "+paire[1]+" = "+nb(paire[0]*paire[1])+", puis "+a+" × "+nb(paire[0]*paire[1])+" = "+nb(a*paire[0]*paire[1])+"."};
+  }};
+  // ordre de grandeur (repris et complété de l'ancien chapitre 6qf-multiplication)
+  var ORDRE={ nom:"Ordre de grandeur", gen:function(h){
+    switch(h.rnd(1,3)){
+      case 1: var big=h.choix([true,false]),A1=big?h.rnd(2,9)*10:h.rnd(2,9),B1=big?h.rnd(2,9)*10:h.rnd(2,9);
+        var a=big?A1+h.choix([-1,1])*h.rnd(1,15)/10:A(A1+h.choix([-1,1])*h.rnd(1,2)/10),b=big?B1+h.choix([-1,1]):A(B1+h.choix([-1,1])*h.rnd(1,2)/10),o=A1*B1;
+        return {q:"Sans poser le calcul : "+O.nw(nb(a)+" × "+nb(b))+" est proche de…",choix:[o/100,o/10,o,o*10,o*100].map(function(x){return nb(A(x))}),r:nb(o),
+                correction:nb(a)+" ≈ "+A1+" et "+nb(b)+" ≈ "+B1+", donc "+O.nw(nb(a)+" × "+nb(b))+" ≈ "+A1+" × "+B1+" = "+nb(o)+"."};
+      case 2: var x=h.rnd(1,19)*100+h.choix([-1,1])*h.rnd(1,8),y=h.rnd(1,9)*100+h.choix([-1,1])*h.rnd(1,8),xr=Math.round(x/100)*100,yr=Math.round(y/100)*100,s=xr+yr;
+        var l=[s,s+100,s-100,s*10,xr*yr/100].filter(function(v,i,t){return v>0&&t.indexOf(v)===i});
+        return {q:"Sans poser le calcul : "+O.nw(nb(x)+" + "+nb(y))+" est proche de…",choix:l.sort(function(p,q2){return p-q2}).map(nb),r:nb(s),
+                correction:nb(x)+" ≈ "+nb(xr)+" et "+nb(y)+" ≈ "+nb(yr)+", donc la somme est proche de "+nb(xr)+" + "+nb(yr)+" = "+nb(s)+"."};
+      default: var c=dec(h,1,9,1),k=h.rnd(3,9),juste=A(c*k),cas=h.rnd(0,2),propose=[juste,A(juste*10),A(juste/10)][cas];
+        var rep=["oui, c’est possible","non, c’est beaucoup trop grand","non, c’est beaucoup trop petit"][cas];
+        return {q:"Léo a trouvé "+O.nw(nb(c)+" × "+k+" = "+nb(propose))+". Sans poser le calcul, son résultat est-il possible"+"&nbsp;?",choix:["oui, c’est possible","non, c’est beaucoup trop grand","non, c’est beaucoup trop petit"],r:rep,large:true,
+                correction:nb(c)+" est proche de "+Math.round(c)+", donc "+nb(c)+" × "+k+" est proche de "+Math.round(c)+" × "+k+" = "+(Math.round(c)*k)+(cas===0?" : "+nb(propose)+" est possible (et c’est juste).":" : "+nb(propose)+" est "+(cas===1?"beaucoup trop grand":"beaucoup trop petit")+". Le bon résultat est "+nb(juste)+".")};
+    }
   }};
 
   // ======================================================================
@@ -180,12 +230,14 @@
     ],
     sections: [
       { groupe:G2, nom:"Tables de multiplication", image:'<span class="ill-dec">7 × 8</span>', types:[TABLES] },
-      { groupe:G2, nom:"Multiplication de tête", image:'<span class="ill-dec">25 × 4</span>', types:[MULT_TETE] },
+      { groupe:G2, nom:"Multiplication de tête", image:'<span class="ill-dec">25 × 4</span>', types:[MULT_TETE,ASTUCIEUX] },
+      { groupe:G2, nom:"Moitié, double, tiers, quart", image:'<span class="ill-dec">½ de 8,1</span>', types:[MOITIE,FOIS5] },
+      { groupe:G2, nom:"Ordre de grandeur", image:'<span class="ill-dec">49 × 21 ≈ ?</span>', types:[ORDRE] },
       { groupe:G2, nom:"Décimaux de tête (×)", affiche:"Décimaux de tête", image:'<span class="ill-dec">0,3 × 0,2</span>', types:[MULT_DEC_TETE] },
       { groupe:G2, nom:"À poser : entiers (×)", affiche:"À poser : entiers", image:'<span class="ill-dec">✎ 243 × 37</span>', nb:5, types:[POSE_MULT_ENT] },
       { groupe:G2, nom:"À poser : décimaux (×)", affiche:"À poser : décimaux", image:'<span class="ill-dec">✎ 3,45 × 2,6</span>', nb:5, types:[POSE_MULT_DEC] },
       { groupe:G2, nom:"Test : multiplication", commeTest:true, nb:20, image:'<span class="ill-dec">×</span>',
-        types:[TABLES,TABLES,TABLES,MULT_TETE,MULT_TETE,MULT_TETE,MULT_DEC_TETE,MULT_DEC_TETE,POSE_MULT_ENT,POSE_MULT_DEC] },
+        types:[TABLES,TABLES,TABLES,MULT_TETE,MULT_TETE,ASTUCIEUX,MOITIE,MOITIE,FOIS5,ORDRE,ORDRE,MULT_DEC_TETE,MULT_DEC_TETE,POSE_MULT_ENT,POSE_MULT_DEC] },
 
       { groupe:G3, nom:"Division euclidienne de tête", affiche:"De tête", image:'<span class="ill-dec">47 = 6 × 7 + 5</span>', types:[EUC_TETE,EUC_RESTE] },
       { groupe:G3, nom:"L’égalité de la division", image:'<span class="ill-dec">a = b × q + r</span>', types:[EUC_EGALITE] },
