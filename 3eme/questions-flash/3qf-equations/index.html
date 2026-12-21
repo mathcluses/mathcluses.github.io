@@ -10,7 +10,7 @@
 <!--
   QUESTIONS FLASH 3e : ÉQUATIONS ET MISE EN ÉQUATIONS
   Chapitre 2 du cours de 3e : rappels (calculs avec x, distributivité simple, factorisation simple),
-  équations du 1er degré (en étapes), équations produits (a × b = 0), mise en équation d'un problème.
+  équations du 1er degré (en étapes), équations produits (a × b = 0), équations x² = a, mise en équation d'un problème.
   Les étapes viennent de commun/algebre.js (ALG.etapesEquation).
 -->
 <main id="flash"></main>
@@ -301,6 +301,26 @@
             var l=choix(bon,[sols([b,a],[d,c]),sols([-a,b],[-c,d]),sols([-b,1],[-d,1]),sols([b,a],[-d,c]),sols([-b,a],[d,c])]);
             return { q: "Résous : ("+A.lin(a,b)+")("+A.lin(c,d)+") = 0", choix:l, r:bon, large:true,
                      correction: A.lin(a,b)+" = 0 donne x = "+O.frac(n(-b),a)+" ; "+A.lin(c,d)+" = 0 donne x = "+(c===1?n(-d):O.frac(n(-d),c))+". Donc "+bon+"." };
+          } },
+        { nom: "x² = a",
+          gen: function(h){
+            var cas=h.choix(["carre","carre","carre","racine","negatif","zero"]),k=h.rnd(3,12),a,bon,l;
+            if(cas==="carre"){a=k*k;bon="x = −"+k+" ou x = "+k;l=choix(bon,["x = "+k+" seulement","x = "+n(a/2),"aucune solution","x = −"+k+" seulement","x = "+n(a*a)])}
+            else if(cas==="racine"){a=h.choix([2,3,5,6,7,10,11,13,15]);bon="x = −√"+a+" ou x = √"+a;l=choix(bon,["x = √"+a+" seulement","x = "+n(a/2),"aucune solution","x = −"+n(a)+" ou x = "+n(a)])}
+            else if(cas==="negatif"){a=-k*k;bon="aucune solution";l=choix(bon,["x = −"+k+" ou x = "+k,"x = −"+k+" seulement","x = "+n(a/2),"x = 0"])}
+            else{a=0;bon="x = 0";l=choix(bon,["aucune solution","x = −1 ou x = 1","tous les nombres"])}
+            return { q: "Résous : x² = "+n(a), choix:O.melange(l), r:bon, large:true,
+                     correction: a>0?"Deux nombres ont pour carré "+n(a)+" : "+(cas==="carre"?k+" et −"+k+" (car "+k+"² = (−"+k+")² = "+a+")":"√"+a+" et −√"+a)+". Donc "+bon+".":a<0?"Un carré n’est jamais négatif : x² = "+n(a)+" n’a aucune solution.":"Seul 0 a pour carré 0 : x = 0." };
+          },
+          tuto: function(h){
+            var k=h.rnd(3,9),a=k*k;
+            return { titre: "Résoudre x² = a", etapes: [
+              { dit: "On veut résoudre x² = "+a+" : on cherche les nombres dont le carré vaut "+a+".", lignes: ["x² = "+a] },
+              { dit: "On regarde le signe de "+a+" : il est positif, il y aura deux solutions.", lignes: ["a = "+a+" > 0 → [[deux solutions]]"] },
+              { dit: k+" × "+k+" = "+a+", mais aussi (−"+k+") × (−"+k+") = "+a+".", lignes: [k+"² = "+a, "(−"+k+")² = "+a] },
+              { dit: "Piège : ne pas oublier la solution négative.", lignes: ["!!Deux solutions : la positive ET la négative!!"] },
+              { dit: "Si a est négatif, pas de solution : un carré n’est jamais négatif. Si a = 0, une seule : x = 0.", lignes: ["x² = −"+a+" → aucune solution", "x² = 0 → x = 0"] },
+              { dit: "Conclusion.", lignes: ["{{x = −"+k+" ou x = "+k+"}}"] } ] };
           } },
         { nom: "Nombre de solutions",
           tuto: function(h){
