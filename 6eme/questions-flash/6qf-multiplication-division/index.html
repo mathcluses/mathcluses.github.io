@@ -23,6 +23,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/nombres.js"></script>
 <script src="../commun/poser.js"></script>
@@ -203,6 +204,304 @@
     return {q:"Arrondi au dixième de "+a+" ÷ "+b+" ?",r:r,pieges:[t===r?A(r+.1):t,Math.round(exact*100)/100,Math.round(exact)],
             correction:a+" ÷ "+b+" ≈ "+nb(Math.floor(exact*100)/100)+"… : le chiffre des centièmes décide. Arrondi au dixième : "+nb(r)+"."};
   }};
+
+  // ======================================================================
+  // TUTOS « VIDÉO » (commun/tuto-video.js) : un par type, sur un autre exemple tiré avec h
+  function P(s){return String(s).replace(/ ([:;?!])(?!!)/g,"\u00a0$1")}
+  function TU(titre,r,etapes){
+    etapes.forEach(function(e){if(e.dit)e.dit=P(e.dit);if(e.lignes)e.lignes=e.lignes.map(P)});
+    var der=etapes[etapes.length-1];if(der.duree==null)der.duree=5.5;          // le temps de lire la réponse
+    return {titre:titre,r:r,etapes:etapes};
+  }
+  function fx(x,d){return x.toFixed(d).replace(".",",")}
+  var RANG=["unités","dixièmes","centièmes","millièmes"];
+
+  TABLES.tuto=function(h){
+    var a=h.rnd(3,9),b=h.rnd(3,9),p=a*b,e=[
+      {dit:"Calculons "+a+" × "+b+".",lignes:[a+" × "+b+" = ?"]},
+      {dit:"L’ordre ne change rien : "+a+" × "+b+" = "+b+" × "+a+". On choisit la table qu’on connaît le mieux.",lignes:[a+" × "+b+" = "+b+" × "+a]}];
+    if(b===9) e.push({dit:"Astuce pour × 9 : on fait × 10, puis on enlève "+a+".",lignes:[a+" × 10 = "+(a*10),(a*10)+" − "+a+" = [["+p+"]]"]});
+    else if(b===5) e.push({dit:"Astuce pour × 5 : on fait × 10, puis on prend la moitié.",lignes:[a+" × 10 = "+(a*10),"la moitié de "+(a*10)+" : [["+p+"]]"]});
+    else e.push({dit:"Un trou de mémoire ? On part d’un résultat voisin, puis on ajoute encore "+a+".",lignes:[a+" × "+(b-1)+" = "+(a*(b-1)),(a*(b-1))+" + "+a+" = [["+p+"]]"]});
+    e.push({dit:"Attention : on multiplie, on n’additionne pas !",lignes:["!!"+a+" + "+b+" = "+(a+b)+" : ce n’est pas la question!!"]});
+    e.push({dit:"Donc "+a+" × "+b+" = "+p+". Récite ta table pour la retenir !",lignes:[a+" × "+b+" = {{"+p+"}}"]});
+    return TU("Les tables de multiplication",p,e);
+  };
+
+  MULT_TETE.tuto=function(h){
+    switch(h.rnd(1,3)){
+      case 1: var a=h.rnd(12,49),b=h.rnd(2,6),d=a-a%10,u=a%10;if(!u){a++;u=1}
+        return TU("Multiplier de tête : décomposer",a*b,[
+          {dit:"Calculons "+a+" × "+b+" de tête.",lignes:[a+" × "+b+" = ?"]},
+          {dit:"On décompose "+a+" en dizaines et unités.",lignes:[a+" = [["+d+"]] + [["+u+"]]"]},
+          {dit:"On multiplie chaque morceau par "+b+".",lignes:[d+" × "+b+" = "+(d*b),u+" × "+b+" = "+(u*b)]},
+          {dit:"Piège : il faut multiplier AUSSI les unités par "+b+".",lignes:["!!Pas "+(d*b)+" + "+u+" = "+(d*b+u)+"!!"]},
+          {dit:"On additionne les deux résultats.",lignes:[(d*b)+" + "+(u*b)+" = {{"+(a*b)+"}}"]}]);
+      case 2: var c=h.choix([25,50]),k=c===25?h.choix([4,8,12,16]):h.choix([4,6,8,12]),m=c===25?4:2;
+        return TU("Multiplier par 25 ou 50",c*k,[
+          {dit:"Calculons "+c+" × "+k+".",lignes:[c+" × "+k+" = ?"]},
+          {dit:"Résultat à connaître par cœur : "+c+" × "+m+" = 100.",lignes:["[["+c+" × "+m+" = 100]]"]},
+          {dit:k+", c’est "+(k/m)+" fois "+m+".",lignes:[k+" = "+(k/m)+" × "+m]},
+          {dit:"Donc "+c+" × "+k+", c’est "+(k/m)+" fois 100.",lignes:[c+" × "+k+" = "+(k/m)+" × 100"]},
+          {dit:"Attention à ne pas oublier les zéros !",lignes:["!!"+(k/m)+" × 100 = "+nb(c*k)+"!!"]},
+          {dit:"Donc "+c+" × "+k+" = "+(c*k)+".",lignes:[c+" × "+k+" = {{"+nb(c*k)+"}}"]}]);
+      default: var x=h.rnd(2,9),y=h.choix([20,30,40,50,200,300]),z=y>=100?100:10,yy=y/z;
+        return TU("Multiplier par 20, 30, 200…",x*y,[
+          {dit:"Calculons "+x+" × "+y+".",lignes:[x+" × "+y+" = ?"]},
+          {dit:y+", c’est "+yy+" × "+z+".",lignes:[y+" = "+yy+" × "+z]},
+          {dit:"On calcule d’abord avec la table : "+x+" × "+yy+".",lignes:[x+" × "+yy+" = [["+(x*yy)+"]]"]},
+          {dit:"Puis on multiplie par "+z+" : on écrit "+(z===10?"un zéro":"deux zéros")+" à droite.",lignes:[(x*yy)+" × "+z+" = "+nb(x*y)]},
+          {dit:"Compte bien les zéros !",lignes:["!!"+(z===10?"Un seul zéro":"Deux zéros")+" à ajouter, pas plus, pas moins.!!"]},
+          {dit:"Donc "+x+" × "+y+" = "+nb(x*y)+".",lignes:[x+" × "+y+" = {{"+nb(x*y)+"}}"]}]);
+    }
+  };
+
+  ASTUCIEUX.tuto=function(h){
+    var a,paire=h.choix([[2,5],[4,25],[2,50],[5,20]]);do{a=h.rnd(11,99)}while(paire.indexOf(a)>=0);var ordre=h.melange([a,paire[0],paire[1]]),p=paire[0]*paire[1],r=a*p;
+    var ecr=ordre.map(function(x){return x===a?String(x):"[["+x+"]]"}).join(" × ");
+    return TU("Calcul astucieux",r,[
+      {dit:"Calculons "+ordre.join(" × ")+" sans poser.",lignes:[ordre.join(" × ")+" = ?"]},
+      {dit:"Dans un produit, on peut changer l’ordre et regrouper les facteurs.",lignes:["!!On peut multiplier dans l’ordre qu’on veut.!!"]},
+      {dit:"On repère deux facteurs qui donnent un nombre rond.",lignes:[ecr]},
+      {dit:"On les multiplie en premier.",lignes:[paire[0]+" × "+paire[1]+" = [["+p+"]]"]},
+      {dit:"Il reste à multiplier "+a+" par "+p+".",lignes:[a+" × "+p+" = "+nb(r)]},
+      {dit:"Donc le résultat est "+nb(r)+".",lignes:[ordre.join(" × ")+" = {{"+nb(r)+"}}"]}]);
+  };
+
+  MOITIE.tuto=function(h){
+    switch(h.rnd(1,5)){
+      case 1: var m=h.rnd(11,49)*2+1;
+        return TU("La moitié d’un nombre impair",A(m/2),[
+          {dit:"Cherchons la moitié de "+m+".",lignes:["La moitié de "+m+" = ?"]},
+          {dit:"Prendre la moitié, c’est diviser par 2.",lignes:[m+" ÷ 2"]},
+          {dit:m+" est impair : on le coupe en "+(m-1)+" + 1.",lignes:[m+" = [["+(m-1)+"]] + [[1]]"]},
+          {dit:"La moitié de "+(m-1)+" est "+((m-1)/2)+", et la moitié de 1 est 0,5.",lignes:[((m-1)/2)+" + 0,5 = "+nb(A(m/2))]},
+          {dit:"Piège : la moitié d’un nombre impair n’est pas un entier.",lignes:["!!Pas "+((m-1)/2)+" : il reste 0,5!!"]},
+          {dit:"Donc la moitié de "+m+" est "+nb(A(m/2))+".",lignes:["La moitié de "+m+" = {{"+nb(A(m/2))+"}}"]}]);
+      case 2: var e=h.rnd(2,19),d=h.choix([1,3,5,7,9]),x=A(e+d/10),me=Math.floor(e/2),mx=A(x/2);
+        var l=e%2?[e+" = "+(e-1)+" + 1 : moitié "+nb(A(e/2)),nb(d/10)+" : moitié "+nb(A(d/20))]:["la moitié de "+e+" est "+(e/2),"la moitié de "+nb(d/10)+" est "+nb(A(d/20))];
+        return TU("La moitié d’un nombre décimal",mx,[
+          {dit:"Cherchons la moitié de "+nb(x)+".",lignes:["La moitié de "+nb(x)+" = ?"]},
+          {dit:"On sépare la partie entière et les dixièmes.",lignes:[nb(x)+" = [["+e+"]] + [["+nb(d/10)+"]]"]},
+          {dit:"On prend la moitié de chaque morceau.",lignes:l},
+          {dit:"On additionne les deux moitiés.",lignes:[nb(A(e/2))+" + "+nb(A(d/20))+" = "+nb(mx)]},
+          {dit:"Piège : on ne prend pas juste la moitié des chiffres séparément !",lignes:["!!~~"+nb(A(e/2+d/10))+"~~ : il faut aussi la moitié de "+nb(d/10)+".!!"]},
+          {dit:"Donc la moitié de "+nb(x)+" est "+nb(mx)+". Vérifie : "+nb(mx)+" × 2 = "+nb(x)+".",lignes:["La moitié de "+nb(x)+" = {{"+nb(mx)+"}}"]}]);
+      case 3: var y;do{y=A(h.rnd(11,99)/10)}while(Number.isInteger(y));var ye=Math.floor(y),yd=Math.round((y-ye)*10);
+        return TU("Le double d’un nombre",A(2*y),[
+          {dit:"Cherchons le double de "+nb(y)+".",lignes:["Le double de "+nb(y)+" = ?"]},
+          {dit:"Le double, c’est multiplier par 2.",lignes:["2 × "+nb(y)]},
+          {dit:"On double la partie entière, puis les dixièmes.",lignes:["2 × "+ye+" = "+(2*ye),"2 × "+nb(yd/10)+" = "+nb(A(yd/5))]},
+          {dit:"On additionne.",lignes:[(2*ye)+" + "+nb(A(yd/5))+" = "+nb(A(2*y))]},
+          {dit:"Piège : ne confonds pas double et moitié.",lignes:["!!Double : × 2 ; moitié : ÷ 2!!"]},
+          {dit:"Donc le double de "+nb(y)+" est "+nb(A(2*y))+".",lignes:["Le double de "+nb(y)+" = {{"+nb(A(2*y))+"}}"]}]);
+      case 4: var t=3*h.rnd(4,33);
+        return TU("Le tiers d’un nombre",t/3,[
+          {dit:"Cherchons le tiers de "+t+".",lignes:["Le tiers de "+t+" = ?"]},
+          {dit:"Le tiers, c’est partager en 3 parts égales : on divise par 3.",lignes:[t+" ÷ 3"]},
+          {dit:"On cherche dans la table de 3 : 3 × ? = "+t+".",lignes:["3 × [["+(t/3)+"]] = "+t]},
+          {dit:"Piège : le tiers n’est pas la moitié !",lignes:["!!Tiers : ÷ 3 ; moitié : ÷ 2!!"]},
+          {dit:"Donc le tiers de "+t+" est "+(t/3)+".",lignes:["Le tiers de "+t+" = {{"+(t/3)+"}}"]}]);
+      default: var c=4*h.rnd(3,25);
+        return TU("Le quart d’un nombre",c/4,[
+          {dit:"Cherchons le quart de "+c+".",lignes:["Le quart de "+c+" = ?"]},
+          {dit:"Le quart, c’est diviser par 4 : c’est la moitié de la moitié.",lignes:["÷ 4 = ÷ 2, puis ÷ 2"]},
+          {dit:"Première moitié.",lignes:[c+" ÷ 2 = "+(c/2)]},
+          {dit:"Deuxième moitié.",lignes:[(c/2)+" ÷ 2 = "+(c/4)]},
+          {dit:"Piège : ne t’arrête pas à la première moitié !",lignes:["!!"+(c/2)+", c’est la moitié, pas le quart.!!"]},
+          {dit:"Donc le quart de "+c+" est "+(c/4)+".",lignes:["Le quart de "+c+" = {{"+(c/4)+"}}"]}]);
+    }
+  };
+
+  FOIS5.tuto=function(h){
+    var n=h.rnd(6,49)*2,k=h.choix([5,50,0.5]),r=A(n*k),e=[{dit:"Calculons "+nb(n)+" × "+nb(k)+".",lignes:[nb(n)+" × "+nb(k)+" = ?"]}];
+    if(k===0.5){
+      e.push({dit:"Multiplier par 0,5, c’est prendre la moitié.",lignes:["[[× 0,5 = ÷ 2]]"]});
+      e.push({dit:"On divise "+n+" par 2.",lignes:[n+" ÷ 2 = "+nb(r)]});
+      e.push({dit:"Piège : multiplier par 0,5 rend le nombre plus petit !",lignes:["!!Le résultat est plus petit que "+n+".!!"]});
+    } else {
+      var z=k===5?10:100;
+      e.push({dit:k+", c’est la moitié de "+z+". Donc × "+k+" = × "+z+", puis ÷ 2.",lignes:["[[× "+k+" = × "+z+", puis ÷ 2]]"]});
+      e.push({dit:"On multiplie par "+z+".",lignes:[n+" × "+z+" = "+nb(n*z)]});
+      e.push({dit:"Puis on prend la moitié.",lignes:[nb(n*z)+" ÷ 2 = "+nb(r)]});
+      e.push({dit:"Piège : n’oublie pas de diviser par 2 à la fin !",lignes:["!!"+nb(n*z)+", c’est × "+z+", pas × "+k+".!!"]});
+    }
+    e.push({dit:"Donc "+nb(n)+" × "+nb(k)+" = "+nb(r)+".",lignes:[nb(n)+" × "+nb(k)+" = {{"+nb(r)+"}}"]});
+    return TU("Multiplier par 5, 50 ou 0,5",r,e);
+  };
+
+  ORDRE.tuto=function(h){
+    switch(h.rnd(1,3)){
+      case 1: var A1=h.rnd(2,9)*10,B1=h.rnd(2,9),a=A(A1+h.choix([-1,1])*h.rnd(1,15)/10),b=A(B1+h.choix([-1,1])*h.rnd(1,2)/10),o=A1*B1;
+        return TU("Ordre de grandeur d’un produit",nb(o),[
+          {dit:"Sans poser : de quoi "+nb(a)+" × "+nb(b)+" est-il proche ?",lignes:[O.nw(nb(a)+" × "+nb(b))+" ≈ ?"]},
+          {dit:"On remplace chaque nombre par un nombre rond tout proche.",lignes:[nb(a)+" ≈ [["+A1+"]]",nb(b)+" ≈ [["+B1+"]]"]},
+          {dit:"On calcule avec les nombres ronds : c’est facile de tête.",lignes:[A1+" × "+B1+" = "+nb(o)]},
+          {dit:"Piège : un ordre de grandeur n’est pas le résultat exact, mais il donne la bonne taille.",lignes:["!!≈ veut dire « environ »!!"]},
+          {dit:"Donc "+nb(a)+" × "+nb(b)+" est proche de "+nb(o)+".",lignes:[O.nw(nb(a)+" × "+nb(b))+" ≈ {{"+nb(o)+"}}"]}]);
+      case 2: var x=h.rnd(2,19)*100+h.choix([-1,1])*h.rnd(1,8),y=h.rnd(2,9)*100+h.choix([-1,1])*h.rnd(1,8),xr=Math.round(x/100)*100,yr=Math.round(y/100)*100,s=xr+yr;
+        return TU("Ordre de grandeur d’une somme",nb(s),[
+          {dit:"Sans poser : de quoi "+nb(x)+" + "+nb(y)+" est-il proche ?",lignes:[O.nw(nb(x)+" + "+nb(y))+" ≈ ?"]},
+          {dit:"On arrondit chaque nombre à la centaine la plus proche.",lignes:[nb(x)+" ≈ [["+nb(xr)+"]]",nb(y)+" ≈ [["+nb(yr)+"]]"]},
+          {dit:"On additionne les nombres ronds.",lignes:[nb(xr)+" + "+nb(yr)+" = "+nb(s)]},
+          {dit:"Piège : c’est une addition, on ne multiplie pas !",lignes:["!!Garde la même opération.!!"]},
+          {dit:"Donc la somme est proche de "+nb(s)+".",lignes:[O.nw(nb(x)+" + "+nb(y))+" ≈ {{"+nb(s)+"}}"]}]);
+      default: var c=dec(h,1,9,1),k=h.rnd(3,9),juste=A(c*k),cas=h.rnd(1,2),propose=cas===1?A(juste*10):A(juste/10),cr=Math.round(c),o2=cr*k;
+        var rep=cas===1?"non, c’est beaucoup trop grand":"non, c’est beaucoup trop petit";
+        return TU("Contrôler un résultat",rep,[
+          {dit:"Léo a trouvé "+nb(c)+" × "+k+" = "+nb(propose)+". Est-ce possible ?",lignes:[O.nw(nb(c)+" × "+k+" = "+nb(propose))+" ?"]},
+          {dit:"On cherche un ordre de grandeur : "+nb(c)+" est proche de "+cr+".",lignes:[nb(c)+" ≈ [["+cr+"]]"]},
+          {dit:"Donc le produit est proche de "+cr+" × "+k+".",lignes:[cr+" × "+k+" = "+o2]},
+          {dit:"On compare : "+nb(propose)+" est très loin de "+o2+".",lignes:["!!"+nb(propose)+" et "+o2+" : pas du tout la même taille!!"]},
+          {dit:"Le résultat de Léo est impossible. Le bon résultat est "+nb(juste)+".",lignes:["{{"+rep+"}}"]}]);
+    }
+  };
+
+  MULT_DEC_TETE.tuto=function(h){
+    switch(h.rnd(1,3)){
+      case 1: var a=dec(h,0,9,1),b=h.rnd(2,9),n=Math.round(a*10),r=A(a*b);
+        return TU("Multiplier un décimal par un entier",r,[
+          {dit:"Calculons "+nb(a)+" × "+b+".",lignes:[nb(a)+" × "+b+" = ?"]},
+          {dit:nb(a)+", c’est "+n+" dixièmes.",lignes:[nb(a)+" = [["+n+" dixièmes]]"]},
+          {dit:"On multiplie les dixièmes par "+b+".",lignes:[n+" dixièmes × "+b+" = "+(n*b)+" dixièmes"]},
+          {dit:"On convertit : "+(n*b)+" dixièmes = "+nb(r)+".",lignes:[(n*b)+" dixièmes = "+nb(r)]},
+          {dit:"Piège : attention à la place de la virgule !",lignes:["!!Pas ~~"+nb(n*b)+"~~ : ce sont des dixièmes.!!"]},
+          {dit:"Donc "+nb(a)+" × "+b+" = "+nb(r)+".",lignes:[nb(a)+" × "+b+" = {{"+nb(r)+"}}"]}]);
+      case 2: var x=h.rnd(1,9),y=h.rnd(2,9),r2=A(x*y/100);
+        return TU("Multiplier deux dixièmes",r2,[
+          {dit:"Calculons 0,"+x+" × 0,"+y+".",lignes:["0,"+x+" × 0,"+y+" = ?"]},
+          {dit:"On calcule d’abord sans les virgules.",lignes:[x+" × "+y+" = "+(x*y)]},
+          {dit:"Des dixièmes fois des dixièmes, ça donne des centièmes.",lignes:["[[dixièmes × dixièmes = centièmes]]"]},
+          {dit:"On compte les chiffres après la virgule : 1 + 1 = 2.",lignes:[(x*y)+" centièmes = "+nb(r2)]},
+          {dit:"Piège classique : 0,"+x+" × 0,"+y+" ne fait pas "+nb(A(x*y/10))+" !",lignes:["!!~~"+nb(A(x*y/10))+"~~ : il faut 2 chiffres après la virgule.!!"]},
+          {dit:"Donc 0,"+x+" × 0,"+y+" = "+nb(r2)+".",lignes:["0,"+x+" × 0,"+y+" = {{"+nb(r2)+"}}"]}]);
+      default: var c=h.choix([.5,2.5,.25,1.5]),k=h.choix([2,4,6,8]),r3=A(c*k),ce=Math.floor(c),cd=A(c-ce);
+        var l=ce?[ce+" × "+k+" = "+(ce*k),nb(cd)+" × "+k+" = "+nb(A(cd*k)),(ce*k)+" + "+nb(A(cd*k))+" = "+nb(r3)]:[nb(c)+" × "+k+" = "+k+" ÷ "+(1/c)+" = "+nb(r3)];
+        return TU("Multiplier 0,5, 0,25, 1,5…",r3,[
+          {dit:"Calculons "+nb(c)+" × "+k+".",lignes:[nb(c)+" × "+k+" = ?"]},
+          {dit:"Repères à connaître : 0,5 × 2 = 1 et 0,25 × 4 = 1.",lignes:["[[0,5 × 2 = 1]] ; [[0,25 × 4 = 1]]"]},
+          {dit:ce?"On sépare la partie entière et la partie décimale.":"Multiplier par "+nb(c)+", c’est diviser par "+(1/c)+".",lignes:l},
+          {dit:"Piège : le résultat doit rester de la bonne taille.",lignes:["!!Vérifie l’ordre de grandeur : "+nb(c)+" × "+k+" ≈ "+nb(Math.round(c*k))+"!!"]},
+          {dit:"Donc "+nb(c)+" × "+k+" = "+nb(r3)+".",lignes:[nb(c)+" × "+k+" = {{"+nb(r3)+"}}"]}]);
+    }
+  };
+
+  POSE_MULT_ENT.tuto=function(h,T){
+    var a=h.rnd(102,489),b=h.rnd(12,49),u=b%10,d=Math.floor(b/10);if(!u){b++;u=1}
+    var p1=a*u,p2=a*d*10,r=a*b;
+    return TU("Poser une multiplication",nb(r),[
+      {dit:"On pose "+a+" × "+b+" : unités sous les unités.",lignes:["Poser "+a+" × "+b]},
+      {dit:"1re ligne : on multiplie "+a+" par les unités de "+b+" : "+u+".",lignes:[a+" × [["+u+"]] = "+nb(p1)]},
+      {dit:"2e ligne : on multiplie par les dizaines. On décale d’un rang : on écrit d’abord un 0.",lignes:[a+" × [["+(d*10)+"]] = "+nb(p2)+" (le 0 au bout)"]},
+      {dit:"On additionne les deux lignes.",lignes:[],fait:T&&T.pose?[T.pose("+",[p1,p2])]:[],duree:5},
+      {dit:"Piège : sans le 0 de décalage, on trouverait un résultat bien trop petit.",lignes:["!!Oublier le 0 : "+nb(p1)+" + "+nb(a*d)+" = "+nb(p1+a*d)+" : faux!!"]},
+      {dit:"Donc "+a+" × "+b+" = "+nb(r)+".",lignes:[a+" × "+b+" = {{"+nb(r)+"}}"]}]);
+  };
+
+  POSE_MULT_DEC.tuto=function(h,T){
+    var a=dec(h,1,30,h.rnd(1,2)),b=dec(h,2,9,1),da=nbDec(a),db=nbDec(b);
+    var ia=Math.round(a*Math.pow(10,da)),ib=Math.round(b*Math.pow(10,db)),r=ia*ib/Math.pow(10,da+db);
+    return TU("Poser une multiplication de décimaux",nb(r),[
+      {dit:"On pose "+nb(a)+" × "+nb(b)+". Les chiffres sont alignés à droite, sans s’occuper des virgules.",lignes:["Poser "+nb(a)+" × "+nb(b)]},
+      {dit:"On multiplie comme s’il n’y avait pas de virgule.",lignes:[nb(ia)+" × "+nb(ib)+" = [["+nb(ia*ib)+"]]"],fait:T&&T.pose?[T.pose("×",[ia,ib])]:[]},
+      {dit:"On compte les chiffres après la virgule dans les deux facteurs.",lignes:[nb(a)+" : "+da+" chiffre"+(da>1?"s":"")+" ; "+nb(b)+" : "+db+" chiffre",da+" + "+db+" = [["+(da+db)+"]]"]},
+      {dit:"Le produit a "+(da+db)+" chiffres après la virgule : on la place en comptant depuis la droite.",lignes:[nb(ia*ib)+" → "+nb(r)]},
+      {dit:"Piège : dans une multiplication, on n’aligne pas les virgules !",lignes:["!!On compte les chiffres après la virgule.!!"]},
+      {dit:"Donc "+nb(a)+" × "+nb(b)+" = "+nb(r)+".",lignes:[nb(a)+" × "+nb(b)+" = {{"+nb(r)+"}}"]}]);
+  };
+
+  // ---------- division euclidienne ----------
+  function tutoEuc(h,titre,dernier){
+    var b=h.rnd(3,9),q=h.rnd(4,12),r=h.rnd(1,b-1),a=b*q+r;
+    var e=[
+      {dit:"Division euclidienne de "+a+" par "+b+" : combien de fois "+b+" dans "+a+" ?",lignes:[a+" ÷ "+b+" : q = ? ; r = ?"]},
+      {dit:"On cherche dans la table de "+b+" le plus grand résultat qui ne dépasse pas "+a+".",lignes:[b+" × "+q+" = [["+(b*q)+"]] ≤ "+a,b+" × "+(q+1)+" = "+(b*(q+1))+" > "+a]},
+      {dit:"Le quotient est donc "+q+".",lignes:["q = "+q]},
+      {dit:"Le reste, c’est ce qui manque : "+a+" − "+(b*q)+".",lignes:["r = "+a+" − "+(b*q)+" = "+r]},
+      {dit:"Piège : le reste doit toujours être plus petit que le diviseur "+b+".",lignes:["!!"+r+" < "+b+" : c’est bon.!!"]}];
+    e.push(dernier(a,b,q,r));
+    return TU(titre,null,e);
+  }
+  EUC_TETE.tuto=function(h){
+    var val;
+    var o=tutoEuc(h,"Division euclidienne de tête",function(a,b,q,r){val=qr(q,r);
+      return {dit:"On vérifie : "+b+" × "+q+" + "+r+" = "+a+".",lignes:[a+" = "+b+" × "+q+" + "+r,"{{"+qr(q,r)+"}}"]}});
+    o.r=val;return o;
+  };
+  EUC_RESTE.tuto=function(h){
+    var quot=h.choix([true,false]),val;
+    var o=tutoEuc(h,"Quotient ou reste ?",function(a,b,q,r){val=quot?q:r;
+      return {dit:"On te demande le "+(quot?"quotient":"reste")+" : c’est "+val+". Ne confonds pas les deux !",lignes:[a+" = "+b+" × [["+q+"]] + "+r,(quot?"quotient":"reste")+" = {{"+val+"}}"]}});
+    o.r=val;return o;
+  };
+  EUC_EGALITE.tuto=function(h){
+    var b=h.rnd(3,12),q=h.rnd(3,15),r=h.rnd(1,b-1),a=b*q+r,bonne=a+" = "+b+" × "+q+" + "+r;
+    return TU("L’égalité de la division euclidienne",bonne,[
+      {dit:"Quelle égalité traduit la division euclidienne de "+a+" par "+b+" ?",lignes:["Division euclidienne de "+a+" par "+b]},
+      {dit:"La règle : dividende = diviseur × quotient + reste.",lignes:["[[dividende = diviseur × quotient + reste]]"]},
+      {dit:"Le dividende est "+a+", le diviseur est "+b+". On cherche le quotient dans la table de "+b+".",lignes:[b+" × "+q+" = "+(b*q)+" ≤ "+a+" < "+(b*(q+1))+" : q = "+q]},
+      {dit:"Le reste : "+a+" − "+(b*q)+" = "+r+".",lignes:["r = "+r+" et "+r+" < "+b]},
+      {dit:"Piège : "+a+" = "+b+" × "+(q-1)+" + "+(r+b)+" est juste, mais le reste "+(r+b)+" est trop grand.",lignes:["!!~~"+a+" = "+b+" × "+(q-1)+" + "+(r+b)+"~~ : "+(r+b)+" > "+b+"!!"]},
+      {dit:"La bonne égalité est "+bonne+".",lignes:["{{"+bonne+"}}"]}]);
+  };
+  EUC_POSE.tuto=function(h){
+    var b=h.rnd(3,9),q=h.choix([h.rnd(102,309),h.rnd(1,9)*100+h.rnd(1,9)]),r=h.rnd(0,b-1),a=b*q+r,s=String(a),i=1;
+    while(Number(s.slice(0,i))<b)i++;
+    var cur=Number(s.slice(0,i)),qs="",e=[
+      {dit:"On pose la division euclidienne de "+nb(a)+" par "+b+".",lignes:["Poser "+nb(a)+" ÷ "+b]}],zero=false;
+    for(;;){
+      var k=Math.floor(cur/b),rest=cur-k*b;qs+=k;if(!k)zero=true;
+      var l=(k?"Dans "+cur+", "+b+" va "+k+" fois : "+b+" × "+k+" = "+(b*k)+", reste "+rest:"Dans "+cur+", "+b+" va [[0]] fois : on écrit 0 au quotient")+".";
+      if(i<s.length){
+        e.push({dit:(e.length===1?"On prend "+cur+", le premier nombre qui contient "+b+".":"On abaisse le chiffre suivant : on a "+cur+".")+(k?"":" "+b+" n’y va pas : 0 fois !"),
+                lignes:[l,"Quotient : "+qs+"…"]});
+        cur=rest*10+Number(s[i]);i++;
+      } else {
+        e.push({dit:(e.length===1?"On prend "+cur+".":"On abaisse le dernier chiffre : on a "+cur+".")+" Le reste est "+rest+".",lignes:[l,"Quotient : [["+qs+"]] ; reste : [["+rest+"]]"]});break;
+      }
+    }
+    e.push({dit:zero?"Piège : quand le diviseur ne va pas, on écrit 0 au quotient, sinon on l’oublie !":"Piège : à chaque chiffre abaissé, on écrit un chiffre au quotient.",lignes:["!!Un chiffre abaissé = un chiffre au quotient (même 0).!!"]});
+    e.push({dit:"On vérifie : "+b+" × "+q+" + "+r+" = "+nb(a)+", et "+r+" < "+b+".",lignes:[nb(a)+" = "+b+" × "+q+" + "+r,"{{"+qr(q,r)+"}}"]});
+    return TU("Poser une division euclidienne",qr(q,r),e);
+  };
+
+  // ---------- division décimale ----------
+  DIVD_TETE.tuto=function(h){
+    var b=h.choix([2,3,4,5]),q;
+    do{q=h.choix([dec(h,0,9,1),dec(h,0,3,2)])}while(nbDec(A(q*b))>2||nbDec(q)===0);
+    var a=A(q*b),d=nbDec(q),M=Math.round(q*Math.pow(10,d)),N=M*b,u=RANG[d];
+    return TU("Diviser un décimal de tête",A(q),[
+      {dit:"Calculons "+nb(a)+" ÷ "+b+".",lignes:[nb(a)+" ÷ "+b+" = ?"]},
+      {dit:"On compte en "+u+" : "+nb(a)+", c’est "+N+" "+u+".",lignes:[nb(a)+" = [["+N+" "+u+"]]"]},
+      {dit:"On divise ces "+u+" par "+b+" avec la table.",lignes:[N+" "+u+" ÷ "+b+" = "+M+" "+u]},
+      {dit:"On revient à l’écriture décimale : "+M+" "+u+" = "+nb(A(q))+".",lignes:[M+" "+u+" = "+nb(A(q))]},
+      {dit:"Piège : vérifie toujours par une multiplication.",lignes:["!!"+b+" × "+nb(A(q))+" = "+nb(a)+" ✓!!"]},
+      {dit:"Donc "+nb(a)+" ÷ "+b+" = "+nb(A(q))+".",lignes:[nb(a)+" ÷ "+b+" = {{"+nb(A(q))+"}}"]}]);
+  };
+  DIVD_POSE.tuto=function(h){
+    var b=h.choix([4,8,5,2]),a;do{a=h.rnd(21,99)}while(a%b===0);
+    var qe=Math.floor(a/b),re=a-qe*b,q=A(a/b),cur=re*10,dig=[],l=[];
+    while(cur){var k=Math.floor(cur/b);l.push("Dans "+cur+", "+b+" va "+k+" fois, reste "+(cur-k*b)+".");dig.push(k);cur=(cur-k*b)*10}
+    return TU("Poser une division décimale",nb(q),[
+      {dit:"On pose "+a+" ÷ "+b+". On veut le quotient exact, avec des décimales.",lignes:["Poser "+a+" ÷ "+b]},
+      {dit:"D’abord la division euclidienne : "+a+" = "+b+" × "+qe+" + "+re+".",lignes:["Partie entière : "+qe+" ; reste "+re]},
+      {dit:"Il reste "+re+" : on met la virgule au quotient et on ajoute un 0 au reste.",lignes:[qe+"[[,]]…  et  "+re+" → [["+(re*10)+"]]"]},
+      {dit:"On continue tant que le reste n’est pas 0, en ajoutant un 0 à chaque fois.",lignes:l.concat(["Quotient : "+qe+","+dig.join("")])},
+      {dit:"Piège : le reste n’est pas la partie décimale !",lignes:["!!"+a+" ÷ "+b+" ≠ ~~"+qe+","+re+"~~!!"]},
+      {dit:"Donc "+a+" ÷ "+b+" = "+nb(q)+". Vérifie : "+b+" × "+nb(q)+" = "+a+".",lignes:[a+" ÷ "+b+" = {{"+nb(q)+"}}"]}]);
+  };
+  ARRONDI_QUOT.tuto=function(h){
+    var b=h.choix([3,6,7,9,11]),a;
+    do{a=h.rnd(10,99)}while(a%b===0||Math.abs((a/b*100)%10-5)<.5);
+    var ex=a/b,r=Math.round(ex*10)/10,t2=Math.floor(ex*100)/100,t1=Math.floor(ex*10)/10,c=Math.floor(ex*100)%10,haut=r>t1+1e-9;
+    return TU("Arrondir un quotient au dixième",r,[
+      {dit:"On veut l’arrondi au dixième de "+a+" ÷ "+b+".",lignes:["Arrondi au dixième de "+a+" ÷ "+b+" ?"]},
+      {dit:"On calcule le quotient jusqu’aux centièmes : un chiffre de plus que demandé.",lignes:[a+" ÷ "+b+" ≈ "+fx(t2,2)+"…"]},
+      {dit:"Le chiffre des centièmes décide : ici c’est "+c+".",lignes:[fx(t1,1)+"[["+c+"]]…"]},
+      {dit:c>=5?c+" ≥ 5 : on arrondit au dixième du dessus.":c+" < 5 : on garde le chiffre des dixièmes.",lignes:[fx(t1,1)+" < "+a+" ÷ "+b+" < "+fx(A(t1+.1),1),"le plus proche : [["+fx(r,1)+"]]"]},
+      {dit:"Piège : arrondir, ce n’est pas toujours couper !",lignes:[haut?"!!Couper donnerait ~~"+fx(t1,1)+"~~ : c’est faux ici.!!":"!!Ici on garde "+fx(t1,1)+", mais si le centième était 5 ou plus, on monterait.!!"]},
+      {dit:"Donc l’arrondi au dixième de "+a+" ÷ "+b+" est "+fx(r,1)+".",lignes:[a+" ÷ "+b+" ≈ {{"+fx(r,1)+"}}"]}]);
+  };
 
   // ======================================================================
   // Titre ultime commun aux deux chapitres de calcul (le même titre, affiché dans les deux)

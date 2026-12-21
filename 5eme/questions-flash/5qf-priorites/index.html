@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script>
 (function(){
@@ -22,6 +23,217 @@
   function nb(x){return O.nb(x)}
   // une étape de calcul « = expression » ; bon = [texte, valeur] ; faux = [[texte, valeur], …]
   function et(consigne,bon,faux,aide){return R.etape(consigne,bon,faux,aide)}
+
+  // ----- pour les TUTOS (commun/tuto-video.js) : un tuto par type, rangé par nom de type -----
+  var REGLE="!!D’abord les parenthèses, puis × et ÷, enfin + et −.!!";
+  var TU={
+    "a + b × c": function(h){
+      var a=h.rnd(2,20),b=h.rnd(2,9),c=h.rnd(2,9),p=b*c,v=a+p;
+      return { titre:"Addition et multiplication", r:v, etapes:[
+        { dit:"On veut calculer "+a+" + "+b+" × "+c+".", lignes:[a+" + "+b+" × "+c] },
+        { dit:"Règle : la multiplication est prioritaire sur l’addition.", lignes:["!!× avant +!!"] },
+        { dit:"On calcule d’abord "+b+" × "+c+" = "+p+".", lignes:[a+" + [["+b+" × "+c+"]]","= "+a+" + "+p] },
+        { dit:"Puis on fait l’addition : "+a+" + "+p+" = "+v+".", lignes:["= "+v] },
+        { dit:"Piège : commencer par "+a+" + "+b+" donnerait "+((a+b)*c)+". C’est faux !", lignes:["~~("+a+" + "+b+") × "+c+" = "+((a+b)*c)+"~~"] },
+        { dit:"Donc "+a+" + "+b+" × "+c+" = "+v+".", lignes:[a+" + "+b+" × "+c+" = {{"+v+"}}"] } ] };
+    },
+    "a − b × c": function(h){
+      var b=h.rnd(2,9),c=h.rnd(2,9),p=b*c,a=p+h.rnd(1,30),v=a-p;
+      return { titre:"Soustraction et multiplication", r:v, etapes:[
+        { dit:"On veut calculer "+a+" − "+b+" × "+c+".", lignes:[a+" − "+b+" × "+c] },
+        { dit:"La multiplication passe avant la soustraction.", lignes:["!!× avant −!!"] },
+        { dit:"D’abord "+b+" × "+c+" = "+p+".", lignes:[a+" − [["+b+" × "+c+"]]","= "+a+" − "+p] },
+        { dit:"Ensuite la soustraction : "+a+" − "+p+" = "+v+".", lignes:["= "+v] },
+        { dit:"Piège : ne calcule pas "+a+" − "+b+" en premier !", lignes:["~~("+a+" − "+b+") × "+c+"~~"] },
+        { dit:"Le résultat est "+v+".", lignes:[a+" − "+b+" × "+c+" = {{"+v+"}}"] } ] };
+    },
+    "a + b ÷ c": function(h){
+      var c=h.rnd(2,9),q=h.rnd(2,12),b=c*q,a=h.rnd(1,30),v=a+q;
+      return { titre:"Addition et division", r:v, etapes:[
+        { dit:"On veut calculer "+a+" + "+b+" ÷ "+c+".", lignes:[a+" + "+b+" ÷ "+c] },
+        { dit:"La division est prioritaire sur l’addition, comme la multiplication.", lignes:["!!÷ avant +!!"] },
+        { dit:"D’abord "+b+" ÷ "+c+" = "+q+".", lignes:[a+" + [["+b+" ÷ "+c+"]]","= "+a+" + "+q] },
+        { dit:"Puis "+a+" + "+q+" = "+v+".", lignes:["= "+v] },
+        { dit:"Piège : on ne divise pas "+a+" + "+b+" par "+c+".", lignes:["~~("+a+" + "+b+") ÷ "+c+"~~"] },
+        { dit:"Donc "+a+" + "+b+" ÷ "+c+" = "+v+".", lignes:[a+" + "+b+" ÷ "+c+" = {{"+v+"}}"] } ] };
+    },
+    "a × b + c × d": function(h){
+      var a=h.rnd(2,9),b=h.rnd(2,9),c=h.rnd(2,9),d=h.rnd(2,9),p=a*b,s=c*d,v=p+s;
+      return { titre:"Deux produits, puis la somme", r:v, etapes:[
+        { dit:"On veut calculer "+a+" × "+b+" + "+c+" × "+d+".", lignes:[a+" × "+b+" + "+c+" × "+d] },
+        { dit:"Il y a deux multiplications : on les fait toutes les deux en premier.", lignes:["[["+a+" × "+b+"]] + [["+c+" × "+d+"]]"] },
+        { dit:a+" × "+b+" = "+p+" et "+c+" × "+d+" = "+s+".", lignes:["= "+p+" + "+s] },
+        { dit:"Il reste l’addition : "+p+" + "+s+" = "+v+".", lignes:["= "+v] },
+        { dit:"Piège : on ne calcule pas "+b+" + "+c+" au milieu !", lignes:["!!Les produits d’abord, la somme à la fin.!!"] },
+        { dit:"Le résultat est "+v+".", lignes:[a+" × "+b+" + "+c+" × "+d+" = {{"+v+"}}"] } ] };
+    },
+    "De gauche à droite": function(h){
+      if(h.choix([true,false])){
+        var a=h.rnd(20,60),b=h.rnd(2,15),c=h.rnd(2,15),v=a-b+c;
+        return { titre:"Additions et soustractions : de gauche à droite", r:v, etapes:[
+          { dit:"On veut calculer "+a+" − "+b+" + "+c+".", lignes:[a+" − "+b+" + "+c] },
+          { dit:"Il n’y a que des + et des − : on calcule de gauche à droite.", lignes:["!!Même priorité → de gauche à droite!!"] },
+          { dit:"D’abord "+a+" − "+b+" = "+(a-b)+".", lignes:["[["+a+" − "+b+"]] + "+c,"= "+(a-b)+" + "+c] },
+          { dit:"Puis "+(a-b)+" + "+c+" = "+v+".", lignes:["= "+v] },
+          { dit:"Piège : faire "+b+" + "+c+" d’abord donnerait "+nb(a-b-c)+". C’est faux !", lignes:["~~"+a+" − ("+b+" + "+c+") = "+nb(a-b-c)+"~~"] },
+          { dit:"Donc "+a+" − "+b+" + "+c+" = "+v+".", lignes:[a+" − "+b+" + "+c+" = {{"+v+"}}"] } ] };
+      }
+      var q=h.rnd(2,6),d=h.rnd(2,5),x=q*d*h.rnd(2,4),w=x/q*d;
+      return { titre:"Divisions et multiplications : de gauche à droite", r:w, etapes:[
+        { dit:"On veut calculer "+x+" ÷ "+q+" × "+d+".", lignes:[x+" ÷ "+q+" × "+d] },
+        { dit:"× et ÷ ont la même priorité : on calcule de gauche à droite.", lignes:["!!Même priorité → de gauche à droite!!"] },
+        { dit:"D’abord "+x+" ÷ "+q+" = "+(x/q)+".", lignes:["[["+x+" ÷ "+q+"]] × "+d,"= "+(x/q)+" × "+d] },
+        { dit:"Puis "+(x/q)+" × "+d+" = "+w+".", lignes:["= "+w] },
+        { dit:"Piège : faire "+q+" × "+d+" d’abord donnerait "+(x/(q*d))+". C’est faux !", lignes:["~~"+x+" ÷ ("+q+" × "+d+") = "+(x/(q*d))+"~~"] },
+        { dit:"Donc "+x+" ÷ "+q+" × "+d+" = "+w+".", lignes:[x+" ÷ "+q+" × "+d+" = {{"+w+"}}"] } ] };
+    },
+    "(a + b) × c": function(h){
+      var a=h.rnd(2,15),b=h.rnd(2,15),c=h.rnd(2,9),s=a+b,v=s*c;
+      return { titre:"Les parenthèses d’abord", r:v, etapes:[
+        { dit:"On veut calculer ("+a+" + "+b+") × "+c+".", lignes:["("+a+" + "+b+") × "+c] },
+        { dit:"Règle : on calcule d’abord ce qui est entre parenthèses.", lignes:[REGLE] },
+        { dit:a+" + "+b+" = "+s+".", lignes:["[[("+a+" + "+b+")]] × "+c,"= "+s+" × "+c] },
+        { dit:"Puis la multiplication : "+s+" × "+c+" = "+v+".", lignes:["= "+v] },
+        { dit:"Piège : sans les parenthèses, "+a+" + "+b+" × "+c+" ferait "+(a+b*c)+". Ce n’est pas le même calcul !", lignes:["!!Les parenthèses changent l’ordre.!!"] },
+        { dit:"Donc ("+a+" + "+b+") × "+c+" = "+v+".", lignes:["("+a+" + "+b+") × "+c+" = {{"+v+"}}"] } ] };
+    },
+    "a − (b + c)": function(h){
+      var b=h.rnd(2,20),c=h.rnd(2,20),a=b+c+h.rnd(1,30),s=b+c,v=a-s;
+      return { titre:"Soustraire une parenthèse", r:v, etapes:[
+        { dit:"On veut calculer "+a+" − ("+b+" + "+c+").", lignes:[a+" − ("+b+" + "+c+")"] },
+        { dit:"On commence par la parenthèse : "+b+" + "+c+" = "+s+".", lignes:[a+" − [[("+b+" + "+c+")]]","= "+a+" − "+s] },
+        { dit:"On enlève tout le paquet : "+a+" − "+s+" = "+v+".", lignes:["= "+v] },
+        { dit:"Piège : faire "+a+" − "+b+" + "+c+" donnerait "+(a-b+c)+". On enlève aussi le "+c+" !", lignes:["~~"+a+" − "+b+" + "+c+" = "+(a-b+c)+"~~"] },
+        { dit:"Donc "+a+" − ("+b+" + "+c+") = "+v+".", lignes:[a+" − ("+b+" + "+c+") = {{"+v+"}}"] } ] };
+    },
+    "Avec une fraction": function(h){
+      var c=h.rnd(2,9),q=h.rnd(2,9),s=c*q,a=h.rnd(1,s-1),b=s-a;
+      return { titre:"Le trait de fraction", r:q, etapes:[
+        { dit:"On veut calculer ce quotient.", lignes:[O.frac(a+" + "+b,c)] },
+        { dit:"Le trait de fraction agit comme des parenthèses : on calcule d’abord le haut.", lignes:["= ("+a+" + "+b+") ÷ "+c] },
+        { dit:a+" + "+b+" = "+s+".", lignes:["= [["+s+"]] ÷ "+c] },
+        { dit:"Puis on divise : "+s+" ÷ "+c+" = "+q+".", lignes:["= "+q] },
+        { dit:"Piège : on ne divise pas seulement "+b+" par "+c+".", lignes:["!!Tout le numérateur est divisé.!!"] },
+        { dit:"Le résultat est "+q+".", lignes:[O.frac(a+" + "+b,c)+" = {{"+q+"}}"] } ] };
+    },
+    "Où placer les parenthèses ?": function(h){
+      var a=h.rnd(2,9),b=h.rnd(2,9),c=h.rnd(2,9),cible=(a+b)*c;
+      return { titre:"Où placer les parenthèses ?", r:"("+a+" + "+b+") × "+c, etapes:[
+        { dit:"Quel calcul avec "+a+", "+b+" et "+c+" donne "+cible+" ?", lignes:["Objectif : [["+cible+"]]"] },
+        { dit:"Sans parenthèses, la multiplication passe d’abord.", lignes:[a+" + "+b+" × "+c+" = "+a+" + "+(b*c)+" = "+(a+b*c)] },
+        { dit:a+" + "+b+" × "+c+" donne "+(a+b*c)+" : ce n’est pas "+cible+".", lignes:["~~"+a+" + "+b+" × "+c+"~~"] },
+        { dit:"Pour faire l’addition en premier, on la met entre parenthèses.", lignes:["("+a+" + "+b+") × "+c+" = "+(a+b)+" × "+c+" = "+cible] },
+        { dit:"Astuce : on vérifie chaque proposition en la calculant.", lignes:["!!Calcule chaque choix !!"] },
+        { dit:"Le bon calcul est ("+a+" + "+b+") × "+c+".", lignes:["{{("+a+" + "+b+") × "+c+"}}"] } ] };
+    },
+    "a + b × (c − d)": function(h){
+      var a=h.rnd(2,20),b=h.rnd(2,9),d=h.rnd(1,9),c=d+h.rnd(2,8),p=c-d,m=b*p,v=a+m;
+      return { titre:"Un calcul en trois étapes", r:v, etapes:[
+        { dit:"On veut calculer "+a+" + "+b+" × ("+c+" − "+d+").", lignes:[a+" + "+b+" × ("+c+" − "+d+")"] },
+        { dit:"L’ordre : parenthèses, puis × et ÷, puis + et −.", lignes:[REGLE] },
+        { dit:"1. Les parenthèses : "+c+" − "+d+" = "+p+".", lignes:["= "+a+" + "+b+" × [["+p+"]]"] },
+        { dit:"2. La multiplication : "+b+" × "+p+" = "+m+".", lignes:["= "+a+" + [["+m+"]]"] },
+        { dit:"Piège : ne fais pas "+a+" + "+b+" : la multiplication passe avant !", lignes:["~~"+(a+b)+" × "+p+"~~"] },
+        { dit:"3. L’addition : "+a+" + "+m+" = "+v+".", lignes:["= {{"+v+"}}"] } ] };
+    },
+    "(a + b) × c − d × e": function(h){
+      var a,b,c,d,e,P;
+      do{a=h.rnd(1,9);b=h.rnd(1,9);c=h.rnd(2,6);d=h.rnd(2,6);e=h.rnd(2,6);P=(a+b)*c}while(P<=d*e);
+      var Q=d*e,v=P-Q;
+      return { titre:"Un calcul en trois étapes", r:v, etapes:[
+        { dit:"On veut calculer ("+a+" + "+b+") × "+c+" − "+d+" × "+e+".", lignes:["("+a+" + "+b+") × "+c+" − "+d+" × "+e] },
+        { dit:"1. La parenthèse d’abord : "+a+" + "+b+" = "+(a+b)+".", lignes:["= [["+(a+b)+"]] × "+c+" − "+d+" × "+e] },
+        { dit:"2. Les deux multiplications : "+(a+b)+" × "+c+" = "+P+" et "+d+" × "+e+" = "+Q+".", lignes:["= [["+P+"]] − [["+Q+"]]"] },
+        { dit:"Piège : ne fais pas "+P+" − "+d+" : le produit "+d+" × "+e+" passe avant la soustraction.", lignes:["!!× avant −!!"] },
+        { dit:"3. La soustraction : "+P+" − "+Q+" = "+v+".", lignes:["= {{"+v+"}}"] } ] };
+    },
+    "Multiplier par 9, 11, 99, 101": function(h){
+      var n=h.rnd(12,89),k=h.choix([9,11,99,101]),base=k===9||k===11?10:100,plus=k>base,v=n*k,sg=plus?" + ":" − ";
+      return { titre:"Multiplier par "+k+" de tête", r:v, etapes:[
+        { dit:"On veut calculer "+n+" × "+k+" de tête.", lignes:[n+" × "+k] },
+        { dit:"Astuce : "+k+" = "+base+sg+"1.", lignes:[n+" × ([["+base+sg+"1]])"] },
+        { dit:"On distribue : "+n+" × "+base+sg+n+" × 1.", lignes:["= "+n+" × "+base+sg+n] },
+        { dit:n+" × "+base+" = "+nb(n*base)+". C’est facile !", lignes:["= "+nb(n*base)+sg+n] },
+        { dit:"Piège : ne pas oublier "+(plus?"d’ajouter ":"d’enlever ")+n+" à la fin.", lignes:["!!"+(plus?"On ajoute ":"On enlève ")+n+" !!"] },
+        { dit:nb(n*base)+sg+n+" = "+nb(v)+".", lignes:[n+" × "+k+" = {{"+nb(v)+"}}"] } ] };
+    },
+    "Regrouper astucieusement": function(h){
+      var p=h.choix([[25,4],[50,2],[5,2],[20,5],[125,8]]),n=h.rnd(2,19),pp=p[0]*p[1],v=pp*n;
+      return { titre:"Regrouper pour calculer vite", r:v, etapes:[
+        { dit:"On veut calculer "+p[0]+" × "+n+" × "+p[1]+".", lignes:[p[0]+" × "+n+" × "+p[1]] },
+        { dit:"Avec seulement des ×, on peut changer l’ordre des facteurs.", lignes:["!!Que des × : on regroupe comme on veut.!!"] },
+        { dit:"On regroupe "+p[0]+" et "+p[1]+" : ils font un nombre rond.", lignes:["= [["+p[0]+" × "+p[1]+"]] × "+n,"= "+pp+" × "+n] },
+        { dit:"Multiplier par "+pp+", c’est facile : "+pp+" × "+n+" = "+nb(v)+".", lignes:["= "+nb(v)] },
+        { dit:"Donc "+p[0]+" × "+n+" × "+p[1]+" = "+nb(v)+".", lignes:[p[0]+" × "+n+" × "+p[1]+" = {{"+nb(v)+"}}"] } ] };
+    },
+    "Sommes astucieuses": function(h){
+      var a=h.rnd(11,89),b=100-a,c=h.rnd(11,89),v=a+b+c;
+      return { titre:"Regrouper pour faire 100", r:v, etapes:[
+        { dit:"On veut calculer "+a+" + "+c+" + "+b+".", lignes:[a+" + "+c+" + "+b] },
+        { dit:"Avec seulement des +, on peut changer l’ordre des termes.", lignes:["!!Que des + : on regroupe comme on veut.!!"] },
+        { dit:a+" et "+b+" vont bien ensemble : "+a+" + "+b+" = 100.", lignes:["= [["+a+" + "+b+"]] + "+c,"= 100 + "+c] },
+        { dit:"Ajouter 100, c’est facile : 100 + "+c+" = "+v+".", lignes:["= "+v] },
+        { dit:"Donc "+a+" + "+c+" + "+b+" = "+v+".", lignes:[a+" + "+c+" + "+b+" = {{"+v+"}}"] } ] };
+    },
+    "Distributivité : k × a + k × b": function(h){
+      var k=h.rnd(3,19),a=h.rnd(11,89),b=100-a,v=k*100;
+      return { titre:"Factoriser pour calculer vite", r:v, etapes:[
+        { dit:"On veut calculer "+k+" × "+a+" + "+k+" × "+b+".", lignes:[k+" × "+a+" + "+k+" × "+b] },
+        { dit:"Le nombre "+k+" est dans les deux produits : c’est un facteur commun.", lignes:["[["+k+"]] × "+a+" + [["+k+"]] × "+b] },
+        { dit:"On le met en facteur : "+k+" × ("+a+" + "+b+").", lignes:["= "+k+" × ("+a+" + "+b+")"] },
+        { dit:a+" + "+b+" = 100. C’est l’astuce !", lignes:["= "+k+" × 100"] },
+        { dit:"Piège : ne pas oublier les parenthèses autour de "+a+" + "+b+".", lignes:["!!k × a + k × b = k × (a + b)!!"] },
+        { dit:k+" × 100 = "+nb(v)+".", lignes:[k+" × "+a+" + "+k+" × "+b+" = {{"+nb(v)+"}}"] } ] };
+    },
+    "Carré d’un entier (de 0 à 12)": function(h){
+      var n=h.rnd(3,12),v=n*n;
+      return { titre:"Le carré d’un nombre", r:v, etapes:[
+        { dit:"On veut calculer "+n+"².", lignes:[n+"² = ?"] },
+        { dit:"Le carré d’un nombre, c’est ce nombre multiplié par lui-même.", lignes:["<i>a</i>² = <i>a</i> × <i>a</i>"] },
+        { dit:"Donc "+n+"² = "+n+" × "+n+".", lignes:[n+"² = [["+n+" × "+n+"]]"] },
+        { dit:"Piège : "+n+"² n’est pas "+n+" × 2 = "+(2*n)+".", lignes:["~~"+n+" × 2 = "+(2*n)+"~~"] },
+        { dit:n+" × "+n+" = "+v+". Les carrés de 0 à 12 sont à connaître par cœur !", lignes:[n+"² = {{"+v+"}}"] } ] };
+    },
+    "Cube d’un entier": function(h){
+      var n=h.choix([2,3,4,5,10]),v=n*n*n;
+      return { titre:"Le cube d’un nombre", r:v, etapes:[
+        { dit:"On veut calculer "+n+"³.", lignes:[n+"³ = ?"] },
+        { dit:"Le cube, c’est le nombre multiplié trois fois par lui-même.", lignes:["<i>a</i>³ = <i>a</i> × <i>a</i> × <i>a</i>"] },
+        { dit:"On calcule les deux premiers : "+n+" × "+n+" = "+(n*n)+".", lignes:[n+"³ = [["+n+" × "+n+"]] × "+n,"= "+(n*n)+" × "+n] },
+        { dit:"Puis "+(n*n)+" × "+n+" = "+nb(v)+".", lignes:["= "+nb(v)] },
+        { dit:"Piège : "+n+"³ n’est pas "+n+" × 3 = "+(3*n)+".", lignes:["~~"+n+" × 3 = "+(3*n)+"~~"] },
+        { dit:"Donc "+n+"³ = "+nb(v)+".", lignes:[n+"³ = {{"+nb(v)+"}}"] } ] };
+    },
+    "Calculer avec des carrés": function(h){
+      var a=h.rnd(2,9),b=h.rnd(2,6),c=b*b,mult=h.choix([true,false]),op=mult?" × ":" + ",v=mult?a*c:a+c,
+          faux=mult?(a*b)*(a*b):(a+b)*(a+b);
+      return { titre:"Le carré est prioritaire", r:v, etapes:[
+        { dit:"On veut calculer "+a+op+b+"².", lignes:[a+op+b+"²"] },
+        { dit:"Le carré ne porte que sur le nombre juste avant : "+b+".", lignes:[a+op+"[["+b+"²]]"] },
+        { dit:"Les puissances passent avant × et + : "+b+"² = "+c+".", lignes:["= "+a+op+c] },
+        { dit:"Puis "+a+op+c+" = "+v+".", lignes:["= "+v] },
+        { dit:"Piège : ("+a+op+b+")² = "+faux+", c’est un autre calcul !", lignes:["~~("+a+op+b+")²~~"] },
+        { dit:"Donc "+a+op+b+"² = "+v+".", lignes:[a+op+b+"² = {{"+v+"}}"] } ] };
+    },
+    "Ordre de grandeur d’un produit": function(h){
+      var a=h.rnd(2,9)*10+h.choix([-2,-1,1,2]),b=h.rnd(2,9)*10+h.choix([-2,-1,1,2]),ar=Math.round(a/10)*10,br=Math.round(b/10)*10,v=ar*br;
+      return { titre:"Ordre de grandeur d’un produit", r:v, etapes:[
+        { dit:"On cherche un ordre de grandeur de "+a+" × "+b+".", lignes:[a+" × "+b+" ≈ ?"] },
+        { dit:"On remplace chaque nombre par la dizaine la plus proche.", lignes:[a+" ≈ [["+ar+"]]",b+" ≈ [["+br+"]]"] },
+        { dit:"On calcule avec ces nombres ronds : "+ar/10+" × "+br/10+" = "+(ar*br/100)+", puis on ajoute deux zéros.", lignes:[ar+" × "+br+" = "+nb(v)] },
+        { dit:"Piège : ne pas oublier les zéros ! "+ar+" × "+br+" n’est pas "+(ar*br/10)+".", lignes:["!!Compte bien les zéros.!!"] },
+        { dit:"Un ordre de grandeur de "+a+" × "+b+" est "+nb(v)+".", lignes:[a+" × "+b+" ≈ {{"+nb(v)+"}}"] } ] };
+    },
+    "Ordre de grandeur d’une somme": function(h){
+      var a=h.rnd(1,9)*100+h.rnd(-20,20),b=h.rnd(1,9)*100+h.rnd(-20,20),ar=Math.round(a/100)*100,br=Math.round(b/100)*100,v=ar+br;
+      return { titre:"Ordre de grandeur d’une somme", r:v, etapes:[
+        { dit:"On cherche un ordre de grandeur de "+a+" + "+b+".", lignes:[a+" + "+b+" ≈ ?"] },
+        { dit:"On remplace chaque nombre par la centaine la plus proche.", lignes:[a+" ≈ [["+ar+"]]",b+" ≈ [["+br+"]]"] },
+        { dit:"On additionne les nombres ronds : "+ar+" + "+br+" = "+nb(v)+".", lignes:[ar+" + "+br+" = "+nb(v)] },
+        { dit:"Astuce : un ordre de grandeur sert à vérifier un résultat, pas à le trouver exactement.", lignes:["!!≈ veut dire « environ »!!"] },
+        { dit:"Un ordre de grandeur de "+a+" + "+b+" est "+nb(v)+".", lignes:[a+" + "+b+" ≈ {{"+nb(v)+"}}"] } ] };
+    }
+  };
 
   FLASH.chapitre({
     niveau: "5e",
@@ -35,32 +247,32 @@
     sections: [
 
       { groupe: "Priorités opératoires", nom: "Sans parenthèses", image: "2+3×4", types: [
-        { nom: "a + b × c",
+        { nom: "a + b × c", tuto: TU["a + b × c"],
           gen: function(h){
             var a=h.rnd(2,20),b=h.rnd(2,9),c=h.rnd(2,9),devant=h.choix([true,false]);
             var q=devant?a+" + "+b+" × "+c:b+" × "+c+" + "+a;
             return { q: q+" = ?", r:a+b*c, pieges:[(a+b)*c,a*b+c],
                      correction: "La multiplication d’abord : "+b+" × "+c+" = "+(b*c)+", puis "+(b*c)+" + "+a+" = "+(a+b*c)+"." };
           } },
-        { nom: "a − b × c",
+        { nom: "a − b × c", tuto: TU["a − b × c"],
           gen: function(h){
             var b=h.rnd(2,9),c=h.rnd(2,9),a=b*c+h.rnd(1,30);
             return { q: a+" − "+b+" × "+c+" = ?", r:a-b*c, pieges:[(a-b)*c,a-b+c],
                      correction: b+" × "+c+" = "+(b*c)+" d’abord, puis "+a+" − "+(b*c)+" = "+(a-b*c)+"." };
           } },
-        { nom: "a + b ÷ c",
+        { nom: "a + b ÷ c", tuto: TU["a + b ÷ c"],
           gen: function(h){
             var c=h.rnd(2,9),q=h.rnd(2,12),b=c*q,a=h.rnd(1,30);
             return { q: a+" + "+b+" ÷ "+c+" = ?", r:a+q, pieges:[(a+b)/c%1===0?(a+b)/c:a+b-c,a+b+c],
                      correction: "La division d’abord : "+b+" ÷ "+c+" = "+q+", puis "+a+" + "+q+" = "+(a+q)+"." };
           } },
-        { nom: "a × b + c × d",
+        { nom: "a × b + c × d", tuto: TU["a × b + c × d"],
           gen: function(h){
             var a=h.rnd(2,9),b=h.rnd(2,9),c=h.rnd(2,9),d=h.rnd(2,9);
             return { q: a+" × "+b+" + "+c+" × "+d+" = ?", r:a*b+c*d, pieges:[(a*b+c)*d,a*(b+c)*d],
                      correction: a+" × "+b+" = "+(a*b)+" et "+c+" × "+d+" = "+(c*d)+", puis "+(a*b)+" + "+(c*d)+" = "+(a*b+c*d)+"." };
           } },
-        { nom: "De gauche à droite",
+        { nom: "De gauche à droite", tuto: TU["De gauche à droite"],
           gen: function(h){
             var a=h.rnd(20,60),b=h.rnd(2,15),c=h.rnd(2,15);
             if(h.choix([true,false]))return { q: a+" − "+b+" + "+c+" = ?", r:a-b+c, pieges:[a-(b+c)],
@@ -72,25 +284,25 @@
       ]},
 
       { groupe: "Priorités opératoires", nom: "Avec parenthèses", image: "(2+3)×4", types: [
-        { nom: "(a + b) × c",
+        { nom: "(a + b) × c", tuto: TU["(a + b) × c"],
           gen: function(h){
             var a=h.rnd(2,15),b=h.rnd(2,15),c=h.rnd(2,9),devant=h.choix([true,false]);
             return { q: (devant?"("+a+" + "+b+") × "+c:c+" × ("+a+" + "+b+")")+" = ?", r:(a+b)*c, pieges:[a+b*c,devant?a+b*c:c*a+b],
                      correction: "Les parenthèses d’abord : "+a+" + "+b+" = "+(a+b)+", puis × "+c+" = "+((a+b)*c)+"." };
           } },
-        { nom: "a − (b + c)",
+        { nom: "a − (b + c)", tuto: TU["a − (b + c)"],
           gen: function(h){
             var b=h.rnd(2,20),c=h.rnd(2,20),a=b+c+h.rnd(1,30);
             return { q: a+" − ("+b+" + "+c+") = ?", r:a-b-c, pieges:[a-b+c],
                      correction: b+" + "+c+" = "+(b+c)+", puis "+a+" − "+(b+c)+" = "+(a-b-c)+"." };
           } },
-        { nom: "Avec une fraction",
+        { nom: "Avec une fraction", tuto: TU["Avec une fraction"],
           gen: function(h){
             var c=h.rnd(2,9),q=h.rnd(2,9),s=c*q,a=h.rnd(1,s-1),b=s-a;
             return { q: "Calcule "+O.frac(a+" + "+b,c)+" = ?", r:q, pieges:[a+b/c%1===0?a+b/c:a+b,a/c%1===0?a/c+b:s+c],
                      correction: "Le trait de fraction joue le rôle de parenthèses : ("+a+" + "+b+") ÷ "+c+" = "+s+" ÷ "+c+" = "+q+"." };
           } },
-        { nom: "Où placer les parenthèses ?",
+        { nom: "Où placer les parenthèses ?", tuto: TU["Où placer les parenthèses ?"],
           gen: function(h){
             var a=h.rnd(2,9),b=h.rnd(2,9),c=h.rnd(2,9);
             var choix=[a+" + "+b+" × "+c,"("+a+" + "+b+") × "+c,a+" + ("+b+" × "+c+")",a+" × "+b+" + "+c,a+" × ("+b+" + "+c+")"];
@@ -101,7 +313,7 @@
       ]},
 
       { groupe: "Priorités opératoires", nom: "Calculs longs (en étapes)", affiche: "Calculs longs · en étapes", nb: 8, image: "4×(5−2)", types: [
-        { nom: "a + b × (c − d)",
+        { nom: "a + b × (c − d)", tuto: TU["a + b × (c − d)"],
           gen: function(h){
             var a=h.rnd(2,20),b=h.rnd(2,9),d=h.rnd(1,9),c=d+h.rnd(2,8),p=c-d,v=a+b*p;
             var e=[
@@ -111,7 +323,7 @@
               et("On termine",[nb(v),v],[[nb((a+b)*p),(a+b)*p],[nb(v+1),v+1],[nb(v-1),v-1],[nb(v+10),v+10]],a+" + "+(b*p)+" = "+v+".")];
             return R.question(a+" + "+b+" × ("+c+" − "+d+")",e);
           } },
-        { nom: "(a + b) × c − d × e",
+        { nom: "(a + b) × c − d × e", tuto: TU["(a + b) × c − d × e"],
           gen: function(h){
             var a=h.rnd(1,9),b=h.rnd(1,9),c=h.rnd(2,6),d=h.rnd(2,6),e2=h.rnd(2,6),P=(a+b)*c;
             if(P<=d*e2)return this.gen(h);
@@ -127,26 +339,26 @@
       ]},
 
       { groupe: "Calcul mental", nom: "Astuces de calcul", image: "25 × 4", types: [
-        { nom: "Multiplier par 9, 11, 99, 101",
+        { nom: "Multiplier par 9, 11, 99, 101", tuto: TU["Multiplier par 9, 11, 99, 101"],
           gen: function(h){
             var n=h.rnd(12,89),k=h.choix([9,11,99,101]),base=k===9||k===11?10:100,dif=k-base;
             return { q: n+" × "+k+" = ?", r:n*k, pieges:[n*base,n*k+n,n*k-n],
                      correction: n+" × "+k+" = "+n+" × "+base+(dif>0?" + ":" − ")+n+" = "+(n*base)+(dif>0?" + ":" − ")+n+" = "+nb(n*k)+"." };
           } },
-        { nom: "Regrouper astucieusement",
+        { nom: "Regrouper astucieusement", tuto: TU["Regrouper astucieusement"],
           gen: function(h){
             var p=h.choix([[25,4],[50,2],[5,2],[20,5],[125,8]]),n=h.rnd(2,19),ordre=h.choix([0,1,2]);
             var t=[p[0]+" × "+n+" × "+p[1],p[0]+" × "+p[1]+" × "+n,n+" × "+p[0]+" × "+p[1]][ordre];
             return { q: t+" = ?", r:p[0]*p[1]*n, pieges:[p[0]*n+p[1],p[0]*p[1]+n],
                      correction: p[0]+" × "+p[1]+" = "+(p[0]*p[1])+", puis × "+n+" = "+nb(p[0]*p[1]*n)+"." };
           } },
-        { nom: "Sommes astucieuses",
+        { nom: "Sommes astucieuses", tuto: TU["Sommes astucieuses"],
           gen: function(h){
             var a=h.rnd(11,89),b=100-a,c=h.rnd(11,89);
             return { q: a+" + "+c+" + "+b+" = ?", r:a+b+c, pieges:[a+b+c+10,a+b+c-10],
                      correction: a+" + "+b+" = 100, puis 100 + "+c+" = "+(100+c)+"." };
           } },
-        { nom: "Distributivité : k × a + k × b",
+        { nom: "Distributivité : k × a + k × b", tuto: TU["Distributivité : k × a + k × b"],
           gen: function(h){
             var k=h.rnd(3,19),a=h.rnd(11,89),b=100-a;
             return { q: k+" × "+a+" + "+k+" × "+b+" = ?", r:k*100, pieges:[k*a+b,k+100],
@@ -155,7 +367,7 @@
       ]},
 
       { groupe: "Carrés et cubes", nom: "Carrés et cubes", image: "7² = 49", types: [
-        { nom: "Carré d’un entier (de 0 à 12)",
+        { nom: "Carré d’un entier (de 0 à 12)", tuto: TU["Carré d’un entier (de 0 à 12)"],
           gen: function(h){
             var n=h.rnd(0,12),f=h.rnd(0,2);
             if(f===0)return { q: n+"² = ?", r:n*n, pieges:[2*n,n+2,n*n+n].filter(function(x){return x!==n*n}),
@@ -165,7 +377,7 @@
             var m=h.rnd(2,12);
             return { q: "Quel nombre positif a pour carré "+(m*m)+"&nbsp;?", r:m, pieges:[m*m/2,m+1,m-1], correction: m+"² = "+m+" × "+m+" = "+(m*m)+" : c’est "+m+"." };
           } },
-        { nom: "Cube d’un entier",
+        { nom: "Cube d’un entier", tuto: TU["Cube d’un entier"],
           gen: function(h){
             var n=h.choix([2,3,4,5,10,10]);
             if(h.rnd(0,3)===0){var l=["<i>a</i>³","3<i>a</i>","<i>a</i>²","<i>a</i> + 3"];
@@ -173,7 +385,7 @@
             return { q: n+"³ = ?", r:n*n*n, pieges:[3*n,n*n,n*n*n*10].filter(function(x){return x!==n*n*n}),
                      correction: n+"³ = "+n+" × "+n+" × "+n+" = "+nb(n*n*n)+(n===10?", 1 suivi de 3 zéros":"")+" (et non "+n+" × 3 = "+(3*n)+")." };
           } },
-        { nom: "Calculer avec des carrés",
+        { nom: "Calculer avec des carrés", tuto: TU["Calculer avec des carrés"],
           gen: function(h){
             var a=h.rnd(2,9),b=h.rnd(2,6),f=h.rnd(0,3);
             if(f===0)return { q: a+" + "+b+"² = ?", r:a+b*b, pieges:[(a+b)*(a+b),a+2*b], correction: "Le carré d’abord : "+b+"² = "+(b*b)+", puis "+a+" + "+(b*b)+" = "+(a+b*b)+"." };
@@ -184,14 +396,14 @@
       ]},
 
       { groupe: "Calcul mental", nom: "Ordres de grandeur", image: "≈", types: [
-        { nom: "Ordre de grandeur d’un produit",
+        { nom: "Ordre de grandeur d’un produit", tuto: TU["Ordre de grandeur d’un produit"],
           gen: function(h){
             var a=h.rnd(2,9)*10+h.choix([-2,-1,1,2]),b=h.rnd(2,9)*10+h.choix([-2,-1,1,2]),ar=Math.round(a/10)*10,br=Math.round(b/10)*10;
             var bon=ar*br;
             return { q: "Un ordre de grandeur de "+a+" × "+b+" est…", r:bon, pieges:[bon*10,bon/10,ar+br],
                      correction: a+" ≈ "+ar+" et "+b+" ≈ "+br+", donc "+a+" × "+b+" ≈ "+ar+" × "+br+" = "+nb(bon)+"." };
           } },
-        { nom: "Ordre de grandeur d’une somme",
+        { nom: "Ordre de grandeur d’une somme", tuto: TU["Ordre de grandeur d’une somme"],
           gen: function(h){
             var a=h.rnd(1,9)*100+h.rnd(-20,20),b=h.rnd(1,9)*100+h.rnd(-20,20),ar=Math.round(a/100)*100,br=Math.round(b/100)*100;
             return { q: "Un ordre de grandeur de "+a+" + "+b+" est…", r:ar+br, pieges:[(ar+br)*10,ar*br/100],

@@ -17,6 +17,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/graphiques.js"></script>
 <script>
 (function(){
@@ -111,6 +112,143 @@
     return {q:exp[0]+" "+N+" fois. On obtient "+k+" fois "+exp[1]+". Quelle est la fréquence de ce résultat"+Q,fraction:[k,N],pieges:[[k,N-k],[N-k,N]].filter(function(p){return p[0]>=1&&p[1]>=2}),
             correction:"Fréquence = nombre de fois où le résultat est obtenu ÷ nombre de lancers = "+F(k,N)+"."};
   }};
+
+  // ---------- Tutos « vidéo » (commun/tuto-video.js) ----------
+  var COULB={rouge:"#f87171",bleue:"#60a5fa",verte:"#4ade80",jaune:"#facc15"};
+  function pgcd(a,b){return b?pgcd(b,a%b):a}
+  // billes d'un sac : [[nombre, "rouge"], …] → dessin du sac (x0 : décalage, nom : lettre du sac)
+  function dessinSac(liste,x0,nom){
+    var bl=[];liste.forEach(function(p){for(var i=0;i<p[0];i++)bl.push(p[1])});
+    var parL=Math.min(6,Math.max(3,Math.ceil(Math.sqrt(bl.length*1.5)))),lig=Math.ceil(bl.length/parL),w=parL*22+16,hh=lig*22+20;
+    var s='<rect x="'+x0+'" y="18" width="'+w+'" height="'+hh+'" rx="14" fill="#1e2440" stroke="#c7d2fe" stroke-width="2"/>';
+    if(nom)s+='<text x="'+(x0+w/2)+'" y="13" text-anchor="middle" font-size="13" font-weight="700" fill="#e8ecff">Sac '+nom+'</text>';
+    bl.forEach(function(c,i){s+='<circle cx="'+(x0+19+(i%parL)*22)+'" cy="'+(39+Math.floor(i/parL)*22)+'" r="8.5" fill="'+COULB[c]+'"/>'});
+    return {s:s,w:w,h:hh+22};
+  }
+  function svgSac(liste){var d=dessinSac(liste,4,"");return '<svg viewBox="0 0 '+(d.w+8)+' '+(d.h+4)+'" style="max-height:150px">'+d.s+'</svg>'}
+  function svgDeuxSacs(a,b){
+    var A=dessinSac([[a[0],"rouge"],[a[1],"bleue"]],4,"A"),B=dessinSac([[b[0],"rouge"],[b[1],"bleue"]],A.w+30,"B");
+    return '<svg viewBox="0 0 '+(A.w+B.w+34)+' '+(Math.max(A.h,B.h)+4)+'" style="max-height:150px">'+A.s+B.s+'</svg>';
+  }
+
+  PROBABLE.tuto=function(h){
+    var niv=h.rnd(0,4),r,b,t,k,coul="rouge",cas;
+    if(niv===0){r=h.rnd(2,5);b=h.rnd(2,5);coul="verte";k=0}
+    else if(niv===4){r=h.rnd(4,8);b=0;k=r}
+    else if(niv===2){r=h.rnd(2,5);b=r;k=r}
+    else if(niv===1){r=h.rnd(1,2);b=h.rnd(7,10);k=r}
+    else{r=h.rnd(7,10);b=h.rnd(1,2);k=r}
+    t=r+b;
+    var liste=[[r,"rouge"]];if(b)liste.push([b,"bleue"]);
+    var sit="Un sac contient "+billes(r,"rouge")+(b?" et "+billes(b,"bleue"):"")+". Évènement : tirer une bille "+coul+".";
+    var regle=["0 sur "+t+" → impossible","moins de la moitié → peu probable","la moitié → une chance sur deux","plus de la moitié → très probable",t+" sur "+t+" → certain"];
+    var pourquoi=[
+      "Il n’y a aucune bille verte : 0 chance sur "+t+".",
+      k+" sur "+t+", c’est bien moins que la moitié de "+t+".",
+      k+" sur "+t+", c’est exactement la moitié.",
+      k+" sur "+t+", c’est bien plus que la moitié de "+t+".",
+      "Toutes les billes sont rouges : "+t+" chances sur "+t+"."][niv];
+    return { titre:"Est-ce probable ?", r:NIVEAUX[niv], etapes:[
+      { dit:"On veut dire si un évènement est probable. Exemple : on tire une bille au hasard dans ce sac.", svg:svgSac(liste), lignes:[sit] },
+      { dit:"On compte les billes "+coul+"s, puis toutes les billes du sac.", lignes:["Billes "+coul+"s : [["+k+"]]","Billes en tout : "+(b?r+" + "+b+" = ":"")+"[["+t+"]]"] },
+      { dit:"On compare avec le total : aucune, moins de la moitié, la moitié, plus de la moitié, ou toutes ?", lignes:regle.map(function(x,i){return i===niv?"[["+x+"]]":x}) },
+      { dit:pourquoi, lignes:[pourquoi] },
+      { dit:"Attention : « peu probable » ne veut pas dire impossible. Ça peut arriver !", lignes:["!!Peu probable ≠ impossible!!"] },
+      { dit:"Tirer une bille "+coul+", c’est "+NIVEAUX[niv]+".", lignes:["C’est {{"+NIVEAUX[niv]+"}}."] } ] };
+  };
+
+  ECHELLE.tuto=function(h){
+    var p=h.choix([0,.25,.5,.75,1]),m=h.rnd(1,3),t=4*m,k=p*t,g=pgcd(k,t)||t;
+    var liste=k===t?[[t,"rouge"]]:k===0?[[t,"bleue"]]:[[k,"rouge"],[t-k,"bleue"]];
+    var lettres=O.melange(["A","B","C","D","E"]),pos=[0,.25,.5,.75,1],rep=lettres[pos.indexOf(p)];
+    var nomP=["0","¼","½","¾","1"][pos.indexOf(p)];
+    var simp=k===0?"0 chance sur "+t+" : c’est impossible, donc 0.":k===t?t+" chances sur "+t+" : c’est certain, donc 1.":
+      (g===1?F(k,t):F(k,t)+" = "+F(k/g,t/g))+(p===.5?" : la moitié.":"");
+    return { titre:"Placer sur l’échelle", etapes:[
+      { dit:"On tire une bille au hasard dans ce sac. Où placer « tirer une bille rouge » sur l’échelle ?", svg:svgSac(liste),
+        lignes:["Sac : "+(k?billes(k,"rouge"):"")+(k&&k<t?" et ":"")+(k<t?billes(t-k,"bleue"):"")] },
+      { dit:"On compte : "+chances(k,t)+" de tirer une bille rouge.", lignes:["[["+chances(k,t)+"]]"] },
+      { dit:k===0||k===t?"On l’écrit comme un nombre.":"On l’écrit avec une fraction, puis on la simplifie si on peut.", lignes:[simp] },
+      { dit:"Sur l’échelle : 0 pour impossible, 1 pour certain, ½ au milieu. ¼ et ¾ sont entre les deux.", svg:GRAPHE.echelle(pos.map(function(q,i){return [q,lettres[i]]})),
+        lignes:["0 · ¼ · ½ · ¾ · 1"] },
+      { dit:"Astuce : plus c’est probable, plus on va vers la droite, vers 1.", lignes:["!!Plus probable → plus près de 1!!"] },
+      { dit:"La valeur "+nomP+" correspond à la lettre "+rep+".", lignes:["Probabilité "+nomP+" → lettre {{"+rep+"}}"] } ] };
+  };
+
+  CHANCES.tuto=function(h){
+    var s=sac(h),rouge=h.choix([true,false]),k=rouge?s.r:s.b,autre=rouge?s.b:s.r,c=rouge?"rouge":"bleue";
+    return { titre:"Combien de chances ?", r:chances(k,s.t), etapes:[
+      { dit:"Combien a-t-on de chances de tirer une bille "+c+" dans ce sac ?", svg:svgSac([[s.r,"rouge"],[s.b,"bleue"]]),
+        lignes:["Sac : "+billes(s.r,"rouge")+" et "+billes(s.b,"bleue")] },
+      { dit:"On compte les billes "+c+"s : ce sont les cas qui nous intéressent.", lignes:["Billes "+c+"s : [["+k+"]]"] },
+      { dit:"On compte toutes les billes : c’est le nombre de cas possibles.", lignes:["En tout : "+s.r+" + "+s.b+" = [["+s.t+"]] billes"] },
+      { dit:"Piège : on ne compare pas avec les billes de l’autre couleur, mais avec le total.", lignes:["!!~~"+chances(k,autre)+"~~ : on compte TOUTES les billes!!"] },
+      { dit:"On a "+chances(k,s.t)+".", lignes:["{{"+chances(k,s.t)+"}}"] } ] };
+  };
+
+  PROBA_SAC.tuto=function(h){
+    var s=sac(h),rouge=h.choix([true,false]),k=rouge?s.r:s.b,autre=rouge?s.b:s.r,c=rouge?"rouge":"bleue";
+    return { titre:"Probabilité : tirer une bille", etapes:[
+      { dit:"Quelle est la probabilité de tirer une bille "+c+" dans ce sac ?", svg:svgSac([[s.r,"rouge"],[s.b,"bleue"]]),
+        lignes:["Sac : "+billes(s.r,"rouge")+" et "+billes(s.b,"bleue")] },
+      { dit:"La probabilité, c’est une fraction : cas qui nous intéressent sur cas possibles.", lignes:["Probabilité = "+F("billes "+c+"s","billes en tout")] },
+      { dit:"Billes "+c+"s : "+k+". Billes en tout : "+s.r+" + "+s.b+" = "+s.t+".", lignes:[c.charAt(0).toUpperCase()+c.slice(1)+"s : [["+k+"]] ; en tout : [["+s.t+"]]"] },
+      { dit:"Piège : en bas, on met le nombre TOTAL de billes, pas celui de l’autre couleur.", lignes:["!!~~"+F(k,autre)+"~~ : en bas, le total!!"] },
+      { dit:"La probabilité de tirer une bille "+c+" est "+k+" sur "+s.t+".", lignes:["Probabilité = {{"+F(k,s.t)+"}}"] } ] };
+  };
+
+  ROUE.tuto=function(h){
+    var n=h.choix([4,5,6,8,10]),k=h.rnd(1,n-1),coul=h.choix(["jaune","vert","rouge"]),autres=h.choix([["bleu"],["bleu","orange"]]);
+    var c=[];for(var i=0;i<n;i++)c.push(i<k?coul:autres[i%autres.length]);
+    c=O.melange(c);
+    var ksvg=GRAPHE.roue(c).replace('width="160"','width="160" style="max-height:150px"');
+    return { titre:"Probabilité : la roue", etapes:[
+      { dit:"On fait tourner la roue. Quelle est la probabilité de tomber sur le "+coul+" ?", svg:ksvg, lignes:["Roue de "+n+" secteurs égaux"] },
+      { dit:"Les secteurs sont égaux : chaque secteur a la même chance. On compte les secteurs "+coul+"s.", lignes:["Secteurs "+coul+"s : [["+k+"]]"] },
+      { dit:"On compte tous les secteurs : il y en a "+n+".", lignes:["Secteurs en tout : [["+n+"]]"] },
+      { dit:"Probabilité = secteurs "+coul+"s sur secteurs en tout.", lignes:["Probabilité = "+F(k,n)] },
+      { dit:"Piège : en bas, on met tous les secteurs, pas seulement ceux des autres couleurs.", lignes:["!!~~"+F(k,n-k)+"~~ : en bas, tous les secteurs!!"] },
+      { dit:"La probabilité de tomber sur le "+coul+" est "+k+" sur "+n+".", lignes:["Probabilité = {{"+F(k,n)+"}}"] } ] };
+  };
+
+  COMPARER.tuto=function(h){
+    var a,b,ta,tb,ppcm,essai=0,piege=h.rnd(0,1);
+    do{
+      a=[h.rnd(1,6),h.rnd(1,6)];b=[h.rnd(1,6),h.rnd(1,6)];ta=a[0]+a[1];tb=b[0]+b[1];ppcm=ta*tb/pgcd(ta,tb);essai++;
+      var ok=ppcm<=24&&a[0]*tb!==b[0]*ta;
+      // piège : le sac qui a le plus de billes rouges n'est pas le meilleur
+      if(ok&&piege&&essai<200)ok=(a[0]-b[0])*(a[0]*tb-b[0]*ta)<0;
+    }while(!ok&&essai<500);
+    var ea=a[0]*ppcm/ta,eb=b[0]*ppcm/tb,gA=ea>eb,r=gA?"dans le sac A":"dans le sac B";
+    var conv=function(x,t,e){return ppcm===t?F(x,t):F(x,t)+" = "+F(e,ppcm)};
+    return { titre:"Où a-t-on le plus de chances ?", r:r, etapes:[
+      { dit:"Dans quel sac a-t-on le plus de chances de tirer une bille rouge ?", svg:svgDeuxSacs(a,b),
+        lignes:["A : "+billes(a[0],"rouge")+" et "+billes(a[1],"bleue"),"B : "+billes(b[0],"rouge")+" et "+billes(b[1],"bleue")] },
+      { dit:"Pour chaque sac, on écrit la probabilité : billes rouges sur billes en tout.", lignes:["A : "+F(a[0],ta)+" ; B : "+F(b[0],tb)] },
+      { dit:"Pour comparer deux fractions, on les écrit avec le même dénominateur : "+ppcm+".", lignes:["A : "+conv(a[0],ta,ea),"B : "+conv(b[0],tb,eb)] },
+      { dit:"On compare les numérateurs : "+Math.max(ea,eb)+" est plus grand que "+Math.min(ea,eb)+".", lignes:["[["+F(Math.max(ea,eb),ppcm)+" &gt; "+F(Math.min(ea,eb),ppcm)+"]]"] },
+      { dit:"Piège : on compare la part de billes rouges, pas seulement leur nombre.", lignes:["!!Plus de billes rouges ne veut pas dire plus de chances!!"] },
+      { dit:"La plus grande probabilité est celle du sac "+(gA?"A":"B")+".", lignes:["On a le plus de chances {{"+r+"}}."] } ] };
+  };
+
+  FREQUENCE.tuto=function(h){
+    var exp=h.choix([["On lance une pièce","pile"],["On lance un dé","un 6"],["On lance une punaise","« pointe en haut »"]]);
+    var N=h.choix([10,20,25,50]),k=exp[1]==="un 6"?h.rnd(1,N/4):exp[1]==="pile"?h.rnd(Math.ceil(N/4),Math.floor(3*N/4)):h.rnd(1,N-1);
+    var pc=k*100/N,m=100/N,enPc=h.rnd(0,1);
+    var et=[
+      { dit:exp[0]+" "+N+" fois. On obtient "+k+" fois "+exp[1]+". Quelle est la fréquence de ce résultat ?", lignes:[exp[0]+" [["+N+"]] fois.","On obtient [["+k+"]] fois "+exp[1]+"."] },
+      { dit:"La fréquence, c’est le nombre de fois où on obtient le résultat, sur le nombre total de lancers.", lignes:["Fréquence = "+F("nombre de fois","nombre de lancers")] },
+      { dit:"Ici : "+k+" sur "+N+".", lignes:["Fréquence = "+F(k,N)] },
+      { dit:"Piège : en bas, on met tous les lancers, pas ceux où le résultat n’est pas sorti.", lignes:["!!~~"+F(k,N-k)+"~~ : en bas, tous les lancers!!"] }];
+    if(enPc){
+      et.push({ dit:"En pourcentage : on écrit la fraction sur 100. On multiplie en haut et en bas par "+m+".", lignes:[F(k,N)+" = "+F(k+" × "+m,N+" × "+m)+" = "+F(O.nb(pc),100)] });
+      et.push({ dit:"Sur 100, c’est un pourcentage : la fréquence est "+O.nb(pc)+" %.", lignes:["Fréquence = "+F(O.nb(pc),100)+" = {{"+O.nb(pc)+"&nbsp;%}}"] });
+    }else{
+      et.push({ dit:"Astuce : avec un très grand nombre de lancers, la fréquence se rapproche de la probabilité.", lignes:["!!Beaucoup de lancers → fréquence ≈ probabilité!!"] });
+      et.push({ dit:"La fréquence de ce résultat est "+k+" sur "+N+".", lignes:["Fréquence = {{"+F(k,N)+"}}"] });
+    }
+    return { titre:"Fréquence d’un résultat", etapes:et };
+  };
 
   FLASH.chapitre({
     titre: "Hasard et probabilités",

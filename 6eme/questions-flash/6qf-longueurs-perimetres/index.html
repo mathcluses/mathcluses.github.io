@@ -16,6 +16,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/nombres.js"></script>
 <script src="../commun/figures.js"></script>
@@ -114,6 +115,150 @@
     return {q:"Environ combien mesure un cercle de rayon "+r+" cm ? (π ≈ 3,14 ; arrondi au cm)",r:v,pieges:[Math.round(Math.PI*r*r),Math.round(Math.PI*r),2*r,4*r],
             correction:"2 × π × "+r+" ≈ 2 × 3,14 × "+r+" ≈ "+v+" cm."};
   }};
+
+  // ---------- Tutos vidéo (commun/tuto-video.js) : une méthode expliquée pas à pas sur un exemple ----------
+  var UN=["kilomètre","hectomètre","décamètre","mètre","décimètre","centimètre","millimètre"];
+  function puiss(k){return nb(Math.pow(10,k))}
+  // le tableau de conversion : col0 = index de la première colonne (peut être < 0 : colonnes sans unité à gauche)
+  function tabSvg(col0,col1,cases,o){
+    var w=34,n=col1-col0+1,W=n*w+8,s='<svg viewBox="0 0 '+W+' 80" style="width:100%;max-width:'+Math.max(240,W*1.3)+'px">';
+    for(var c=col0;c<=col1;c++){var x=4+(c-col0)*w,fond=c===o.de?"#dbeafe":c===o.vers?"#dcfce7":"#fff";
+      s+='<rect x="'+x+'" y="4" width="'+w+'" height="26" fill="'+fond+'" stroke="#555"/><rect x="'+x+'" y="30" width="'+w+'" height="34" fill="#fff" stroke="#555"/>';
+      if(c>=0&&c<=6)s+='<text x="'+(x+w/2)+'" y="22" text-anchor="middle" font-size="13" font-weight="bold">'+U[c]+'</text>';
+      var k=cases[c];if(k)s+='<text x="'+(x+w/2)+'" y="55" text-anchor="middle" font-size="20" fill="'+k.c+'">'+k.t+'</text>';}
+    if(o.virg!=null){var xv=4+(o.virg-col0+1)*w;s+='<circle cx="'+xv+'" cy="62" r="3.5" fill="'+(o.coulV||"#dc2626")+'"/>'}
+    return s+'</svg>';
+  }
+  // règle graduée sous un segment horizontal de longueur L (cm) ; marque = graduation montrée
+  function regleSvg(L,o){
+    var k=30,x0=20,W=Math.max(10,Math.ceil(L)+1),s='<svg viewBox="0 0 '+(x0+W*k+15)+' 110" style="width:100%">';
+    if(o.seg)s+='<line id="seg" x1="'+x0+'" y1="30" x2="'+(x0+L*k)+'" y2="30" stroke="#3b82f6" stroke-width="3"/>';
+    if(o.A!==false)s+='<circle cx="'+x0+'" cy="30" r="3.5" fill="currentColor"/><text x="'+(x0-4)+'" y="20" font-size="14" text-anchor="middle" fill="currentColor">A</text>';
+    if(o.B)s+='<circle cx="'+(x0+L*k)+'" cy="30" r="3.5" fill="currentColor"/><text x="'+(x0+L*k+4)+'" y="20" font-size="14" text-anchor="middle" fill="currentColor">B</text>';
+    if(o.regle){s+='<rect x="'+(x0-12)+'" y="34" width="'+(W*k+24)+'" height="44" rx="3" fill="#fef3c7" stroke="#92400e"/>';
+      for(var i=0;i<=W*10;i++){var hh=i%10===0?14:i%5===0?10:6;s+='<line x1="'+(x0+i*k/10)+'" y1="34" x2="'+(x0+i*k/10)+'" y2="'+(34+hh)+'" stroke="#333" stroke-width="'+(i%10?0.6:1.2)+'"/>';
+        if(i%10===0)s+='<text x="'+(x0+i*k/10)+'" y="64" font-size="11" text-anchor="middle"'+(i===0&&o.zero?' fill="#dc2626" font-weight="bold"':'')+'>'+i/10+'</text>'}}
+    if(o.marque)s+='<line x1="'+(x0+L*k)+'" y1="8" x2="'+(x0+L*k)+'" y2="96" stroke="#22c55e" stroke-width="2" stroke-dasharray="4 3"/><text x="'+(x0+L*k)+'" y="106" font-size="12" fill="#22c55e" text-anchor="middle" font-weight="bold">'+nb(L)+'</text>';
+    return s+'</svg>';
+  }
+  function cmMm(L){var c=Math.floor(L+1e-9),m=Math.round((L-c)*10);return c+" cm"+(m?" et "+m+" mm":"")}
+
+  CONV_TETE.tuto=function(h){
+    var c=conversion(h),k=c.j-c.i,a=Math.abs(k),av=k>0,sv=tabSvg(0,6,{},{de:c.i,vers:c.j});
+    return {titre:"Convertir des longueurs de tête",r:c.v,etapes:[
+      {dit:"On écrit les unités dans l’ordre, de la plus grande à la plus petite.",lignes:["km · hm · dam · m · dm · cm · mm"],svg:sv,duree:4},
+      {dit:"D’une colonne à la suivante, l’unité est 10 fois plus petite.",lignes:["1 km = 10 hm ; 1 m = 10 dm ; 1 cm = 10 mm"],duree:4},
+      {dit:"On veut convertir "+c.txt+" "+c.de+" en "+c.vers+".",lignes:["[["+c.txt+" "+c.de+"]] = … "+c.vers],efface:true,svg:sv,duree:4},
+      {dit:"De "+c.de+" à "+c.vers+", on "+(av?"avance":"recule")+" de "+a+" colonne"+(a>1?"s":"")+".",lignes:["1 "+c.de+" = "+nb(av?Math.pow(10,a):Math.pow(10,-a))+" "+c.vers,
+        "Donc on "+(av?"multiplie":"divise")+" par "+puiss(a)+" : la virgule "+(av?"avance":"recule")+" de "+a+" rang"+(a>1?"s":"")+"."],duree:5},
+      {dit:av?"L’unité est plus petite : le nombre devient plus grand.":"L’unité est plus grande : le nombre devient plus petit.",
+        lignes:["!!Vérifie le sens : unité plus petite → nombre plus grand.!!"],duree:4},
+      {dit:"On écrit le résultat avec son unité.",lignes:[c.txt+" "+c.de+" = {{"+nb(c.v)+" "+c.vers+"}}"],duree:4}
+    ]};
+  };
+  CONV_TABLEAU.tuto=function(h){
+    var c=conversion(h),p=c.txt.split(","),e=p[0],d=p[1]||"",cases={},i;
+    var g=Math.min(c.i-e.length+1,c.j),dr=Math.max(c.i+d.length,c.j),col0=Math.min(0,g),col1=Math.max(6,dr);
+    for(i=0;i<e.length;i++)cases[c.i-e.length+1+i]={t:e[i],c:"#1d4ed8"};
+    for(i=0;i<d.length;i++)cases[c.i+1+i]={t:d[i],c:"#1d4ed8"};
+    var avant=JSON.parse(JSON.stringify(cases)),zeros=0;
+    for(i=g;i<=dr;i++)if(!cases[i]){cases[i]={t:"0",c:"#ea580c"};zeros++}
+    var ent="",dec="";for(i=g;i<=dr;i++){if(i<=c.j)ent+=cases[i].t;else dec+=cases[i].t}
+    ent=ent.replace(/^0+(?=\d)/,"");dec=dec.replace(/0+$/,"");
+    var lu=nb(parseFloat(ent+"."+(dec||"0")));
+    if(lu!==nb(c.v))lu=nb(c.v);      // sécurité : toujours la valeur exacte
+    return {titre:"Utiliser le tableau de conversion",r:lu+" "+c.vers,etapes:[
+      {dit:"On trace le tableau : une colonne par unité de longueur.",lignes:["On convertit [["+c.txt+" "+c.de+"]] en "+c.vers+"."],svg:tabSvg(col0,col1,{},{de:c.i,vers:c.j}),duree:4},
+      {dit:"Le chiffre des unités de "+c.txt+" va dans la colonne "+c.de+". Un seul chiffre par case.",lignes:["Chiffre des unités : [["+e[e.length-1]+"]] → colonne "+c.de],svg:tabSvg(col0,col1,avant,{de:c.i,vers:c.j,virg:c.i,coulV:"#1d4ed8"}),efface:true,duree:5},
+      {dit:zeros?"On complète par des zéros jusqu’à la colonne "+c.vers+".":"Il n’y a pas de case vide à compléter ici.",lignes:[zeros?"On ajoute "+zeros+" zéro"+(zeros>1?"s":"")+" (en orange).":"Aucun zéro à ajouter."],svg:tabSvg(col0,col1,cases,{de:c.i,vers:c.j}),efface:true,duree:4},
+      {dit:"La nouvelle virgule se place juste après la colonne "+c.vers+".",lignes:["Virgule après les "+c.vers+"."],svg:tabSvg(col0,col1,cases,{de:c.i,vers:c.j,virg:c.j}),efface:true,duree:5},
+      {dit:"On lit le nombre. Les zéros inutiles ne s’écrivent pas.",lignes:["!!Un seul chiffre par case, et pas de zéro inutile à la fin après la virgule.!!"],duree:4},
+      {dit:"Voici le résultat.",lignes:[c.txt+" "+c.de+" = {{"+lu+" "+c.vers+"}}"],duree:4}
+    ]};
+  };
+  MESURER.tuto=function(h){
+    var L=h.rnd(25,85)/10;
+    return {titre:"Mesurer un segment à la règle",r:nb(L)+" cm",etapes:[
+      {dit:"On veut mesurer le segment [AB].",lignes:["Longueur AB = ?"],svg:regleSvg(L,{seg:true,B:true}),duree:3},
+      {dit:"On place le 0 de la règle exactement sur le point A.",lignes:["Le [[0]] de la règle sur A."],svg:regleSvg(L,{seg:true,B:true,regle:true,zero:true}),efface:true,duree:4},
+      {dit:"Le bord gradué de la règle suit bien le segment.",lignes:["!!Pas le bord de la règle : c’est le 0 qui doit être sur A.!!"],duree:4},
+      {dit:"On lit la graduation en face du point B.",lignes:["B est en face de [["+nb(L)+"]]."],svg:regleSvg(L,{seg:true,B:true,regle:true,marque:true}),efface:true,duree:4},
+      {dit:"Les grands traits sont les cm, les petits traits sont les mm.",lignes:[nb(L)+" cm, c’est "+cmMm(L)+"."],duree:4},
+      {dit:"On écrit la longueur avec son unité.",lignes:["AB = {{"+nb(L)+" cm}}"],duree:3}
+    ]};
+  };
+  TRACER.tuto=function(h){
+    var L=h.rnd(20,80)/10;
+    return {titre:"Tracer un segment de longueur donnée",r:nb(L)+" cm",etapes:[
+      {dit:"On veut tracer un segment [AB] de "+nb(L)+" cm à partir de A.",lignes:["[AB] de [["+nb(L)+" cm]]"],svg:regleSvg(L,{}),duree:4},
+      {dit:"On pose la règle et on place son 0 exactement sur A.",lignes:["Le 0 de la règle sur A."],svg:regleSvg(L,{regle:true,zero:true}),efface:true,duree:4},
+      {dit:"On cherche la graduation "+nb(L)+" : "+cmMm(L)+".",lignes:["!!On compte à partir du 0, pas à partir du 1.!!"],svg:regleSvg(L,{regle:true,marque:true}),efface:true,duree:5},
+      {dit:"On trace le long du bord gradué, du 0 jusqu’à "+nb(L)+".",lignes:["On trace et on place le point B."],svg:regleSvg(L,{regle:true,seg:true,B:true,marque:true}),efface:true,duree:4,dureeAnime:2.5,
+        anime:function(s,e){var g=s.querySelector("#seg");if(g)g.setAttribute("x2",20+L*30*e)}},
+      {dit:"On enlève la règle : le segment est tracé.",lignes:["AB = {{"+nb(L)+" cm}}"],svg:regleSvg(L,{seg:true,B:true}),efface:true,duree:3}
+    ]};
+  };
+  function sommePas(c){var t=[],s=c[0];for(var i=1;i<c.length;i++){t.push(s+" + "+c[i]+" = "+(s+c[i]));s+=c[i]}return t}
+  PERIM_CALC.tuto=function(h){
+    var F=figure(h),c=F.cotes,E=[{dit:"Le périmètre, c’est la longueur du tour de la figure.",lignes:["Périmètre = on additionne [[tous les côtés]]."],svg:F.svg,duree:4}];
+    if(F.t==="rectangle")E.push({dit:"Un rectangle a deux longueurs égales et deux largeurs égales.",lignes:[c[0]+" + "+c[1]+" + "+c[0]+" + "+c[1]],duree:5},
+      {dit:"On peut regrouper : deux fois (longueur + largeur).",lignes:["= 2 × ("+c[0]+" + "+c[1]+")"],duree:4},
+      {dit:"Attention au piège classique !",lignes:["!!"+c[0]+" × "+c[1]+", c’est l’aire, pas le périmètre.!!"],duree:4},
+      {dit:"Le bon calcul :",lignes:["{{2 × ("+c[0]+" + "+c[1]+")}} = "+F.p+" cm"],duree:4});
+    else if(F.t==="carre")E.push({dit:"Un carré a quatre côtés de même longueur.",lignes:[c[0]+" + "+c[0]+" + "+c[0]+" + "+c[0]],duree:5},
+      {dit:"Ajouter quatre fois le même nombre, c’est multiplier par 4.",lignes:["= 4 × "+c[0]],duree:4},
+      {dit:"Attention au piège classique !",lignes:["!!"+c[0]+" × "+c[0]+", c’est l’aire du carré, pas son périmètre.!!"],duree:4},
+      {dit:"Le bon calcul :",lignes:["{{4 × "+c[0]+"}} = "+F.p+" cm"],duree:4});
+    else if(F.t==="triangle")E.push({dit:"Un triangle a trois côtés. On les additionne tous les trois.",lignes:[c.join(" + ")],duree:5},
+      {dit:"Les côtés ne sont pas égaux : on ne peut pas multiplier par 3.",lignes:["!!3 × "+c[0]+" serait faux : les trois côtés n’ont pas la même longueur.!!"],duree:5},
+      {dit:"Le bon calcul :",lignes:["{{"+c.join(" + ")+"}} = "+F.p+" cm"],duree:4});
+    else E.push({dit:"Ce polygone a cinq côtés. On les additionne tous.",lignes:["5 côtés : "+c.join(" ; ")],duree:5},
+      {dit:"On fait le tour sans en oublier un.",lignes:["!!Compte les côtés : il en faut 5 dans le calcul, pas 4.!!"],duree:5},
+      {dit:"Le bon calcul :",lignes:["{{"+c.join(" + ")+"}} = "+F.p+" cm"],duree:4});
+    return {titre:"Périmètre : trouver le bon calcul",etapes:E};
+  };
+  PERIM_VAL.tuto=function(h){
+    var F=figure(h),c=F.cotes,E=[{dit:"Le périmètre, c’est la longueur du tour : on additionne les côtés.",lignes:["Périmètre de "+F.nom+" ?"],svg:F.svg,duree:4}];
+    if(F.t==="rectangle")E.push({dit:"Rectangle : deux fois (longueur + largeur).",lignes:["P = 2 × ("+c[0]+" + "+c[1]+")"],duree:4},
+      {dit:"On calcule d’abord la parenthèse.",lignes:[c[0]+" + "+c[1]+" = [["+(c[0]+c[1])+"]]"],duree:4},
+      {dit:"Puis on multiplie par 2.",lignes:["2 × "+(c[0]+c[1])+" = "+F.p],duree:4},
+      {dit:"Piège : la largeur et la longueur comptent deux fois chacune.",lignes:["!!"+c[0]+" + "+c[1]+" = "+(c[0]+c[1])+", ce n’est que la moitié du tour.!!"],duree:4});
+    else if(F.t==="carre")E.push({dit:"Carré : quatre côtés égaux, donc 4 × côté.",lignes:["P = 4 × "+c[0]],duree:4},
+      {dit:"On calcule.",lignes:["4 × "+c[0]+" = [["+F.p+"]]"],duree:4},
+      {dit:"Piège : ne confonds pas avec l’aire.",lignes:["!!"+c[0]+" × "+c[0]+" = "+c[0]*c[0]+" : c’est l’aire, pas le périmètre.!!"],duree:4});
+    else E.push({dit:"On additionne les "+c.length+" côtés, deux par deux.",lignes:["P = "+c.join(" + ")],duree:4},
+      {dit:"On calcule pas à pas.",lignes:sommePas(c),duree:5},
+      {dit:"Piège : on compte chaque côté une seule fois, sans en oublier.",lignes:["!!Vérifie : "+c.length+" nombres dans la somme.!!"],duree:4});
+    E.push({dit:"On n’oublie pas l’unité.",lignes:["Périmètre = {{"+F.p+" cm}}"],duree:3});
+    return {titre:"Périmètre : calculer sa valeur",r:F.p,etapes:E};
+  };
+  function cercleSvg(r,diam){
+    var C=[2.3,2.3];
+    return FIG.dessin(4.6,4.6,[{cercle:[C,2]},{point:C,nom:"O",pos:"so"},diam?{seg:[[.3,2.3],[4.3,2.3]]}:{seg:[C,[4.3,2.3]]},{texte:[3.3,2.05],t:(diam?2*r:r)+" cm"}],{px:34});
+  }
+  CERCLE_CALC.tuto=function(h){
+    var r=h.rnd(2,9),diam=h.choix([true,false]),d=2*r,bonne=diam?"π × "+d:"2 × π × "+r;
+    return {titre:"Longueur d’un cercle : la formule",r:bonne,etapes:[
+      {dit:"La longueur d’un cercle, c’est son périmètre : le tour complet.",lignes:["Longueur = [[π × diamètre]] = [[2 × π × rayon]]"],svg:cercleSvg(r,diam),duree:5},
+      {dit:"Le diamètre traverse le cercle. Le rayon va du centre au bord.",lignes:["diamètre = 2 × rayon"],duree:4},
+      {dit:"Ici, on connaît le "+(diam?"diamètre":"rayon")+" : "+(diam?d:r)+" cm.",lignes:[diam?"Diamètre = "+d+" cm (donc rayon = "+r+" cm)":"Rayon = "+r+" cm (donc diamètre = "+d+" cm)"],duree:4},
+      {dit:"Attention à ne pas confondre avec l’aire du disque !",lignes:["!!π × "+r+" × "+r+", c’est l’aire du disque, pas la longueur du cercle.!!"],duree:5},
+      {dit:"On applique la formule.",lignes:["Longueur = {{"+bonne+"}}","(ou "+(diam?"2 × π × "+r:"π × "+d)+", c’est pareil)"],duree:4}
+    ]};
+  };
+  CERCLE_ENV.tuto=function(h){
+    var r,d,pr,v;do{r=h.rnd(2,15);d=2*r;pr=A(3.14*d);v=Math.round(pr)}while(v!==Math.round(2*Math.PI*r));
+    var dix=Math.round(pr*10)%10;
+    return {titre:"Longueur d’un cercle : valeur approchée",r:v,etapes:[
+      {dit:"Un cercle a un rayon de "+r+" cm. On cherche sa longueur, environ.",lignes:["Longueur = 2 × π × rayon"],svg:cercleSvg(r,false),duree:4},
+      {dit:"On remplace π par 3,14.",lignes:["2 × π × "+r+" ≈ 2 × 3,14 × "+r],duree:4},
+      {dit:"On commence par 2 × "+r+" : c’est le diamètre.",lignes:["2 × "+r+" = [["+d+"]]"],duree:4},
+      {dit:"Puis on multiplie par 3,14.",lignes:["3,14 × "+d+" = "+nb(pr)],duree:4},
+      {dit:"On arrondit au cm : on regarde le chiffre des dixièmes.",lignes:["Chiffre des dixièmes : "+dix+(dix>=5?" (5 ou plus : on arrondit au-dessus)":" (moins de 5 : on garde)"),
+        "!!N’oublie pas le × 2 : 3,14 × "+r+" ne donne que la moitié du tour.!!"],duree:5},
+      {dit:"Voici la longueur du cercle.",lignes:["Longueur ≈ {{"+v+" cm}}"],duree:3}
+    ]};
+  };
 
   var TOUS=[CONV_TETE,CONV_TETE,CONV_TETE,CONV_TABLEAU,MESURER,PERIM_CALC,PERIM_CALC,PERIM_VAL,PERIM_VAL,CERCLE_CALC,CERCLE_ENV];
   FLASH.chapitre({

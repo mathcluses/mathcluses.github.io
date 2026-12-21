@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
 <script src="../../../6eme/questions-flash/commun/resolution.js"></script>
@@ -66,6 +67,250 @@
   }
   function formule(a,b){return (a===1?"":a)+"<i>n</i>"+(b?" + "+b:"")}
 
+  // ----- pour les TUTOS (commun/tuto-video.js) : un tuto par type, exemple tiré avec h -----
+  function sg(s){return s>0?" + ":" − "}
+  var TU={
+    suivante: function(h){
+      var m=h.choix(MOTIFS),k=h.choix([4,5]),u=[1,2,3].map(function(e){return m.a*e+m.b}),v=m.a*k+m.b,suite=[];
+      for(var e=4;e<=k;e++)suite.push("Étape "+e+" : "+(m.a*(e-1)+m.b)+" + "+m.a+" = [["+(m.a*e+m.b)+"]]");
+      return { titre:"Trouver une étape suivante", r:v, etapes:[
+        { dit:"Combien faut-il "+m.de+" à l’étape "+k+" ? On compte d’abord les étapes dessinées.", svg:motif(m), lignes:["Étape "+k+" : ? "+m.objet] },
+        { dit:"Aux étapes 1, 2 et 3, on compte "+u.join(", ")+" "+m.objet+".", lignes:["Étapes 1, 2, 3 : "+u.join(" ; ")] },
+        { dit:"D’une étape à la suivante, on ajoute toujours "+m.a+" "+m.objet+".", lignes:[u[0]+" [[+ "+m.a+"]] → "+u[1]+" [[+ "+m.a+"]] → "+u[2]] },
+        { dit:"On continue : on ajoute "+m.a+" jusqu’à l’étape "+k+".", lignes:suite },
+        { dit:"Piège : on n’ajoute pas 1 à chaque étape, mais "+m.a+".", lignes:["!!On ajoute "+m.a+" à chaque étape!!"] },
+        { dit:"À l’étape "+k+", il faut "+v+" "+m.objet+".", lignes:["Étape "+k+" : {{"+v+"}} "+m.objet] } ] };
+    },
+    lointaine: function(h){
+      var m=h.choix(MOTIFS),k=h.choix([10,20,30,50,100]),v=m.a*k+m.b;
+      return { titre:"Trouver une étape lointaine", r:v, etapes:[
+        { dit:"Combien faut-il "+m.de+" à l’étape "+k+" ? On ne va pas dessiner "+k+" étapes !", svg:motif(m), lignes:["Étape "+k+" : ?"] },
+        { dit:"À l’étape 1, il y a "+(m.a+m.b)+" "+m.objet+". Puis on en ajoute "+m.a+" à chaque étape.", lignes:[(m.a+m.b)+" ; "+(2*m.a+m.b)+" ; "+(3*m.a+m.b)+" ; … ([[+ "+m.a+"]] à chaque fois)"] },
+        { dit:"Donc à l’étape n, il y a "+m.a+" fois n, plus "+m.b+".", lignes:["Étape <i>n</i> : [["+m.a+" × <i>n</i> + "+m.b+"]]"] },
+        { dit:"On remplace n par "+k+".", lignes:[m.a+" × "+k+" + "+m.b+" = "+(m.a*k)+" + "+m.b+" = "+n(v)] },
+        { dit:"Piège : le motif n’est pas proportionnel. On ne multiplie pas l’étape 1 par "+k+".", lignes:["!!"+(m.a+m.b)+" × "+k+" = "+n((m.a+m.b)*k)+" : faux!!"] },
+        { dit:"À l’étape "+k+", il faut "+n(v)+" "+m.objet+".", lignes:["Étape "+k+" : {{"+n(v)+"}} "+m.objet] } ] };
+    },
+    formule: function(h){
+      var m=h.choix(MOTIFS),bon=formule(m.a,m.b),u1=m.a+m.b,u2=2*m.a+m.b;
+      return { titre:"Trouver la formule d’un motif", r:bon, etapes:[
+        { dit:"Quelle formule donne le nombre "+m.de+" à l’étape n ?", svg:motif(m), lignes:["Étapes 1, 2, 3 : "+u1+" ; "+u2+" ; "+(3*m.a+m.b)] },
+        { dit:"À chaque étape, on ajoute "+m.a+" "+m.objet+" : la formule commence par "+m.a+" × n.", lignes:["[[+ "+m.a+"]] à chaque étape → "+m.a+"<i>n</i>"] },
+        { dit:"À l’étape 1, "+m.a+" × 1 = "+m.a+". Il en manque "+m.b+" pour faire "+u1+".", lignes:[m.a+" × 1 + [["+m.b+"]] = "+u1] },
+        { dit:"On vérifie avec l’étape 2 : "+m.a+" × 2 + "+m.b+" = "+u2+". C’est bon.", lignes:[m.a+" × 2 + "+m.b+" = "+u2+" ✓"] },
+        { dit:"Piège : "+formule(u1,0)+" marche pour l’étape 1, mais pas pour l’étape 2.", lignes:["!!"+u1+" × 2 = "+(2*u1)+" ≠ "+u2+"!!"] },
+        { dit:"La formule est "+m.a+" n + "+m.b+".", lignes:["{{"+bon+"}}"] } ] };
+    },
+    quelleEtape: function(h){
+      var m=h.choix(MOTIFS),k=h.rnd(6,30),v=m.a*k+m.b;
+      return { titre:"Retrouver le numéro d’une étape", r:k, etapes:[
+        { dit:"À quelle étape faut-il "+v+" "+m.objet+" ?", svg:motif(m), lignes:["? → "+v+" "+m.objet] },
+        { dit:"À chaque étape on ajoute "+m.a+" : à l’étape n, il y a "+m.a+" n + "+m.b+".", lignes:["Étape <i>n</i> : "+formule(m.a,m.b)] },
+        { dit:"On cherche n tel que "+m.a+" n + "+m.b+" = "+v+".", lignes:[m.a+"<i>n</i> + "+m.b+" = "+v] },
+        { dit:"On enlève d’abord "+m.b+".", lignes:[m.a+"<i>n</i> = "+v+" − "+m.b+" = [["+(v-m.b)+"]]"] },
+        { dit:"Puis on divise par "+m.a+".", lignes:["<i>n</i> = "+(v-m.b)+" ÷ "+m.a+" = "+k] },
+        { dit:"Piège : on n’oublie pas d’enlever "+m.b+" avant de diviser.", lignes:["!!D’abord − "+m.b+", ensuite ÷ "+m.a+"!!"] },
+        { dit:"C’est l’étape "+k+". Vérification : "+m.a+" × "+k+" + "+m.b+" = "+v+".", lignes:["Étape {{"+k+"}}"] } ] };
+    },
+    supprimer: function(h){
+      var v=h.choix(L),k=h.rnd(2,9),c=h.choix([0,1,2,3]);
+      var q=[k+" × "+v,v+" × "+k,v+" × "+v,k+" × "+v+" × "+v][c],r=[k+v,k+v,v+"²",k+v+"²"][c];
+      return { titre:"Supprimer le signe ×", r:r, etapes:[
+        { dit:"On veut écrire "+q+" plus simplement.", lignes:[q] },
+        { dit:"Entre un nombre et une lettre, on peut supprimer le signe ×.", lignes:[k+" [[×]] "+v+" = "+k+v] },
+        { dit:"Le nombre s’écrit toujours devant la lettre.", lignes:[v+" × "+k+" = "+k+" × "+v+" = "+k+v] },
+        { dit:"Une lettre multipliée par elle-même, c’est son carré.", lignes:[v+" × "+v+" = "+v+"² (« "+v+" au carré »)"] },
+        { dit:"Piège : "+v+" × "+v+" ne fait pas 2"+v+", et "+k+v+" ne s’écrit pas "+v+k+".", lignes:["!!"+v+" × "+v+" ≠ 2"+v+"!!","!!On écrit "+k+v+", jamais "+v+k+"!!"] },
+        { dit:"Donc "+q+" s’écrit "+r+".", lignes:[q+" = {{"+r+"}}"] } ] };
+    },
+    remettre: function(h){
+      var v=h.choix(L),k=h.rnd(2,9),w=h.choix(["b","c","y"]);if(w===v)w="b";
+      var c=h.choix([[k+v,k+" × "+v],[v+"²",v+" × "+v],[k+v+w,k+" × "+v+" × "+w],[v+"³",v+" × "+v+" × "+v]]);
+      return { titre:"Remettre le signe ×", r:c[1], etapes:[
+        { dit:"Que signifie "+c[0]+" ?", lignes:[c[0]+" = ?"] },
+        { dit:"Quand il n’y a aucun signe entre un nombre et une lettre, c’est une multiplication cachée.", lignes:[k+v+" = "+k+" [[×]] "+v, k+v+w+" = "+k+" [[×]] "+v+" [[×]] "+w] },
+        { dit:"Le petit 2 veut dire « au carré » : la lettre est multipliée 2 fois. Le petit 3 : 3 fois.", lignes:[v+"² = "+v+" × "+v, v+"³ = "+v+" × "+v+" × "+v] },
+        { dit:"Piège : "+k+v+" n’est pas "+k+" + "+v+", et "+v+"² n’est pas 2 × "+v+".", lignes:["!!"+k+v+" ≠ "+k+" + "+v+"   ;   "+v+"² ≠ 2 × "+v+"!!"] },
+        { dit:"Donc "+c[0]+" signifie "+c[1]+".", lignes:[c[0]+" = {{"+c[1]+"}}"] } ] };
+    },
+    traduire: function(h){
+      var v=h.choix(L),k=h.rnd(2,9);
+      var c=h.choix([["le double de "+v,"double","× 2","2 × "+v,"2"+v],["le triple de "+v,"triple","× 3","3 × "+v,"3"+v],
+                     ["le carré de "+v,"carré","× lui-même",v+" × "+v,v+"²"],["la somme de "+v+" et de "+k,"somme","+",v+" + "+k,v+" + "+k],
+                     ["le produit de "+v+" par "+k,"produit","×",v+" × "+k,k+v],[v+" diminué de "+k,"diminué","−",v+" − "+k,v+" − "+k],
+                     ["la moitié de "+v,"moitié","÷ 2",v+" ÷ 2",v+" ÷ 2"]]);
+      return { titre:"Traduire une phrase par une expression", r:c[4], etapes:[
+        { dit:"Comment écrire « "+c[0]+" » avec des lettres ?", lignes:["« "+c[0]+" »"] },
+        { dit:"On repère le mot important : « "+c[1]+" ».", lignes:["« "+c[0].replace(c[1],"[["+c[1]+"]]")+" »"] },
+        { dit:"« "+c[1].charAt(0).toUpperCase()+c[1].slice(1)+" » se traduit par l’opération "+c[2]+".", lignes:[c[1]+" → [["+c[2]+"]]"] },
+        { dit:"On écrit le calcul, puis on simplifie l’écriture si on peut.", lignes:[c[3]+(c[3]!==c[4]?" = "+c[4]:"")] },
+        { dit:"Piège : le double, c’est × 2 ; le carré, c’est × lui-même. 2"+v+" et "+v+"² sont différents.", lignes:["!!Double : 2"+v+"   ;   carré : "+v+"²!!"] },
+        { dit:"« "+c[0]+" » s’écrit "+c[4]+".", lignes:["{{"+c[4]+"}}"] } ] };
+    },
+    axb: function(h){
+      var v=h.choix(L),a=h.rnd(2,9),b=h.rnd(1,15),x=h.rnd(2,10),s=h.choix([1,-1]);
+      if(s<0&&a*x<=b)s=1;
+      var r=a*x+s*b;
+      return { titre:"Calculer une expression pour une valeur", r:r, etapes:[
+        { dit:"On calcule "+a+v+sg(s)+b+" pour "+v+" = "+x+".", lignes:[a+v+sg(s)+b+" pour "+v+" = "+x] },
+        { dit:"On remet le signe × caché entre "+a+" et "+v+".", lignes:[a+" [[×]] "+v+sg(s)+b] },
+        { dit:"On remplace la lettre "+v+" par "+x+".", lignes:["= "+a+" × [["+x+"]]"+sg(s)+b] },
+        { dit:"Priorité : la multiplication d’abord.", lignes:["= "+(a*x)+sg(s)+b] },
+        { dit:"Puis on termine le calcul.", lignes:["= "+r] },
+        { dit:"Piège : "+a+v+" pour "+v+" = "+x+", c’est "+a+" × "+x+", pas le nombre "+a+x+".", lignes:["!!"+a+v+" = "+a+" × "+x+" = "+(a*x)+", pas "+a+x+"!!"] },
+        { dit:"Pour "+v+" = "+x+", l’expression vaut "+r+".", lignes:[a+v+sg(s)+b+" = {{"+r+"}}"] } ] };
+    },
+    carre: function(h){
+      var v=h.choix(L),x=h.rnd(2,9),b=h.rnd(1,9),k=h.choix([1,2,3]),e=(k>1?k:"")+v+"² + "+b,r=k*x*x+b;
+      return { titre:"Calculer avec un carré", r:r, etapes:[
+        { dit:"On calcule "+e+" pour "+v+" = "+x+".", lignes:[e+" pour "+v+" = "+x] },
+        { dit:v+"², c’est "+v+" × "+v+". On écrit tous les signes ×.", lignes:[(k>1?k+" × ":"")+"[["+v+" × "+v+"]] + "+b] },
+        { dit:"On remplace "+v+" par "+x+".", lignes:["= "+(k>1?k+" × ":"")+x+" × "+x+" + "+b] },
+        { dit:"Les multiplications d’abord, puis l’addition.", lignes:k>1?["= "+k+" × "+(x*x)+" + "+b,"= "+(k*x*x)+" + "+b+" = "+r]:["= "+(x*x)+" + "+b+" = "+r] },
+        { dit:"Piège : "+x+"² n’est pas 2 × "+x+" = "+(2*x)+". C’est "+x+" × "+x+" = "+(x*x)+".", lignes:["!!"+x+"² = "+x+" × "+x+" = "+(x*x)+", pas "+(2*x)+"!!"] },
+        { dit:"Pour "+v+" = "+x+", l’expression vaut "+r+".", lignes:[e+" = {{"+r+"}}"] } ] };
+    },
+    deuxLettres: function(h){
+      var a,b,k,f,v;
+      do{a=h.rnd(2,9);b=h.rnd(2,9);k=h.rnd(2,6);f=h.choix([0,1,2]);v=[a+b,a*b,k*a-b][f]}while(v<0);
+      var e=["a + b","ab",k+"a − b"][f],rem=["a + b = "+a+" + "+b,"ab = "+a+" × "+b,k+"a − b = "+k+" × "+a+" − "+b][f];
+      return { titre:"Calculer avec deux lettres", r:v, etapes:[
+        { dit:"On calcule "+e+" pour a = "+a+" et b = "+b+".", lignes:[e+" pour a = "+a+" et b = "+b] },
+        { dit:"On remet les signes × cachés : ab = a × b, "+k+"a = "+k+" × a.", lignes:["ab = a [[×]] b   ;   "+k+"a = "+k+" [[×]] a"] },
+        { dit:"On remplace chaque lettre par sa valeur.", lignes:[rem] },
+        { dit:"On calcule, en respectant les priorités.", lignes:["= "+(f===2?(k*a)+" − "+b+" = ":"")+v] },
+        { dit:"Piège : ab avec a = "+a+" et b = "+b+", c’est "+a+" × "+b+", pas "+a+b+".", lignes:["!!ab = "+(a*b)+", pas "+a+b+"!!"] },
+        { dit:"L’expression vaut "+v+".", lignes:[e+" = {{"+v+"}}"] } ] };
+    },
+    egalite: function(h){
+      var v=h.choix(L),a=h.rnd(2,6),b=h.rnd(1,9),c=h.rnd(1,a-1),x=h.rnd(1,8),K=(a-c)*x+b;
+      var t=h.choix([x,x+1,x+2,x-1]);if(t<1)t=x+1;
+      var g=a*t+b,d=c*t+K,ok=g===d,dr=(c>1?c:"")+v+" + "+K;
+      return { titre:"Tester une égalité", r:ok?"oui":"non", etapes:[
+        { dit:"L’égalité "+a+v+" + "+b+" = "+dr+" est-elle vraie pour "+v+" = "+t+" ?", lignes:[a+v+" + "+b+" = "+dr+"   pour "+v+" = "+t] },
+        { dit:"On remplace "+v+" par "+t+" à gauche, et on calcule.", lignes:["À gauche : "+a+" × "+t+" + "+b+" = [["+g+"]]"] },
+        { dit:"On fait pareil à droite.", lignes:["À droite : "+(c>1?c+" × ":"")+t+" + "+K+" = [["+d+"]]"] },
+        { dit:"On compare les deux résultats.", lignes:[g+(ok?" = ":" ≠ ")+d] },
+        { dit:"Piège : il faut calculer les deux côtés. Un seul calcul ne suffit pas.", lignes:["!!On calcule à gauche ET à droite!!"] },
+        { dit:ok?"Les deux côtés sont égaux : l’égalité est vraie.":"Les deux côtés sont différents : l’égalité est fausse.", lignes:["Vraie pour "+v+" = "+t+" ? {{"+(ok?"oui":"non")+"}}"] } ] };
+    },
+    memeNature: function(h){
+      var v=h.choix(L),a=h.rnd(2,12),b=h.rnd(2,12),s=h.choix([1,-1]);
+      if(s<0&&b>=a){var t=a;a=b+1;b=t}
+      var e=A.lin(a,0,v)+sg(s)+A.lin(b,0,v),r=A.lin(a+s*b,0,v);
+      return { titre:"Réduire une somme de termes en "+v, r:r, etapes:[
+        { dit:"On veut réduire "+e+".", lignes:[e] },
+        { dit:"Les deux termes contiennent "+v+" : ils sont de même nature, on peut les regrouper.", lignes:[a+"[["+v+"]]"+sg(s)+b+"[["+v+"]]"] },
+        { dit:"On "+(s>0?"additionne":"soustrait")+" les nombres devant "+v+", et on garde "+v+".", lignes:["= ("+a+sg(s)+b+") × "+v] },
+        { dit:a+sg(s)+b+" = "+(a+s*b)+".", lignes:["= "+r] },
+        { dit:"Piège : pas de carré, et on ne multiplie pas "+a+" par "+b+".", lignes:["!!"+e+" ≠ "+(a+s*b)+v+"²   et ≠ "+(a*b)+v+"!!"] },
+        { dit:"Donc "+e+" = "+r+".", lignes:[e+" = {{"+r+"}}"] } ] };
+    },
+    nombresLettres: function(h){
+      var v=h.choix(L),a=h.rnd(2,9),b=h.rnd(1,9),c=h.rnd(2,9),d=h.rnd(1,9);
+      var e=A.lin(a,b,v)+" + "+A.lin(c,d,v),r=A.lin(a+c,b+d,v);
+      return { titre:"Réduire avec des nombres et des lettres", r:r, etapes:[
+        { dit:"On veut réduire "+e+".", lignes:[e] },
+        { dit:"On regroupe les termes en "+v+" ensemble.", lignes:["[["+a+v+" + "+c+v+"]] = "+(a+c)+v] },
+        { dit:"On regroupe les nombres ensemble.", lignes:[b+" + "+d+" = "+(b+d)] },
+        { dit:"On écrit le résultat : les "+v+" d’abord, puis le nombre.", lignes:["= "+r] },
+        { dit:"Piège : on ne peut pas ajouter "+(a+c)+v+" et "+(b+d)+". Ce ne sont pas des termes de même nature.", lignes:["!!"+r+" ≠ "+(a+b+c+d)+v+"!!"] },
+        { dit:"Donc "+e+" = "+r+".", lignes:[e+" = {{"+r+"}}"] } ] };
+    },
+    produit: function(h){
+      var v=h.choix(L),a=h.rnd(2,9),b=h.rnd(2,9),r=(a*b)+v;
+      return { titre:"Réduire un produit", r:r, etapes:[
+        { dit:"On veut réduire "+a+" × "+b+v+".", lignes:[a+" × "+b+v] },
+        { dit:"On remet le signe × caché.", lignes:["= "+a+" × "+b+" [[×]] "+v] },
+        { dit:"Dans un produit, on multiplie les nombres entre eux : "+a+" × "+b+" = "+(a*b)+".", lignes:["= [["+(a*b)+"]] × "+v] },
+        { dit:"Piège : on multiplie "+a+" et "+b+", on ne les additionne pas. Et il n’y a qu’un seul "+v+", donc pas de carré.", lignes:["!!Pas "+(a+b)+v+", pas "+(a*b)+v+"²!!"] },
+        { dit:"Donc "+a+" × "+b+v+" = "+r+".", lignes:[a+" × "+b+v+" = {{"+r+"}}"] } ] };
+    },
+    xx: function(h){
+      var v=h.choix(L),a=h.rnd(2,7),b=h.rnd(1,7),e=a+v+" × "+(b>1?b:"")+v,r=(a*b)+v+"²";
+      return { titre:"Réduire "+v+" × "+v, r:r, etapes:[
+        { dit:"On veut réduire "+e+".", lignes:[e] },
+        { dit:"On écrit tous les facteurs : les nombres et les lettres.", lignes:["= "+a+" × "+v+" × "+(b>1?b+" × ":"")+v] },
+        { dit:"On peut changer l’ordre des facteurs : les nombres d’abord.", lignes:["= [["+a+(b>1?" × "+b:"")+"]] × [["+v+" × "+v+"]]"] },
+        { dit:(b>1?a+" × "+b+" = "+(a*b)+", et ":"")+v+" × "+v+" = "+v+"².", lignes:["= "+(a*b)+" × "+v+"²"] },
+        { dit:"Piège : "+v+" × "+v+" donne "+v+"², pas 2"+v+".", lignes:["!!"+v+" × "+v+" = "+v+"²   ≠ 2"+v+"!!"] },
+        { dit:"Donc "+e+" = "+r+".", lignes:[e+" = {{"+r+"}}"] } ] };
+    },
+    developper: function(h){
+      var v=h.choix(L),k=h.rnd(2,9),a=h.rnd(1,5),b=h.rnd(1,12),s=h.choix([1,-1]);
+      var e=k+"("+A.lin(a,s*b,v)+")",r=A.lin(k*a,k*s*b,v);
+      return { titre:"Développer k(a + b)", r:r, etapes:[
+        { dit:"On veut développer "+e+".", lignes:[e] },
+        { dit:"Le "+k+" devant la parenthèse multiplie tout ce qu’il y a dedans.", lignes:[k+" × ("+A.lin(a,s*b,v)+")"] },
+        { dit:"On distribue "+k+" à chaque terme : "+k+" × "+A.lin(a,0,v)+", puis "+k+" × "+b+".", lignes:["= [["+k+" × "+A.lin(a,0,v)+"]]"+sg(s)+"[["+k+" × "+b+"]]"] },
+        { dit:"On calcule chaque produit.", lignes:["= "+r] },
+        { dit:"Piège : on multiplie aussi le deuxième terme. "+A.lin(k*a,s*b,v)+" serait faux.", lignes:["!!"+k+" × "+b+" aussi : pas "+A.lin(k*a,s*b,v)+"!!"] },
+        { dit:"Donc "+e+" = "+r+".", lignes:[e+" = {{"+r+"}}"] } ] };
+    },
+    factoriser: function(h){
+      var v=h.choix(L),k=h.rnd(2,9),b=h.rnd(2,9),s=h.choix([1,-1]);
+      var e=A.lin(k,k*s*b,v),r=k+"("+A.lin(1,s*b,v)+")";
+      return { titre:"Factoriser ka + kb", r:r, etapes:[
+        { dit:"On veut factoriser "+e+" : l’écrire comme un produit.", lignes:[e] },
+        { dit:"On écrit chaque terme comme un produit.", lignes:["= "+k+" × "+v+sg(s)+k+" × "+b] },
+        { dit:"On repère le facteur commun aux deux termes : "+k+".", lignes:["= [["+k+"]] × "+v+sg(s)+"[["+k+"]] × "+b] },
+        { dit:"On l’écrit devant, et on met ce qui reste dans une parenthèse.", lignes:["= "+k+" × ("+A.lin(1,s*b,v)+")"] },
+        { dit:"Piège : dans la parenthèse, il reste "+b+", pas "+(k*b)+". On vérifie en développant.", lignes:["!!"+k+" × "+b+" = "+(k*b)+" ✓!!"] },
+        { dit:"Donc "+e+" = "+r+".", lignes:[e+" = {{"+r+"}}"] } ] };
+    },
+    distrib: function(h){
+      var k=h.rnd(3,9),a=h.rnd(10,99),q=k+" × "+(a+1)+" − "+k+" × "+a;
+      return { titre:"Calculer avec la distributivité", r:k, etapes:[
+        { dit:"On veut calculer "+q+" de tête.", lignes:[q] },
+        { dit:"Les deux produits ont un facteur commun : "+k+".", lignes:["[["+k+"]] × "+(a+1)+" − [["+k+"]] × "+a] },
+        { dit:"On factorise par "+k+".", lignes:["= "+k+" × ("+(a+1)+" − "+a+")"] },
+        { dit:"Dans la parenthèse : "+(a+1)+" − "+a+" = 1.", lignes:["= "+k+" × 1"] },
+        { dit:"Astuce : inutile de calculer "+k+" × "+(a+1)+" et "+k+" × "+a+". C’est plus long, et on se trompe plus.", lignes:["!!Factoriser évite les gros calculs!!"] },
+        { dit:"Donc le résultat est "+k+".", lignes:[q+" = {{"+k+"}}"] } ] };
+    },
+    xPlusA: function(h){
+      var v=h.choix(L),a=rel(h,-15,15),x=rel(h,-12,15),c=x+a,op=a>0?" − "+a:" + "+(-a);
+      return { titre:"Résoudre x + a = b", r:x, etapes:[
+        { dit:"On veut résoudre "+A.lin(1,a,v)+" = "+n(c)+" : trouver la valeur de "+v+".", lignes:[A.lin(1,a,v)+" = "+n(c)] },
+        { dit:"But : "+v+" tout seul. Il faut faire disparaître le "+(a>0?"+ "+a:"− "+(-a))+".", lignes:[v+" [["+(a>0?"+ "+a:"− "+(-a))+"]] = "+n(c)] },
+        { dit:(a>0?"On enlève "+a:"On ajoute "+(-a))+" des deux côtés de l’égalité.", lignes:[A.lin(1,a,v)+op+" = "+n(c)+op] },
+        { dit:"On calcule.", lignes:[v+" = "+n(x)] },
+        { dit:"Piège : on fait la même opération des deux côtés, et l’opération contraire.", lignes:["!!Pour enlever "+(a>0?"+ "+a+", on fait − "+a:"− "+(-a)+", on fait + "+(-a))+"!!"] },
+        { dit:"Vérification : "+n(x)+(a>0?" + "+a:" − "+(-a))+" = "+n(c)+". La solution est "+n(x)+".", lignes:["{{"+v+" = "+n(x)+"}}"] } ] };
+    },
+    ax: function(h){
+      var v=h.choix(L),a=h.rnd(2,9),x=h.rnd(2,12),c=a*x;
+      return { titre:"Résoudre ax = b", r:x, etapes:[
+        { dit:"On veut résoudre "+a+v+" = "+c+".", lignes:[a+v+" = "+c] },
+        { dit:a+v+", c’est "+a+" × "+v+". Pour défaire « × "+a+" », on divise par "+a+".", lignes:["[["+a+" ×]] "+v+" = "+c] },
+        { dit:"On divise les deux côtés par "+a+".", lignes:[v+" = "+c+" ÷ "+a] },
+        { dit:"On calcule.", lignes:[v+" = "+x] },
+        { dit:"Piège : on divise par "+a+", on ne soustrait pas "+a+".", lignes:["!!"+c+" − "+a+" = "+(c-a)+" : faux!!"] },
+        { dit:"Vérification : "+a+" × "+x+" = "+c+". La solution est "+x+".", lignes:["{{"+v+" = "+x+"}}"] } ] };
+    },
+    solution: function(h){
+      var v=h.choix(L),a=h.rnd(2,6),b=h.rnd(1,12),x=h.rnd(1,8),t=h.choix([x,x+1,x-1,x+2]);if(t<1)t=x+1;
+      var d=a*x+b,g=a*t+b,ok=g===d;
+      return { titre:"Le nombre est-il solution ?", r:ok?"oui":"non", etapes:[
+        { dit:v+" = "+t+" est-il solution de "+a+v+" + "+b+" = "+d+" ?", lignes:[a+v+" + "+b+" = "+d+"   avec "+v+" = "+t] },
+        { dit:"On remplace "+v+" par "+t+" dans le membre de gauche.", lignes:[a+" × [["+t+"]] + "+b] },
+        { dit:"On calcule.", lignes:["= "+(a*t)+" + "+b+" = "+g] },
+        { dit:"On compare avec le membre de droite : "+d+".", lignes:[g+(ok?" = ":" ≠ ")+d] },
+        { dit:"Piège : "+a+v+" pour "+v+" = "+t+", c’est "+a+" × "+t+", pas "+a+t+".", lignes:["!!"+a+v+" = "+a+" × "+t+" = "+(a*t)+", pas "+a+t+"!!"] },
+        { dit:ok?"On trouve bien "+d+" : "+t+" est solution.":"On ne trouve pas "+d+" : "+t+" n’est pas solution.", lignes:[t+" est solution ? {{"+(ok?"oui":"non")+"}}"] } ] };
+    },
+    axPlusB: function(h){
+      var v=h.choix(["x","a","n"]),a=h.rnd(2,9),b=rel(h,-15,15),x=h.rnd(1,10),c=a*x+b,op=b>0?" − "+b:" + "+(-b);
+      return { titre:"Résoudre ax + b = c", r:x, etapes:[
+        { dit:"On veut résoudre "+A.eq(a,b,0,c,v)+".", lignes:[A.eq(a,b,0,c,v)] },
+        { dit:"Étape 1 : on fait disparaître le "+(b>0?"+ "+b:"− "+(-b))+". "+(b>0?"On enlève "+b:"On ajoute "+(-b))+" des deux côtés.", lignes:[A.lin(a,b,v)+op+" = "+n(c)+op] },
+        { dit:"On calcule.", lignes:[a+v+" = [["+n(c-b)+"]]"] },
+        { dit:"Étape 2 : on divise les deux côtés par "+a+".", lignes:[v+" = "+n(c-b)+" ÷ "+a+" = "+x] },
+        { dit:"Piège : on commence par le "+(b>0?"+ "+b:"− "+(-b))+", et on divise seulement à la fin.", lignes:["!!D’abord "+(b>0?"− "+b:"+ "+(-b))+", puis ÷ "+a+"!!"] },
+        { dit:"Vérification : "+a+" × "+x+(b>0?" + "+b:" − "+(-b))+" = "+n(c)+". La solution est "+x+".", lignes:["{{"+v+" = "+x+"}}"] } ] };
+    }
+  };
+
   FLASH.chapitre({
     niveau: "5e",
     titre: "Calcul littéral et équations",
@@ -78,26 +323,26 @@
     sections: [
 
       { groupe: "Motifs", nom: "Motifs et régularités", image: "▢▢▢", types: [
-        { nom: "Étape suivante",
+        { nom: "Étape suivante", tuto: TU.suivante,
           gen: function(h){
             var m=h.choix(MOTIFS),k=h.choix([4,4,5]),v=m.a*k+m.b;
             return { q: "Voici les étapes 1, 2 et 3 d’un motif. Combien faut-il "+m.de+" pour l’étape "+k+"&nbsp;?"+motif(m), r:v, pieges:[v+1,v-1,m.a*k,(m.a+m.b)*k],
                      correction: "D’une étape à la suivante, on ajoute "+m.a+" "+m.objet+" : "+[1,2,3].map(function(e){return m.a*e+m.b}).join(", ")+(k===5?", "+(4*m.a+m.b):"")+", puis "+v+"." };
           } },
-        { nom: "Étape lointaine",
+        { nom: "Étape lointaine", tuto: TU.lointaine,
           gen: function(h){
             var m=h.choix(MOTIFS),k=h.choix([10,10,20,100]),v=m.a*k+m.b;
             return { q: "Voici les étapes 1, 2 et 3 d’un motif. Combien faut-il "+m.de+" pour l’étape "+k+"&nbsp;?"+motif(m), r:v, pieges:[(m.a+m.b)*k,m.a*k,v+m.a,(2*m.a+m.b)*k/2],
                      correction: "À l’étape 1 il y a "+(m.a+m.b)+" "+m.objet+", puis on en ajoute "+m.a+" à chaque étape : à l’étape "+k+", il y a "+m.a+" × "+k+" + "+m.b+" = "+n(v)+" "+m.objet+". (Ce n’est pas "+(m.a+m.b)+" × "+k+" : le motif n’est pas proportionnel.)" };
           } },
-        { nom: "Quelle formule ?",
+        { nom: "Quelle formule ?", tuto: TU.formule,
           gen: function(h){
             var m=h.choix(MOTIFS),bon=formule(m.a,m.b);
             return { q: "Voici les étapes 1, 2 et 3 d’un motif. Quelle formule donne le nombre "+m.de+" à l’étape <i>n</i>&nbsp;?"+motif(m),
                      choix:O.melange(choixExpr(bon,[formule(m.a+m.b,0),formule(1,m.a+m.b),formule(m.a,0),formule(m.b,m.a)])), r:bon,
                      correction: "On ajoute "+m.a+" "+m.objet+" à chaque étape, donc il y a « "+m.a+" × <i>n</i> » plus un nombre fixe : à l’étape 1, "+m.a+" × 1 + "+m.b+" = "+(m.a+m.b)+". La formule est "+bon+"." };
           } },
-        { nom: "Quelle étape ?",
+        { nom: "Quelle étape ?", tuto: TU.quelleEtape,
           gen: function(h){
             var m=h.choix(MOTIFS),k=h.rnd(6,25),v=m.a*k+m.b;
             return { q: "Voici les étapes 1, 2 et 3 d’un motif. À quelle étape faut-il "+v+" "+m.objet+"&nbsp;?"+motif(m), r:k, pieges:[Math.round(v/m.a),Math.round(v/(m.a+m.b)),k+1,k-1],
@@ -106,7 +351,7 @@
       ]},
 
       { groupe: "Écrire avec des lettres", nom: "Conventions d’écriture", image: "3a", types: [
-        { nom: "Supprimer le signe ×",
+        { nom: "Supprimer le signe ×", tuto: TU.supprimer,
           gen: function(h){
             var v=h.choix(L),k=h.rnd(2,9),c=h.choix([0,1,2,3]);
             var q=[k+" × "+v,v+" × "+k,v+" × "+v,k+" × "+v+" × "+v][c];
@@ -115,14 +360,14 @@
             return { q: "Écris plus simplement : "+q, choix:choix.slice(0,6), r:r,
                      correction: q+" = "+r+(c===2?" (« "+v+" au carré »)":c===1?" (le nombre s’écrit devant la lettre)":"")+"." };
           } },
-        { nom: "Remettre le signe ×",
+        { nom: "Remettre le signe ×", tuto: TU.remettre,
           gen: function(h){
             var v=h.choix(L),k=h.rnd(2,9),w=h.choix(["b","c","y"]);
             var c=h.choix([[k+v,k+" × "+v],[v+"²",v+" × "+v],[k+v+w,k+" × "+v+" × "+w],[v+"³",v+" × "+v+" × "+v]]);
             var choix=choixExpr(c[1],[k+" + "+v,"2 × "+v,v+" + "+v,k+" × "+v+" + "+w,"3 × "+v,v+" × "+k+" × "+k]);
             return { q: c[0]+" signifie…", choix:choix.slice(0,5), r:c[1], large:true, correction: c[0]+" = "+c[1]+"." };
           } },
-        { nom: "Traduire une phrase",
+        { nom: "Traduire une phrase", tuto: TU.traduire,
           gen: function(h){
             var v=h.choix(L),k=h.rnd(2,9);
             var c=h.choix([["le double de "+v,"2"+v],["le triple de "+v,"3"+v],["le carré de "+v,v+"²"],["la somme de "+v+" et de "+k,v+" + "+k],
@@ -133,21 +378,21 @@
       ]},
 
       { groupe: "Écrire avec des lettres", nom: "Calculer une expression", image: "x = 4", types: [
-        { nom: "Expression a x + b",
+        { nom: "Expression a x + b", tuto: TU.axb,
           gen: function(h){
             var v=h.choix(L),a=h.rnd(2,9),b=h.rnd(1,15),x=h.rnd(1,10),s=h.choix([1,-1]);
             if(s<0&&a*x<=b)s=1;
             return { q: "Calcule "+a+v+(s>0?" + ":" − ")+b+" pour "+v+" = "+x+".", r:a*x+s*b, pieges:[a*10+x+s*b,(a+x)+s*b,a*(x+s*b)],
                      correction: a+" × "+x+(s>0?" + ":" − ")+b+" = "+(a*x)+(s>0?" + ":" − ")+b+" = "+(a*x+s*b)+"." };
           } },
-        { nom: "Avec un carré",
+        { nom: "Avec un carré", tuto: TU.carre,
           gen: function(h){
             var v=h.choix(L),x=h.rnd(2,9),b=h.rnd(1,9),k=h.choix([1,2,3]);
             var e=(k>1?k:"")+v+"² + "+b;
             return { q: "Calcule "+e+" pour "+v+" = "+x+".", r:k*x*x+b, pieges:[k*2*x+b,(k*x)*(k*x)+b,k*x+b],
                      correction: (k>1?k+" × ":"")+x+" × "+x+" + "+b+" = "+(k*x*x)+" + "+b+" = "+(k*x*x+b)+" ("+v+"² = "+v+" × "+v+", pas 2 × "+v+")." };
           } },
-        { nom: "Avec deux lettres",
+        { nom: "Avec deux lettres", tuto: TU.deuxLettres,
           gen: function(h){
             var a=h.rnd(1,9),b=h.rnd(1,9),k=h.rnd(2,6),forme=h.choix([0,1,2]);
             var e=["a + b","ab",k+"a − b"][forme],v=[a+b,a*b,k*a-b][forme];
@@ -155,7 +400,7 @@
             return { q: "Calcule "+e+" pour a = "+a+" et b = "+b+".", r:v, pieges:[a+b+k,Number(String(a)+String(b)),k*(a-b)>0?k*(a-b):a+b+1],
                      correction: ["a + b = "+a+" + "+b,"ab = "+a+" × "+b,k+"a − b = "+k+" × "+a+" − "+b][forme]+" = "+v+"." };
           } },
-        { nom: "Tester une égalité",
+        { nom: "Tester une égalité", tuto: TU.egalite,
           gen: function(h){
             var v=h.choix(L),a=h.rnd(2,6),b=h.rnd(1,9),c=h.rnd(1,4),x=h.rnd(1,8),d=(a-c)*x+b;
             var ok=h.choix([true,false]),test=ok?x:x+h.choix([1,2,-1]);
@@ -168,7 +413,7 @@
       ]},
 
       { groupe: "Transformer une expression", nom: "Réduire une somme", image: "3x+5x", types: [
-        { nom: "Termes de même nature",
+        { nom: "Termes de même nature", tuto: TU.memeNature,
           gen: function(h){
             var v=h.choix(L),a=h.rnd(1,12),b=h.rnd(1,12),s=h.choix([1,-1]);
             if(s<0&&b>=a){var t=a;a=b+1;b=t}
@@ -177,7 +422,7 @@
             return { q: "Réduis : "+O.nw(A.lin(a,0,v)+(s>0?" + ":" − ")+A.lin(b,0,v)), choix:choix, r:r,
                      correction: a+" "+v+(s>0?" + ":" − ")+b+" "+v+" = ("+a+(s>0?" + ":" − ")+b+") "+v+" = "+r+"." };
           } },
-        { nom: "Avec des nombres et des lettres",
+        { nom: "Avec des nombres et des lettres", tuto: TU.nombresLettres,
           gen: function(h){
             var v=h.choix(L),a=h.rnd(1,9),b=h.rnd(1,9),c=h.rnd(1,9),d=h.rnd(1,9);
             var r=A.lin(a+c,b+d,v);
@@ -185,14 +430,14 @@
             return { q: "Réduis : "+O.nw(A.lin(a,b,v)+" + "+A.lin(c,d,v)), choix:choix, r:r,
                      correction: "Les "+v+" ensemble : "+a+v+" + "+c+v+" = "+A.lin(a+c,0,v)+" ; les nombres ensemble : "+b+" + "+d+" = "+(b+d)+". Donc "+r+"." };
           } },
-        { nom: "Produit simple",
+        { nom: "Produit simple", tuto: TU.produit,
           gen: function(h){
             var v=h.choix(L),a=h.rnd(2,9),b=h.rnd(2,9);
             var r=(a*b)+v;
             var choix=choixExpr(r,[(a+b)+v,(a*b)+v+"²",a+""+b+v,(a+b)+v+"²"]);
             return { q: "Réduis : "+a+" × "+b+v, choix:choix, r:r, correction: a+" × "+b+" × "+v+" = "+(a*b)+v+"." };
           } },
-        { nom: "x × x",
+        { nom: "x × x", tuto: TU.xx,
           gen: function(h){
             var v=h.choix(L),a=h.rnd(1,7),b=h.rnd(1,7);
             var e=(a>1?a:"")+v+" × "+(b>1?b:"")+v,r=(a*b>1?a*b:"")+v+"²";
@@ -202,7 +447,7 @@
       ]},
 
       { groupe: "Transformer une expression", nom: "Développer et factoriser", image: "3(x + 2)", types: [
-        { nom: "Développer k(a + b)",
+        { nom: "Développer k(a + b)", tuto: TU.developper,
           gen: function(h){
             var v=h.choix(L),k=h.rnd(2,9),a=h.rnd(1,5),b=h.rnd(1,12),s=h.choix([1,-1]);
             var e=k+"("+A.lin(a,s*b,v)+")",r=A.lin(k*a,k*s*b,v);
@@ -210,7 +455,7 @@
             return { q: "Développe : "+O.nw(e), choix:choix, r:r,
                      correction: "On distribue "+k+" à chaque terme : "+k+" × "+A.lin(a,0,v)+(s>0?" + ":" − ")+k+" × "+b+" = "+r+"." };
           } },
-        { nom: "Factoriser ka + kb",
+        { nom: "Factoriser ka + kb", tuto: TU.factoriser,
           gen: function(h){
             var v=h.choix(L),k=h.rnd(2,9),b=h.rnd(1,9),s=h.choix([1,-1]);
             var e=A.lin(k,k*s*b,v),r=k+"("+A.lin(1,s*b,v)+")";
@@ -218,7 +463,7 @@
             return { q: "Factorise : "+O.nw(e), choix:choix, r:r, large:true,
                      correction: k+" est un facteur commun : "+e+" = "+k+" × "+v+(s>0?" + ":" − ")+k+" × "+b+" = "+r+"." };
           } },
-        { nom: "Calculer avec la distributivité",
+        { nom: "Calculer avec la distributivité", tuto: TU.distrib,
           gen: function(h){
             var k=h.rnd(3,9),a=h.rnd(10,99);
             return { q: k+" × "+(a+1)+" − "+k+" × "+a+" = ?", r:k, pieges:[k*a,1],
@@ -239,19 +484,19 @@
       ]},
 
       { groupe: "Équations", nom: "Équations en une étape", image: "x+7=12", types: [
-        { nom: "x + a = b",
+        { nom: "x + a = b", tuto: TU.xPlusA,
           gen: function(h){
             var v=h.choix(L),a=rel(h,-15,15),x=rel(h,-12,15);
             return { q: "Résous : "+A.lin(1,a,v)+" = "+n(x+a), r:x, pieges:[x+2*a,-x,(x+a)+a],
                      correction: (a>0?"On enlève "+a:"On ajoute "+(-a))+" des deux côtés : "+v+" = "+n(x+a)+(a>0?" − "+a:" + "+(-a))+" = "+n(x)+"." };
           } },
-        { nom: "a x = b",
+        { nom: "a x = b", tuto: TU.ax,
           gen: function(h){
             var v=h.choix(L),a=h.rnd(2,9),x=h.rnd(1,12);
             return { q: "Résous : "+a+v+" = "+(a*x), r:x, pieges:[a*x-a,a*x*a,a*x+a],
                      correction: "On divise les deux côtés par "+a+" : "+v+" = "+(a*x)+" ÷ "+a+" = "+x+"." };
           } },
-        { nom: "Le nombre est-il solution ?",
+        { nom: "Le nombre est-il solution ?", tuto: TU.solution,
           gen: function(h){
             var v=h.choix(L),a=h.rnd(2,6),b=h.rnd(1,12),x=h.rnd(1,8),t=h.choix([x,x,x+1,x-1]);
             if(t<0)t=x;
@@ -261,7 +506,7 @@
       ]},
 
       { groupe: "Équations", nom: "Équations en deux étapes", affiche: "Équations · en étapes", nb: 8, image: "2x+3=11", types: [
-        { nom: "a x + b = c",
+        { nom: "a x + b = c", tuto: TU.axPlusB,
           gen: function(h){
             var v=h.choix(["x","x","a","n"]),a=h.rnd(2,9),b=rel(h,-15,15),x=h.rnd(1,10),c=a*x+b;
             return R.question(A.eq(a,b,0,c,v),A.etapesEquation(a,b,0,c,v),"Résous :");
@@ -270,11 +515,11 @@
 
       // « Je résous à ma façon » : l'élève choisit lui-même ce qu'il fait aux deux membres (commun/resolution.js)
       { groupe: "Équations", nom: "Je résous à ma façon", affiche: "À ma façon", nb: 5, image: "÷3 ⇔ x", types: [
-        { nom: "x + a = b", horsTest: true,
+        { nom: "x + a = b", tuto: TU.xPlusA, horsTest: true,
           gen: function(h){ var a=h.rnd(1,20),x=h.rnd(1,20); return RESOUDRE.question(1,a,0,x+a); } },
-        { nom: "a x = b", horsTest: true,
+        { nom: "a x = b", tuto: TU.ax, horsTest: true,
           gen: function(h){ var a=h.rnd(2,9),x=h.rnd(1,12); return RESOUDRE.question(a,0,0,a*x); } },
-        { nom: "a x + b = c", horsTest: true,
+        { nom: "a x + b = c", tuto: TU.axPlusB, horsTest: true,
           gen: function(h){ var a=h.rnd(2,9),b=h.rnd(1,15),x=h.rnd(1,10); return RESOUDRE.question(a,b,0,a*x+b); } }
       ]}
     ]

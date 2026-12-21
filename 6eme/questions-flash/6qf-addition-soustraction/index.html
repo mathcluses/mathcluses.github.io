@@ -20,6 +20,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/nombres.js"></script>
 <script src="../commun/poser.js"></script>
@@ -101,6 +102,152 @@
     return {q:POSE+nb(a)+(plus?" + ":" − ")+nb(b),r:nb(r),widget:plus?POSER.addition(a,b):POSER.soustraction(a,b),
             correction:"On aligne les virgules (on peut compléter avec des zéros) : "+nb(a)+(plus?" + ":" − ")+nb(b)+" = "+nb(r)+"."};
   }};
+
+  // ======================================================================
+  // TUTOS VIDÉO (../commun/tuto-video.js) : une méthode expliquée pas à pas sur un exemple tiré au hasard
+  // sauts pour aller de x à c (en entiers : x et c déjà multipliés par s) : 37 → 40 → 100
+  function sauts(x,c){
+    var t=[],cur=x;
+    for(var p=10;cur<c;p*=10){var n=Math.ceil(cur/p)*p;if(n>c)n=c;if(n>cur){t.push([cur,n]);cur=n}}
+    return t;
+  }
+  // tuto « complément » : x + … = c (s = 1, 10, 100 pour les décimaux)
+  function tutoComplement(x,c,s,soustraction){
+    var j=sauts(Math.round(x*s),Math.round(c*s)),f=function(v){return nb(A(v/s))},tot=A(c-x);
+    var et=[{efface:true,duree:5,dit:soustraction?"Pour calculer "+nb(c)+" − "+nb(x)+", on cherche ce qu’il faut ajouter à "+nb(x)+" pour aller à "+nb(c)+".":"On cherche le complément : ce qu’il faut ajouter à "+nb(x)+" pour arriver à "+nb(c)+".",
+              lignes:[soustraction?nb(c)+" − "+nb(x)+" = ?":nb(x)+" + … = "+nb(c),soustraction?"C’est [["+nb(x)+" + … = "+nb(c)+"]]":""].filter(Boolean)},
+            {duree:6,dit:"On avance par petits sauts faciles, jusqu’à un nombre rond.",
+              lignes:j.map(function(p){return f(p[0])+" → "+f(p[1])+" : on ajoute [["+f(p[1]-p[0])+"]]"})},
+            {duree:5,dit:"On additionne tous les sauts.",lignes:[j.map(function(p){return f(p[1]-p[0])}).join(" + ")+" = "+nb(tot)]},
+            {duree:5,dit:"On vérifie toujours en refaisant l’addition !",lignes:["!!Vérification : "+nb(x)+" + "+nb(tot)+" = "+nb(c)+". Un saut mal compté se voit tout de suite.!!"]},
+            {duree:4,dit:"Et voilà la réponse.",lignes:[soustraction?"{{"+nb(c)+" − "+nb(x)+" = "+nb(tot)+"}}":"{{"+nb(x)+" + "+nb(tot)+" = "+nb(c)+"}}"]}];
+    return et;
+  }
+  // opération posée : calcul colonne par colonne (a et b décimaux ou entiers)
+  var RANGS=["millièmes","centièmes","dixièmes","unités","dizaines","centaines","milliers","dizaines de mille","centaines de mille"];
+  function colonnes(a,b,plus){
+    var e=enEntiers(a,b),d=Math.round(Math.log10(e.p)),r=plus?e.a+e.b:e.a-e.b,
+        L=Math.max(String(e.a).length,String(e.b).length,String(r).length,d+1);
+    function chiffres(n){var s=String(n).padStart(L,"0"),t=[];for(var i=0;i<L;i++)t.push(Number(s[L-1-i]));return t}
+    var ca=chiffres(e.a),cb=chiffres(e.b),cr=chiffres(r),ret=[0],emprunt=[],textes=[];
+    for(var i=0;i<L;i++){
+      var x=ca[i],y=cb[i],rg=RANGS[i-d+3],t,Rg=rg.charAt(0).toUpperCase()+rg.slice(1),sansB=i>=String(e.b).length&&i>d;
+      if(i>=String(Math.max(e.a,e.b)).length){ret.push(0);if(ret[i])textes.push(Rg+" : la retenue 1 descend.");continue}
+      var yl=ret[i]?(sansB?"1":"("+y+" + 1)"):y;
+      if(plus){
+        var s=x+y+ret[i];ret.push(s>=10?1:0);
+        t=Rg+" : "+(sansB?(ret[i]?x+" + 1":x+" (on l’abaisse)"):(ret[i]?x+" + "+y+" + 1":x+" + "+y))+(sansB&&!ret[i]?"":" = "+s)+(s>=10?" → on écrit "+(s%10)+", [[retenue 1]]":"");
+      }else{
+        var need=y+ret[i],em=x<need;emprunt.push(em);ret.push(em?1:0);
+        t=Rg+" : "+(em?(x+10)+" − "+yl+" = "+(x+10-need)+" (on a ajouté 10 en haut, [[retenue 1]] en bas)"
+                   :(sansB&&!ret[i]?x+" (on l’abaisse)":x+" − "+yl+" = "+(x-need)));
+      }
+      textes.push(t);
+    }
+    return {e:e,d:d,L:L,r:r,ca:ca,cb:cb,cr:cr,ret:ret,emprunt:emprunt,textes:textes,da:nbDec(a),db:nbDec(b),plus:plus};
+  }
+  // figure de l'opération posée ; o.zeros : zéros ajoutés en orange ; o.jusque : nombre de colonnes déjà calculées
+  function svgPose(c,o){
+    o=o||{};var W=30,cw=10,x0=34,xs=[],x=x0,L=c.L,d=c.d,k=o.jusque||0;
+    for(var j=L-1;j>=0;j--){xs[j]=x+W/2;x+=W;if(d>0&&j===d)x+=cw}
+    var larg=x+14,s='<svg viewBox="0 0 '+larg+' 122" xmlns="http://www.w3.org/2000/svg" font-family="monospace" font-size="21" text-anchor="middle">';
+    function ecrit(ch,y,n,dn){
+      var lg=String(n).length;
+      for(var i=0;i<L;i++){
+        var visible=i<lg||i<=d,ajoute=i<d-dn;
+        if(!visible)continue;
+        if(ajoute&&!o.zeros)continue;
+        s+='<text x="'+xs[i]+'" y="'+y+'"'+(ajoute?' fill="#e67e22"':'')+'>'+ch[i]+'</text>';
+      }
+      if(d>0)s+='<text x="'+(xs[d]+W/2+cw/2)+'" y="'+y+'">,</text>';
+    }
+    ecrit(c.ca,48,c.e.a,c.da);ecrit(c.cb,80,c.e.b,c.db);
+    s+='<text x="16" y="80">'+(c.plus?"+":"−")+'</text><line x1="8" y1="90" x2="'+(larg-6)+'" y2="90" stroke="#333" stroke-width="2"/>';
+    for(var i=0;i<k&&i<L;i++){
+      if(i<String(c.r).length||i<=d)s+='<text x="'+xs[i]+'" y="114" fill="#1a8f3c">'+c.cr[i]+'</text>';
+      if(c.ret[i+1]&&i+1<L){
+        if(c.plus)s+='<text x="'+xs[i+1]+'" y="20" font-size="13" fill="#c0392b">1</text>';
+        else s+='<text x="'+(xs[i]-12)+'" y="36" font-size="13" fill="#c0392b">1</text><text x="'+(xs[i+1]-14)+'" y="68" font-size="12" fill="#c0392b">+1</text>';
+      }
+    }
+    if(d>0&&k>d)s+='<text x="'+(xs[d]+W/2+cw/2)+'" y="114" fill="#1a8f3c">,</text>';
+    return s+'</svg>';
+  }
+  function tutoPose(a,b,plus,decimaux){
+    var c=colonnes(a,b,plus),op=nb(a)+(plus?" + ":" − ")+nb(b),r=A(plus?a+b:a-b),et=[],faux=decimaux?malAligne(a,b,plus):sansRetenue(a,b,plus);
+    et.push({efface:true,duree:5,dit:decimaux?"On pose l’opération en alignant les virgules : les unités sous les unités.":"On pose l’opération : unités sous unités, dizaines sous dizaines…",
+             lignes:["Poser : [["+op+"]]"],svg:svgPose(c)});
+    if(decimaux)et.push({efface:true,duree:5,dit:"On complète avec des zéros pour avoir autant de chiffres après la virgule.",
+             lignes:["Les zéros ajoutés ne changent pas les nombres."],svg:svgPose(c,{zeros:true})});
+    et.push({efface:true,duree:6,dit:"On calcule de droite à gauche, en commençant par la colonne de droite.",lignes:[c.textes[0]],svg:svgPose(c,{zeros:true,jusque:1})});
+    et.push({efface:true,duree:7,dit:plus?"On continue colonne par colonne, sans oublier les retenues.":"On continue. Une retenue en bas s’ajoute au chiffre du bas.",
+             lignes:c.textes.slice(1).concat(decimaux?["On place la virgule sous les virgules."]:[]),svg:svgPose(c,{zeros:true,jusque:c.L})});
+    if(faux!==r)et.push({duree:5,dit:decimaux?"Piège : si on aligne les derniers chiffres au lieu des virgules, tout est faux.":"Piège : oublier une retenue.",
+             lignes:["!!"+(faux<=0?"On n’aligne jamais les derniers chiffres : on aligne les virgules.":(decimaux?"Virgules mal alignées":"Retenue oubliée")+" : on trouverait "+nb(faux)+", c’est faux.")+"!!"]});
+    et.push({duree:4,dit:"Le résultat est en vert sous le trait.",lignes:["{{"+op+" = "+nb(r)+"}}"]});
+    return {titre:"Poser une "+(plus?"addition":"soustraction")+(decimaux?" de décimaux":""),etapes:et};
+  }
+
+  ADD_TETE.tuto=function(h){
+    if(h.rnd(1,3)===1){var c=h.choix([100,1000]),x;do{x=c===100?h.rnd(11,89):h.rnd(101,899)}while(x%10===0);
+      return {titre:"Compléter à "+nb(c),etapes:tutoComplement(x,c,1,false)}}
+    var a,b;do{a=h.rnd(12,89);b=h.rnd(12,89)}while(b%10===0||a%10+b%10<10);
+    var dz=b-b%10,u=b%10;
+    return {titre:"Additionner de tête",etapes:[
+      {efface:true,duree:4,dit:"Pour additionner de tête, on découpe le 2e nombre en dizaines et unités.",lignes:[a+" + "+b+" = ?"]},
+      {duree:4,dit:b+", c’est "+dz+" + "+u+".",lignes:[b+" = [["+dz+"]] + [["+u+"]]"]},
+      {duree:5,dit:"On ajoute d’abord les dizaines.",lignes:[a+" + "+dz+" = "+(a+dz)]},
+      {duree:5,dit:"Puis on ajoute les unités.",lignes:[(a+dz)+" + "+u+" = "+(a+b)]},
+      {duree:5,dit:"Attention : "+(a%10)+" + "+u+" fait au moins 10 : cela fait une dizaine de plus !",lignes:["!!"+(a%10)+" + "+u+" = "+(a%10+u)+" : retenue ! Sans elle, on trouverait "+sansRetenue(a,b,true)+".!!"]},
+      {duree:4,dit:"Voilà la réponse.",lignes:["{{"+a+" + "+b+" = "+(a+b)+"}}"]}]};
+  };
+  SOUS_TETE.tuto=function(h){
+    if(h.rnd(1,3)===1){var c=h.choix([100,1000]),x;do{x=c===100?h.rnd(11,89):h.rnd(101,899)}while(x%10===0);
+      return {titre:"Soustraire à "+nb(c),etapes:tutoComplement(x,c,1,true)}}
+    var a,b;do{a=h.rnd(41,99);b=h.rnd(12,a-5)}while(b%10===0||a%10>=b%10||b<20);
+    var dz=b-b%10,u=b%10;
+    return {titre:"Soustraire de tête",etapes:[
+      {efface:true,duree:4,dit:"Pour soustraire de tête, on enlève d’abord les dizaines, puis les unités.",lignes:[a+" − "+b+" = ?"]},
+      {duree:4,dit:b+", c’est "+dz+" + "+u+".",lignes:[b+" = [["+dz+"]] + [["+u+"]]"]},
+      {duree:5,dit:"On enlève les dizaines.",lignes:[a+" − "+dz+" = "+(a-dz)]},
+      {duree:5,dit:"Puis on enlève les unités : on passe sous la dizaine.",lignes:[(a-dz)+" − "+u+" = "+(a-b)]},
+      {duree:6,dit:"Piège : on ne fait pas "+u+" − "+(a%10)+" à l’envers !",lignes:["!!On ne peut pas ôter "+u+" de "+(a%10)+" : on ne calcule pas "+u+" − "+(a%10)+" (on trouverait "+sansRetenue(a,b,false)+").!!"]},
+      {duree:4,dit:"On vérifie : "+(a-b)+" + "+b+" = "+a+". C’est juste.",lignes:["{{"+a+" − "+b+" = "+(a-b)+"}}"]}]};
+  };
+  DEC_TETE.tuto=function(h){
+    switch(h.rnd(1,3)){
+      case 1: var a,b,ia,ib;do{a=dec(h,1,9,1);b=dec(h,1,9,1);ia=Math.round(a*10);ib=Math.round(b*10)}while(ia%10+ib%10<=10);
+        var u=Math.floor(ia/10)+Math.floor(ib/10),dx=ia%10+ib%10;
+        return {titre:"Additionner deux décimaux de tête",etapes:[
+          {efface:true,duree:4,dit:"On additionne les unités avec les unités, les dixièmes avec les dixièmes.",lignes:[nb(a)+" + "+nb(b)+" = ?"]},
+          {duree:4,dit:"Les unités d’abord.",lignes:["Unités : "+Math.floor(ia/10)+" + "+Math.floor(ib/10)+" = [["+u+"]]"]},
+          {duree:4,dit:"Puis les dixièmes.",lignes:["Dixièmes : "+(ia%10)+" + "+(ib%10)+" = [["+dx+"]]"]},
+          {duree:6,dit:"10 dixièmes, c’est 1 unité ! On l’ajoute aux unités.",lignes:[dx+" dixièmes = 1 unité et "+(dx-10)+" dixième"+(dx-10>1?"s":""),"!!Piège : écrire "+u+","+dx+". C’est faux.!!"]},
+          {duree:4,dit:"On rassemble : "+(u+1)+" unités et "+(dx-10)+" dixièmes.",lignes:["{{"+nb(a)+" + "+nb(b)+" = "+nb(A(a+b))+"}}"]}]};
+      case 2: var c,d,ic,id;do{c=dec(h,3,9,1);d=dec(h,1,c-.5,1);ic=Math.round(c*10);id=Math.round(d*10)}while(d>=c||ic%10>=id%10||id<10);
+        var e=Math.floor(id/10),f=id%10;
+        return {titre:"Soustraire deux décimaux de tête",etapes:[
+          {efface:true,duree:4,dit:"On enlève d’abord les unités, puis les dixièmes.",lignes:[nb(c)+" − "+nb(d)+" = ?",nb(d)+" = [["+e+"]] + [["+nb(f/10)+"]]"]},
+          {duree:4,dit:"On enlève les unités.",lignes:[nb(c)+" − "+e+" = "+nb(A(c-e))]},
+          {duree:5,dit:"Puis les dixièmes : on passe sous l’unité.",lignes:[nb(A(c-e))+" − "+nb(f/10)+" = "+nb(A(c-d))]},
+          {duree:5,dit:"Piège : on ne calcule pas "+f+" − "+(ic%10)+" à l’envers.",lignes:["!!Vérification : "+nb(A(c-d))+" + "+nb(d)+" = "+nb(c)+".!!"]},
+          {duree:4,dit:"Voilà la réponse.",lignes:["{{"+nb(c)+" − "+nb(d)+" = "+nb(A(c-d))+"}}"]}]};
+      default: var un=h.rnd(1,2)===1,x;
+        if(un){var p=h.choix([10,100]);do{x=h.rnd(1,p-1)/p}while(Math.round(x*p)%10===0)}else{do{x=dec(h,1,9,1)}while(Math.round(x*10)%10===0)}
+        var cible=un?1:10,s=un&&Math.round(x*100)%10?100:10;
+        return {titre:"Compléter à "+cible,etapes:tutoComplement(x,cible,s,false)};
+    }
+  };
+  POSE_ADD_ENT.tuto=function(h){
+    var a,b,plus=h.choix([true,false]),c;
+    do{a=h.rnd(1200,9800);b=h.rnd(350,a-100);c=colonnes(a,b,plus)}while(c.ret.filter(Boolean).length<1||sansRetenue(a,b,plus)===(plus?a+b:a-b));
+    return tutoPose(a,b,plus,false);
+  };
+  POSE_ADD_DEC.tuto=function(h){
+    var a=dec(h,20,400,h.rnd(1,2)),b,plus=h.choix([true,false]);
+    do{b=dec(h,3,plus?99:Math.min(a-1,99),h.rnd(1,3))}while(nbDec(a)===nbDec(b)||(!plus&&b>=a));
+    return tutoPose(a,b,plus,true);
+  };
 
   // Titre ultime commun aux deux chapitres de calcul (le même titre, affiché dans les deux)
   var MAITRE={ nom:"Maître du calcul", chapitre:"Calcul 6e", medaille:["MAÎTRE DU","CALCUL","+×÷"],

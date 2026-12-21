@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -22,6 +23,24 @@
   var CRIT={2:"son chiffre des unités est 0, 2, 4, 6 ou 8",3:"la somme de ses chiffres est dans la table de 3",
             5:"son chiffre des unités est 0 ou 5",9:"la somme de ses chiffres est dans la table de 9",10:"son chiffre des unités est 0",4:"le nombre formé par ses deux derniers chiffres est dans la table de 4"};
   function sommeChiffres(n){return String(n).split("").reduce(function(a,b){return a+ +b},0)}
+
+  // ----- pour les TUTOS (commun/tuto-video.js) -----
+  function ok(b){return b?"✓":"✗"}
+  // n écrit avec son chiffre des unités surligné
+  function unites(n){var s=String(n);return s.slice(0,-1)+"[["+s.slice(-1)+"]]"}
+  // division euclidienne écrite : n = d × q + r
+  function egalite(n,d){return n+" = "+d+" × "+Math.floor(n/d)+" + "+(n%d)}
+  // une décomposition c = a × b avec a le plus petit diviseur (> 1)
+  function decompose(c){for(var x=2;x*x<=c;x++)if(c%x===0)return c+" = "+x+" × "+(c/x);return c+" = 1 × "+c}
+  // petite figure : n jetons rangés par paquets de d (n ≤ 60)
+  function paquets(n,d){
+    var q=Math.floor(n/d),r=n%d,col=Math.min(q+(r?1:0),d>4?5:8),lig=Math.ceil((q+(r?1:0))/col),pw=Math.max(d*9+6,1),W=col*(pw+6)+6,H=lig*22+8;
+    var s='<svg class="fig" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="paquets">';
+    for(var k=0;k<q+(r?1:0);k++){var cx=6+(k%col)*(pw+6),cy=6+Math.floor(k/col)*22,m=k<q?d:r;
+      if(k<q)s+='<rect x="'+cx+'" y="'+cy+'" width="'+pw+'" height="16" rx="5" fill="none" stroke="#7fdca8" stroke-width="2"/>';
+      for(var j=0;j<m;j++)s+='<circle cx="'+(cx+7+j*9)+'" cy="'+(cy+8)+'" r="3.5" fill="'+(k<q?"#fbbf24":"#f97316")+'"/>'}
+    return s+'</svg>';
+  }
 
   FLASH.chapitre({
     niveau: "5e",
@@ -36,12 +55,36 @@
 
       { nom: "Multiples et diviseurs", image: "7 × 8 = 56", types: [
         { nom: "Est-ce un multiple ?",
+          tuto: function(h){
+            var d=h.rnd(3,12),bon=h.choix([true,false]),q=h.rnd(3,15),n=d*q+(bon?0:h.rnd(1,d-1)),r=n%d,k=Math.floor(n/d);
+            return { titre: "Reconnaître un multiple", r:r===0?"oui":"non", etapes: [
+              { dit: "Est-ce que "+n+" est un multiple de "+d+" ?", lignes: [n+" multiple de "+d+" ?"] },
+              { dit: "Un multiple de "+d+", c’est un résultat de la table de "+d+" : "+d+" × un nombre entier.", lignes: ["Multiple de "+d+" = "+d+" × (nombre entier)"] },
+              { dit: "On cherche dans la table de "+d+" le résultat le plus proche de "+n+", sans dépasser.", lignes: [d+" × "+k+" = [["+(d*k)+"]]"] },
+              r===0?{ dit: "On tombe pile sur "+n+" : il ne reste rien.", lignes: [n+" = "+d+" × "+k+" + [[0]]"] }
+                   :{ dit: "On ne tombe pas pile : il reste "+r+".", lignes: [n+" = "+d+" × "+k+" + [["+r+"]]"] },
+              { dit: "Astuce : « "+n+" est un multiple de "+d+" » veut dire la même chose que « "+d+" divise "+n+" ».", lignes: ["!!Multiple de "+d+" ⇔ divisible par "+d+"!!"] },
+              { dit: r===0?n+" est bien un multiple de "+d+".":n+" n’est pas un multiple de "+d+".", lignes: [n+" multiple de "+d+" ? {{"+(r===0?"oui":"non")+"}}"] } ] };
+          },
           gen: function(h){
             var d=h.rnd(3,12),ok=h.choix([true,false]),n=d*h.rnd(3,15)+(ok?0:h.rnd(1,d-1));
             return { q: n+" est-il un multiple de "+d+" ?", choix:["oui","non"], r:n%d===0?"oui":"non",
                      correction: n%d===0?n+" = "+d+" × "+(n/d)+" : oui.":n+" = "+d+" × "+Math.floor(n/d)+" + "+(n%d)+" : il reste "+(n%d)+", non." };
           } },
         { nom: "Trouver un diviseur",
+          tuto: function(h){
+            var n=h.choix([12,18,20,24,28,30,36,40,42,45,48,56,60,63,72]),ds=diviseurs(n).filter(function(x){return x>1&&x<n});
+            var bon=h.choix(ds),faux=[];for(var x=2;x<n;x++)if(n%x&&Math.abs(x-bon)<12)faux.push(x);
+            faux=O.melange(faux).slice(0,2);var choix=O.melange([bon].concat(faux));
+            return { titre: "Trouver un diviseur", r:bon, etapes: [
+              { dit: "Lequel de ces nombres est un diviseur de "+n+" ?", lignes: [choix.join("   ;   ")] },
+              { dit: "Un diviseur de "+n+" divise "+n+" sans reste : "+n+" est dans sa table.", lignes: ["d divise "+n+" si "+n+" = d × (nombre entier)"] },
+              { dit: "On teste "+faux[0]+" : il reste "+(n%faux[0])+". Ce n’est pas un diviseur.", lignes: [egalite(n,faux[0])+" → ~~"+faux[0]+"~~"] },
+              { dit: "On teste "+faux[1]+" : il reste "+(n%faux[1])+". Non plus.", lignes: [egalite(n,faux[1])+" → ~~"+faux[1]+"~~"] },
+              { dit: "On teste "+bon+" : "+bon+" × "+(n/bon)+" = "+n+". Pas de reste !", lignes: [n+" = "+bon+" × "+(n/bon)+" + 0 → [["+bon+"]]"] },
+              { dit: "Piège : un diviseur de "+n+" n’est jamais plus grand que "+n+". Ne confonds pas avec multiple.", lignes: ["!!Diviseur ≠ multiple!!"] },
+              { dit: bon+" est un diviseur de "+n+".", lignes: ["Diviseur de "+n+" : {{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var n=h.choix([12,18,20,24,28,30,36,40,42,45,48,56,60,63,72]),ds=diviseurs(n).filter(function(x){return x>1&&x<n});
             var bon=h.choix(ds),faux=[];for(var x=2;x<n&&faux.length<5;x++)if(n%x&&faux.indexOf(x)<0&&Math.abs(x-bon)<12)faux.push(x);
@@ -50,6 +93,17 @@
                      correction: n+" = "+bon+" × "+(n/bon)+" : "+bon+" divise "+n+"." };
           } },
         { nom: "Combien de diviseurs ?",
+          tuto: function(h){
+            var n=h.choix([6,8,10,12,15,16,18,20,21,24,28,30,36]),ds=diviseurs(n),paires=[],carre=false;
+            for(var x=1;x*x<=n;x++)if(n%x===0){paires.push(x+" × "+(n/x));if(x*x===n)carre=true}
+            return { titre: "Compter les diviseurs", r:ds.length, etapes: [
+              { dit: "Combien "+n+" a-t-il de diviseurs ? On les cherche par paires.", lignes: ["Diviseurs de "+n+" ?"] },
+              { dit: "On essaie 1, 2, 3… Chaque fois qu’il n’y a pas de reste, on trouve deux diviseurs d’un coup.", lignes: paires.map(function(p){return n+" = [["+p+"]]"}) },
+              { dit: "On s’arrête quand le premier nombre dépasse le second : la liste est complète.", lignes: ["Diviseurs : "+ds.join(", ")] },
+              { dit: carre?"Piège : "+Math.sqrt(n)+" × "+Math.sqrt(n)+" ne donne qu’un seul diviseur. Et on n’oublie ni 1 ni "+n+".":"Piège : on n’oublie ni 1 ni "+n+" lui-même !",
+                lignes: [carre?"!!"+Math.sqrt(n)+" ne compte qu’une fois ; 1 et "+n+" comptent!!":"!!1 et "+n+" sont des diviseurs!!"] },
+              { dit: "On compte : "+n+" a "+ds.length+" diviseurs.", lignes: [n+" a {{"+ds.length+"}} diviseurs"] } ] };
+          },
           gen: function(h){
             var n=h.choix([6,8,10,12,15,16,18,20,21,24,28,30,36]),ds=diviseurs(n);
             return { q: "Combien "+n+" a-t-il de diviseurs ?", r:ds.length, pieges:[ds.length-2,ds.length-1,ds.length+1],
@@ -59,12 +113,34 @@
 
       { nom: "Critères de divisibilité", image: "÷3 ÷9", types: [
         { nom: "Divisible par 2, 5 ou 10",
+          tuto: function(h){
+            var d=h.choix([2,5,10]),n=h.rnd(100,9999),u=n%10,oui=n%d===0;
+            var astuce=d===10?"Pour 10, il faut un 0 au bout : un 5 ne suffit pas.":d===5?"Pour 5, seuls 0 et 5 marchent : un 2 ou un 4 ne suffit pas.":"Pas besoin de poser la division : seul le dernier chiffre compte.";
+            return { titre: "Divisible par 2, par 5 ou par 10", r:oui?"oui":"non", etapes: [
+              { dit: n+" est-il divisible par "+d+" ?", lignes: [n+" divisible par "+d+" ?"] },
+              { dit: "La règle : un nombre est divisible par "+d+" si "+CRIT[d]+".", lignes: ["Divisible par "+d+" : unités = "+(d===2?"0, 2, 4, 6 ou 8":d===5?"0 ou 5":"0")] },
+              { dit: "On regarde seulement le chiffre des unités de "+n+" : c’est "+u+".", lignes: [unites(n)+" → unités : "+u] },
+              { dit: oui?u+" convient : "+n+" est divisible par "+d+".":u+" ne convient pas : "+n+" n’est pas divisible par "+d+".", lignes: [u+" "+ok(oui)] },
+              { dit: astuce, lignes: ["!!"+astuce+"!!"] },
+              { dit: oui?"Réponse : oui.":"Réponse : non.", lignes: [n+" divisible par "+d+" ? {{"+(oui?"oui":"non")+"}}"] } ] };
+          },
           gen: function(h){
             var d=h.choix([2,5,10]),n=h.rnd(100,9999);
             return { q: n+" est-il divisible par "+d+" ?", choix:["oui","non"], r:n%d===0?"oui":"non",
                      correction: "Un nombre est divisible par "+d+" si "+CRIT[d]+". "+(n%d===0?"Oui.":"Non.") };
           } },
         { nom: "Divisible par 3 ou 9",
+          tuto: function(h){
+            var d=h.choix([3,9]),n=h.choix([d*h.rnd(12,1100),h.rnd(100,9999)]),s=sommeChiffres(n),oui=s%d===0,k=Math.floor(s/d);
+            return { titre: "Divisible par 3 ou par 9", r:oui?"oui":"non", etapes: [
+              { dit: n+" est-il divisible par "+d+" ?", lignes: [n+" divisible par "+d+" ?"] },
+              { dit: "La règle : un nombre est divisible par "+d+" si "+CRIT[d]+".", lignes: ["On additionne les chiffres"] },
+              { dit: "On additionne tous les chiffres de "+n+" : on trouve "+s+".", lignes: [String(n).split("").join(" + ")+" = [["+s+"]]"] },
+              { dit: oui?s+" = "+d+" × "+k+" : "+s+" est dans la table de "+d+".":s+" est entre "+(d*k)+" et "+(d*k+d)+" : il n’est pas dans la table de "+d+".",
+                lignes: [oui?s+" = "+d+" × "+k+" "+ok(true):(d*k)+" &lt; "+s+" &lt; "+(d*k+d)+" "+ok(false)] },
+              { dit: "Piège : pour 3 et 9, le dernier chiffre ne suffit pas. Il faut la somme de TOUS les chiffres.", lignes: ["!!Somme de tous les chiffres, pas le dernier!!"] },
+              { dit: oui?"Donc "+n+" est divisible par "+d+".":"Donc "+n+" n’est pas divisible par "+d+".", lignes: [n+" divisible par "+d+" ? {{"+(oui?"oui":"non")+"}}"] } ] };
+          },
           gen: function(h){
             var d=h.choix([3,9]),n=h.choix([d*h.rnd(12,1100),h.rnd(100,9999)]);
             var s=sommeChiffres(n);
@@ -72,6 +148,18 @@
                      correction: "Somme des chiffres : "+String(n).split("").join(" + ")+" = "+s+". "+(s%d===0?s+" est dans la table de "+d+" : oui.":s+" n’est pas dans la table de "+d+" : non.") };
           } },
         { nom: "Par quel nombre ?",
+          tuto: function(h){
+            var ds=[2,3,5,9,10],n;
+            do{n=h.rnd(100,999)}while(ds.filter(function(d){return n%d===0}).length!==1);
+            var d=ds.filter(function(x){return n%x===0})[0],u=n%10,s=sommeChiffres(n);
+            function t(x){return n%x===0?"[[÷ "+x+" "+ok(true)+"]]":"~~÷ "+x+"~~ "+ok(false)}
+            return { titre: "Trouver par quel nombre il est divisible", r:d, etapes: [
+              { dit: n+" est divisible par un seul de ces nombres : 2, 3, 5, 9 ou 10. Lequel ?", lignes: [n+" divisible par 2 ? 3 ? 5 ? 9 ? 10 ?"] },
+              { dit: "Pour 2, 5 et 10, on regarde le chiffre des unités : ici "+u+".", lignes: [unites(n), t(2)+"   "+t(5)+"   "+t(10)] },
+              { dit: "Pour 3 et 9, on additionne les chiffres : "+String(n).split("").join(" + ")+" = "+s+".", lignes: [String(n).split("").join(" + ")+" = "+s, t(3)+"   "+t(9)] },
+              { dit: "Astuce : divisible par 10, c’est aussi par 2 et par 5. Divisible par 9, c’est aussi par 3.", lignes: ["!!÷ 10 ⇒ ÷ 2 et ÷ 5 ; ÷ 9 ⇒ ÷ 3!!"] },
+              { dit: "Il ne reste qu’un seul nombre qui marche : "+d+".", lignes: [n+" est divisible par {{"+d+"}}"] } ] };
+          },
           gen: function(h){
             var ds=[2,3,5,9,10],n;
             do{n=h.rnd(100,999)}while(ds.filter(function(d){return n%d===0}).length!==1);
@@ -83,18 +171,48 @@
 
       { nom: "Division euclidienne", image: "47 ÷ 6", types: [
         { nom: "Quotient",
+          tuto: function(h){
+            var d=h.rnd(3,6),q=h.rnd(3,8),r=h.rnd(1,d-1),n=d*q+r;
+            return { titre: "Le quotient d’une division euclidienne", r:q, etapes: [
+              { dit: "Quel est le quotient de la division euclidienne de "+n+" par "+d+" ?", lignes: [n+" ÷ "+d+" : quotient ?"] },
+              { dit: "Le quotient, c’est le nombre de paquets de "+d+" qu’on peut faire avec "+n+".", svg: paquets(n,d), lignes: [] },
+              { dit: "On cherche dans la table de "+d+" : "+d+" × "+q+" = "+(d*q)+", et "+d+" × "+(q+1)+" = "+(d*q+d)+", c’est trop.", lignes: [d+" × [["+q+"]] = "+(d*q)+" ≤ "+n, d+" × "+(q+1)+" = "+(d*q+d)+" &gt; "+n] },
+              { dit: "Il reste "+n+" − "+(d*q)+" = "+r+". Le reste est bien plus petit que "+d+".", lignes: [n+" = "+d+" × [["+q+"]] + "+r+"   ("+r+" &lt; "+d+")"] },
+              { dit: "Piège : le quotient est le nombre de paquets, pas ce qui reste.", lignes: ["!!Quotient = "+q+" ; reste = "+r+" : ne les échange pas!!"] },
+              { dit: "Le quotient est "+q+".", lignes: ["Quotient : {{"+q+"}}"] } ] };
+          },
           gen: function(h){
             var d=h.rnd(3,12),q=h.rnd(3,25),r=h.rnd(0,d-1),n=d*q+r;
             return { q: "Quel est le quotient de la division euclidienne de "+n+" par "+d+" ?", r:q, pieges:[q+1,q-1,r],
                      correction: n+" = "+d+" × "+q+" + "+r+" (avec "+r+" &lt; "+d+") : le quotient est "+q+"." };
           } },
         { nom: "Reste",
+          tuto: function(h){
+            var d=h.rnd(3,6),q=h.rnd(3,8),r=h.rnd(1,d-1),n=d*q+r;
+            return { titre: "Le reste d’une division euclidienne", r:r, etapes: [
+              { dit: "Quel est le reste de la division euclidienne de "+n+" par "+d+" ?", lignes: [n+" ÷ "+d+" : reste ?"] },
+              { dit: "On fait le plus de paquets de "+d+" possible. Ce qui ne rentre dans aucun paquet, c’est le reste.", svg: paquets(n,d), lignes: [] },
+              { dit: "Dans la table de "+d+", le plus grand résultat qui ne dépasse pas "+n+" est "+(d*q)+".", lignes: [d+" × "+q+" = [["+(d*q)+"]]"] },
+              { dit: "On calcule ce qui reste : "+n+" − "+(d*q)+" = "+r+".", lignes: [n+" − "+(d*q)+" = [["+r+"]]", n+" = "+d+" × "+q+" + "+r] },
+              { dit: "Piège : le reste est toujours plus petit que le diviseur. Sinon, on peut faire un paquet de plus.", lignes: ["!!Reste &lt; "+d+" toujours!!"] },
+              { dit: "Le reste est "+r+".", lignes: ["Reste : {{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var d=h.rnd(3,12),q=h.rnd(3,25),r=h.rnd(0,d-1),n=d*q+r;
             return { q: "Quel est le reste de la division euclidienne de "+n+" par "+d+" ?", r:r, pieges:[q,d-r,r+d].filter(function(x){return x!==r}),
                      correction: n+" = "+d+" × "+q+" + "+r+" : le reste est "+r+"." };
           } },
         { nom: "Égalité juste",
+          tuto: function(h){
+            var d=h.rnd(3,9),q=h.rnd(4,15),r=h.rnd(0,d-1),n=d*q+r,bonne=n+" = "+d+" × "+q+" + "+r;
+            return { titre: "Écrire la division euclidienne", r:bonne, etapes: [
+              { dit: "Quelle égalité est la division euclidienne de "+n+" par "+d+" ?", lignes: ["Division euclidienne de "+n+" par "+d] },
+              { dit: "La forme à connaître : dividende = diviseur × quotient + reste, avec un reste plus petit que le diviseur.", lignes: ["[[dividende = diviseur × quotient + reste]]", "reste &lt; diviseur"] },
+              { dit: "Celle-ci est juste en calcul, mais le reste "+(r+d)+" est plus grand que "+d+". Elle ne va pas.", lignes: ["~~"+n+" = "+d+" × "+(q-1)+" + "+(r+d)+"~~ ("+(r+d)+" ≥ "+d+")"] },
+              { dit: "Celle-ci utilise une soustraction : ce n’est pas la bonne forme.", lignes: ["~~"+n+" = "+q+" × "+d+" − "+(d-r)+"~~ (pas de −)"] },
+              { dit: "Piège : vérifie toujours que le reste est plus petit que le diviseur "+d+".", lignes: ["!!Reste "+r+" &lt; "+d+" ✓!!"] },
+              { dit: "La bonne égalité : "+bonne+".", lignes: ["{{"+bonne+"}}"] } ] };
+          },
           gen: function(h){
             var d=h.rnd(3,9),q=h.rnd(4,15),r=h.rnd(0,d-1),n=d*q+r;
             var choix=[n+" = "+d+" × "+q+" + "+r,n+" = "+d+" × "+(q-1)+" + "+(r+d),n+" = "+q+" × "+d+" − "+(d-r),n+" = "+d+" × "+(q+1)+" + "+r];
@@ -105,6 +223,19 @@
 
       { nom: "Nombres premiers", image: "2, 3, 5, 7", types: [
         { nom: "Est-il premier ?",
+          tuto: function(h){
+            var n=h.choix([h.choix([11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97]),h.choix([9,15,21,27,33,39,49,51,57,63,69,77,81,87,91,93])]);
+            var pr=premier(n),tests=[],d=null;
+            [2,3,5,7].forEach(function(x){if(d||x*x>n)return;tests.push(egalite(n,x)+(n%x===0?" → [[divisible par "+x+"]]":" → reste "+(n%x)));if(n%x===0)d=x});
+            return { titre: "Reconnaître un nombre premier", r:pr?"oui":"non", etapes: [
+              { dit: n+" est-il un nombre premier ?", lignes: [n+" premier ?"] },
+              { dit: "Un nombre premier a exactement deux diviseurs : 1 et lui-même.", lignes: ["Premier = 2 diviseurs : 1 et lui-même"] },
+              { dit: "On teste les divisions par 2, 3, 5, 7… et on regarde s’il y a un reste.", lignes: tests },
+              pr?{ dit: "Aucune division ne tombe juste. Pas besoin d’aller plus loin : "+n+" n’a que 1 et "+n+" comme diviseurs.", lignes: ["Diviseurs : 1 et "+n] }
+                :{ dit: n+" = "+d+" × "+(n/d)+" : "+n+" a d’autres diviseurs que 1 et "+n+".", lignes: ["Diviseurs : 1, "+d+(n/d!==d?", "+(n/d):"")+", "+n+"…"] },
+              { dit: "Piège : un nombre impair n’est pas forcément premier. Et 1 n’est pas premier.", lignes: ["!!Impair ≠ premier (9 = 3 × 3) ; 1 n’est pas premier!!"] },
+              { dit: pr?n+" est un nombre premier.":n+" n’est pas un nombre premier.", lignes: [n+" premier ? {{"+(pr?"oui":"non")+"}}"] } ] };
+          },
           gen: function(h){
             var n=h.choix([h.choix([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59,61,67,71,73,79,83,89,97]),h.choix([9,15,21,27,33,39,49,51,57,63,69,77,81,87,91,93,1])]);
             var d=null;for(var x=2;x*x<=n;x++)if(n%x===0){d=x;break}
@@ -112,6 +243,19 @@
                      correction: n===1?"1 n’est pas premier : il n’a qu’un seul diviseur.":premier(n)?n+" n’a que deux diviseurs : 1 et lui-même.":n+" = "+d+" × "+(n/d)+" : il a d’autres diviseurs que 1 et lui-même." };
           } },
         { nom: "Le nombre premier de la liste",
+          tuto: function(h){
+            var p=h.choix([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53]),l=[p];
+            while(l.length<4){var c=h.choix([4,6,8,9,10,12,14,15,16,18,21,22,25,27,33,35,39,49,51,57]);if(l.indexOf(c)<0)l.push(c)}
+            var autres=l.slice(1);l=O.melange(l);
+            return { titre: "Trouver le nombre premier", r:p, etapes: [
+              { dit: "Lequel de ces nombres est premier ?", lignes: [l.join("   ;   ")] },
+              { dit: "Un nombre premier n’a que deux diviseurs : 1 et lui-même. On élimine ceux qui ont un autre diviseur.", lignes: ["Premier = 2 diviseurs : 1 et lui-même"] },
+              { dit: "On décompose chaque nombre qui n’est pas premier en produit.", lignes: autres.map(function(c){return "~~"+c+"~~ : "+decompose(c)}) },
+              { dit: p+" ne se décompose pas : ses seuls diviseurs sont 1 et "+p+".", lignes: ["[["+p+"]] = 1 × "+p+" seulement"] },
+              { dit: p===2?"Astuce : 2 est premier. C’est le seul nombre premier pair !":"Piège : un nombre impair comme "+(autres.filter(function(c){return c%2})[0]||9)+" n’est pas forcément premier.",
+                lignes: [p===2?"!!2 est le seul nombre premier pair!!":"!!Impair ne veut pas dire premier!!"] },
+              { dit: "Le nombre premier de la liste est "+p+".", lignes: ["Nombre premier : {{"+p+"}}"] } ] };
+          },
           gen: function(h){
             var p=h.choix([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53]),l=[p];
             while(l.length<4){var c=h.choix([4,6,8,9,10,12,14,15,16,18,21,22,25,27,33,35,39,49,51,57]);if(l.indexOf(c)<0)l.push(c)}

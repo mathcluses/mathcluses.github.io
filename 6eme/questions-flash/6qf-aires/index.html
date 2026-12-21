@@ -16,6 +16,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/nombres.js"></script>
 <script src="../commun/figures.js"></script>
@@ -104,6 +105,100 @@
     return {q:"Convertis : "+O.nw(c.txt+" "+c.de+" = … "+c.vers),r:nb(c.v)+" "+c.vers,widget:CONVERSION.widget("aire",c.txt,c.de,c.vers),
             correction:c.txt+" "+c.de+" = "+nb(c.v)+" "+c.vers+" (2 chiffres par unité)."};
   }};
+
+  // ---------- Tutos (petites vidéos pas à pas, moteur ../commun/tuto-video.js) ----------
+  function S(svg){return svg.replace(/ width="\d+"/,' width="100%"')}   // figure à la largeur du tableau
+  function pl(n,mot){return n+" "+mot+(n>1?(/u$/.test(mot)?"x":"s"):"")}
+  CARREAUX.tuto=function(h){
+    var F=forme(h),aire=F.n+F.d/2,cm=h.choix([false,true]),u=cm?"cm²":(aire>1?"unités":"unité");
+    var E=[
+      {dit:"Mesurer une aire, c’est compter combien d’unités recouvrent la figure.",efface:true,svg:S(F.svg),
+       lignes:[cm?"Un carreau mesure 1 cm de côté : [[1 carreau = 1 cm²]].":"Unité d’aire : [[1 carreau]]."],duree:5},
+      {dit:"On compte d’abord les carreaux entiers, sans en oublier.",lignes:["Carreaux entiers : [["+F.n+"]]"],duree:4}];
+    if(F.d)E.push({dit:"Un demi-carreau, c’est un carreau coupé en deux. Deux demi-carreaux font un carreau.",
+       lignes:["Demi-carreaux : "+F.d+" → [["+nb(F.d/2)+" carreau"+(F.d>2?"x":"")+"]]","!!Un demi-carreau ne compte pas pour 1 !!"],duree:6});
+    else E.push({dit:"Ici, il n’y a pas de demi-carreau. Mais regarde toujours les bords !",
+       lignes:["Demi-carreaux : 0","!!Attention : 2 demi-carreaux = 1 carreau, pas 2.!!"],duree:5});
+    E.push({dit:"On additionne : c’est l’aire de la figure.",
+       lignes:["Aire = "+F.n+(F.d?" + "+nb(F.d/2):"")+" = {{"+nb(aire)+" "+u+"}}"],duree:4});
+    return {titre:"Aire en carreaux",etapes:E};
+  };
+  var ORDRES={"mm²":"1 mm² : une tête d’épingle.","cm²":"1 cm² : à peu près un ongle.","m²":"1 m² : un carré de 1 m de côté, comme une grande affiche.","km²":"1 km² : un carré de 1 km de côté, environ 140 terrains de football."};
+  var TAILLES={"la surface d’un timbre":"quelques cm²","la surface d’une feuille de cahier":"quelques centaines de cm²","la surface d’une salle de classe":"environ 50 m²",
+    "la surface d’un terrain de football":"environ 7 000 m²","la surface d’un pays":"des milliers de km²","la surface d’une forêt":"souvent plusieurs km²",
+    "la surface d’un écran de téléphone":"environ 100 cm²","la surface d’un appartement":"entre 30 et 150 m² environ","la surface d’une tête d’épingle":"à peu près 1 mm²"};
+  UNITE.tuto=function(h){
+    var u=h.choix(UNITES);
+    return {titre:"Choisir l’unité d’aire",etapes:[
+      {dit:"Une aire se mesure avec des unités « carrées ».",efface:true,lignes:["Unités d’aire : [[mm²]], [[cm²]], [[m²]], [[km²]]…","!!cm et m mesurent des longueurs, pas des aires.!!"],duree:5},
+      {dit:"Pour bien choisir, on imagine la taille de chaque unité.",lignes:[ORDRES["mm²"],ORDRES["cm²"],ORDRES["m²"],ORDRES["km²"]],duree:7},
+      {dit:"Exemple : "+u[0]+". On cherche l’unité de la bonne taille.",lignes:["Pour "+u[0]+" : [["+TAILLES[u[0]]+"]]."],duree:5},
+      {dit:"On choisit l’unité qui donne un nombre ni trop grand, ni trop petit.",lignes:["Unité qui convient : {{"+u[1]+"}}"],duree:4}]};
+  };
+  // tuto commun aux deux types de formules (combien : avec le calcul jusqu'au bout)
+  function tutoFigure(h,combien){
+    var F=figure(h),n=F.bons[0].match(/\d+/g).map(Number),a=n[0],b=n[1],nom=F.nom.replace("ce ",""),E=[],formule,piege,calcul;
+    if(nom==="rectangle"){formule="Aire du rectangle = [[Longueur × largeur]]";piege="!!2 × (L + l), c’est le périmètre, pas l’aire.!!";
+      calcul=["Aire = "+a+" × "+b+" = {{"+nb(F.aire)+" cm²}}"]}
+    else if(nom==="carré"){formule="Aire du carré = [[côté × côté]]";piege="!!4 × côté, c’est le périmètre du carré.!!";
+      calcul=["Aire = "+a+" × "+a+" = {{"+nb(F.aire)+" cm²}}"]}
+    else if(nom==="triangle rectangle"){formule="Aire = [[côté × côté ÷ 2]] (les deux côtés de l’angle droit)";piege="!!Un triangle rectangle, c’est un demi-rectangle : on divise par 2.!!";
+      calcul=["Aire = "+a+" × "+b+" ÷ 2 = "+nb(a*b)+" ÷ 2 = {{"+nb(F.aire)+" cm²}}"]}
+    else if(nom==="triangle"){formule="Aire du triangle = [[base × hauteur ÷ 2]]";piege="!!N’oublie pas le ÷ 2. Et la hauteur est perpendiculaire à la base.!!";
+      calcul=["Aire = "+a+" × "+b+" ÷ 2 = "+nb(a*b)+" ÷ 2 = {{"+nb(F.aire)+" cm²}}"]}
+    else{formule="Aire du disque = [[π × rayon × rayon]]";piege="!!2 × π × r, c’est le périmètre. Et on prend le rayon, pas le diamètre.!!";
+      calcul=["Aire = π × "+a+" × "+a+" = π × "+(a*a)+" ≈ "+nb(A(F.aire,2))+" cm²","Arrondi à l’unité : {{"+nb(Math.round(F.aire))+" cm²}}"]}
+    E.push({dit:"Voici "+F.nom+". On reconnaît la figure et on lit ses dimensions.",efface:true,svg:S(F.svg),duree:5});
+    E.push({dit:"On écrit la formule de l’aire de cette figure.",lignes:[formule],duree:5});
+    E.push({dit:"Attention au piège classique !",lignes:[piege],duree:5});
+    if(combien){
+      E.push({dit:"On remplace par les mesures, puis on calcule.",lignes:["Aire = "+F.bons[0]],duree:4});
+      E.push({dit:nom==="disque"?"On prend π ≈ 3,14 à la calculatrice, puis on arrondit.":"Le résultat est en cm², car les longueurs sont en cm.",lignes:calcul,duree:5});
+    }else{
+      E.push({dit:"On remplace chaque mot par la bonne mesure : c’est le calcul de l’aire.",lignes:["Bon calcul : {{"+F.bons[0]+"}}",
+        F.environ?"(≈ "+nb(Math.round(F.aire))+" cm²)":"(= "+nb(F.aire)+" cm²)"],duree:5});
+    }
+    return {titre:combien?"Calculer une aire":"Aire : quel calcul ?",etapes:E};
+  }
+  AIRE_CALC.tuto=function(h){return tutoFigure(h,false)};
+  AIRE_VAL.tuto=function(h){return tutoFigure(h,true)};
+
+  function sens(c){var k=Math.abs(c.j-c.i),f="1"+"00".repeat(k);return {k:k,f:nb(+f),petit:c.j>c.i}}
+  CONV_TETE.tuto=function(h){
+    var c=conversion(h),s=sens(c),m=Math.min(c.i,c.j);
+    return {titre:"Convertir une aire",etapes:[
+      {dit:"En aires, chaque unité vaut 100 fois l’unité juste en dessous.",efface:true,lignes:["km² → hm² → dam² → [[m²]] → dm² → cm² → mm²","1 "+U[m]+" = [[100 "+U[m+1]+"]]"],duree:5},
+      {dit:"Exemple : "+c.txt+" "+c.de+" en "+c.vers+". On compte les crans entre les deux unités.",lignes:[c.de+" → "+c.vers+" : [["+pl(s.k,"cran")+"]] vers une unité plus "+(s.petit?"petite":"grande")],duree:5},
+      {dit:s.petit?"Unité plus petite : le nombre devient plus grand. On multiplie.":"Unité plus grande : le nombre devient plus petit. On divise.",
+       lignes:[(s.petit?"On multiplie par ":"On divise par ")+"[["+s.f+"]]","!!Pas 10 par cran comme les longueurs : 100 par cran !!"],duree:6},
+      {dit:"La virgule se déplace de 2 rangs par cran, vers la "+(s.petit?"droite":"gauche")+".",lignes:[c.txt+" "+(s.petit?"×":"÷")+" "+s.f+" = {{"+nb(c.v)+"}}",c.txt+" "+c.de+" = {{"+nb(c.v)+" "+c.vers+"}}"],duree:5}]};
+  };
+  // tableau de conversion des aires (2 colonnes par unité) : etat 0 vide, 1 nombre placé, 2 zéros ajoutés et nouvelle virgule
+  function tableauAires(c,etat){
+    var ch={},neuf={},e=c.txt.split(",")[0],d=c.txt.split(",")[1]||"",cu=2*c.i+1,cv=2*c.j+1,g;
+    for(g=0;g<e.length;g++)ch[cu-g]=e[e.length-1-g];
+    for(g=0;g<d.length;g++)ch[cu+1+g]=d[g];
+    var cles=Object.keys(ch).map(Number),pre=Math.min.apply(null,cles),der=Math.max.apply(null,cles);
+    if(c.j>c.i)for(g=der+1;g<=cv;g++)neuf[g]="0";else for(g=cv;g<pre;g++)neuf[g]="0";
+    var lo=Math.min(pre,cv,2*Math.min(c.i,c.j)),hi=Math.max(der,cv,2*Math.max(c.i,c.j)+1);lo-=lo%2;if(hi%2===0)hi++;
+    var w=.62,W=(hi-lo+1)*w,X=function(g){return (g-lo)*w},els=[];
+    els.push({seg:[[0,0],[W,0]]},{seg:[[0,.75],[W,.75]]},{seg:[[0,1.6],[W,1.6]]});
+    for(g=lo;g<=hi+1;g++)els.push(g%2===0?{seg:[[X(g),0],[X(g),1.6]]}:{seg:[[X(g),.75],[X(g),1.6]],cls:"fg-pointille"});
+    for(g=lo;g<=hi;g+=2){var k=g/2;if(k>=0&&k<U.length)els.push({texte:[X(g)+w,.5],t:U[k],cls:k===c.i||k===c.j?"cote":"petit"})}
+    if(etat>=1)for(g in ch)els.push({texte:[X(+g)+w/2-.12,1.35],t:ch[g],cls:"nom"});
+    if(etat>=2)for(g in neuf)els.push({texte:[X(+g)+w/2,1.33],t:neuf[g],cls:"cote"});
+    var v=etat>=2?cv:cu;if(etat>=1&&(etat<2||d.length||cv!==cu))els.push({texte:[X(v+1),1.62],t:",",cls:"cote"});
+    return S(FIG.dessin(W,1.6,els,{px:30})).replace(/(<text class="fg-cote")([^>]*>,<\/text>)/,'$1 style="font-size:.75px"$2');   // virgule bien visible
+  }
+  CONV_TABLEAU.tuto=function(h){
+    var c=conversion(h),s=sens(c);
+    return {titre:"Le tableau de conversion des aires",etapes:[
+      {dit:"Dans le tableau des aires, chaque unité a 2 colonnes.",efface:true,svg:tableauAires(c,0),lignes:["!!2 chiffres par unité, pas 1 comme pour les longueurs.!!"],duree:5},
+      {dit:"On place "+c.txt+" "+c.de+" : le chiffre des unités va dans la colonne de droite des "+c.de+".",svg:tableauAires(c,1),lignes:["On écrit [["+c.txt+" "+c.de+"]]"],duree:6},
+      {dit:"La nouvelle virgule se met à droite de la colonne des "+c.vers+". On complète avec des zéros si besoin.",efface:true,svg:tableauAires(c,2),
+       lignes:["Virgule après les [["+c.vers+"]]"],duree:6},
+      {dit:"On lit le nombre jusqu’à la virgule, sans les zéros inutiles.",lignes:[c.txt+" "+c.de+" = {{"+nb(c.v)+" "+c.vers+"}}"],duree:4}]};
+  };
 
   FLASH.chapitre({
     titre: "Aires",

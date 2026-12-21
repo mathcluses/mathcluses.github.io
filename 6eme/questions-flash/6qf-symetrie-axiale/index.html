@@ -16,6 +16,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/figures.js"></script>
 <script src="../commun/geo.js"></script>
@@ -116,6 +117,177 @@
               verifier:function(e,G){return Math.max.apply(null,noms2.map(function(n,i){return G.point(e,S[i],n)}))},corrige:corr}),
             correction:"Chaque sommet a son symétrique de l’autre côté de (d), à la même distance : la figure symétrique a les mêmes longueurs et les mêmes angles."};
   }};
+
+  // ---------- Tutos vidéo (moteur ../commun/tuto-video.js) : un exemple tiré au hasard, pas à pas ----------
+  function svgT(W,H,els,o){o=o||{};o.px=30;return FIG.dessin(W,H,els,o).replace(/ width="\d+"/,' width="100%"')}
+  // voix : lit les notations ; r : réponse de l'exemple (le lecteur évite la même que la question)
+  function lire(t){return t.replace(/\[([A-Z]’?)([A-Z]’?)\]/g,"le segment $1 $2").replace(/\(d\)/g,"d")}
+  function fini(o,r){if(r!==undefined)o.r=r;o.etapes.forEach(function(e){var v=lire(e.dit);if(v!==e.dit)e.voix=v});return o}
+  function pluriel(k,mot){return nb(k)+" "+mot+(k>1?"s":"")}
+  function cleP(p){return p.join()}
+  function aireP(P){var s=0;P.forEach(function(p,i){var q=P[(i+1)%P.length];s+=p[0]*q[1]-q[0]*p[1]});return Math.abs(s)/2}
+  function axeGrille(axe){return axe==="v"?{seg:[[5,-.3],[5,6.3]],cls:"fg-axe"}:{seg:[[-.3,3],[10.3,3]],cls:"fg-axe"}}
+
+  FIGURES_SYM.tuto=function(h){
+    var axe,P,Q,oui,t,n,k=0,bons,mauvais;
+    do{
+      axe=h.choix(["v","v","h"]);n=h.rnd(3,4);P=[];
+      while(P.length<n){var p=axe==="v"?[h.rnd(1,4),h.rnd(0,6)]:[h.rnd(0,10),h.rnd(0,2)];if(!P.some(function(q){return cleP(q)===cleP(p)}))P.push(p)}
+      var g=[P.reduce(function(s,p){return s+p[0]},0)/n,P.reduce(function(s,p){return s+p[1]},0)/n];
+      P.sort(function(a,b){return Math.atan2(a[1]-g[1],a[0]-g[0])-Math.atan2(b[1]-g[1],b[0]-g[0])});
+      oui=h.choix([true,false]);Q=P.map(function(p){return symGrille(p,axe)});t=0;
+      if(!oui){t=h.rnd(1,3);
+        if(t===1)Q=P.map(function(p){return axe==="v"?[p[0]+5,p[1]]:[p[0],p[1]+3]});
+        if(t===2){var i0=h.rnd(0,n-1);Q[i0]=axe==="v"?[Q[i0][0]+1,Q[i0][1]]:[Q[i0][0],Q[i0][1]+1]}
+        if(t===3)Q=Q.map(function(p){return axe==="v"?[p[0]+1,p[1]]:[p[0],p[1]+1]})}
+      var cQ={};Q.forEach(function(q){cQ[cleP(q)]=1});bons=[];mauvais=[];
+      P.forEach(function(p,j){(cQ[cleP(symGrille(p,axe))]?bons:mauvais).push(j)});
+    }while((aireP(P)<1||(!oui&&!mauvais.length))&&++k<200);
+    var i=oui?h.choix(bons):h.choix(mauvais),A=P[i],S=symGrille(A,axe),H=axe==="v"?[5,A[1]]:[A[0],3],dist=axe==="v"?Math.abs(A[0]-5):Math.abs(A[1]-3);
+    var base=[{poly:P,plein:1},{poly:Q,plein:1},axeGrille(axe)],pA={point:A,nom:"A",pos:axe==="v"?"no":"so"};
+    var e1=base.concat([{seg:[A,H],cls:"fg-bleu"},pA]),e2=e1.concat([{seg:[H,S],cls:"fg-bleu"},{egal:[A,H]},{egal:[H,S]},{point:S,nom:"A’",pos:"ne"}]);
+    var piege={0:"Une figure seulement glissée n’est pas symétrique : elle doit être retournée.",1:"Ici, la figure a été glissée, pas retournée : ce n’est pas une symétrie.",
+               2:"Un seul sommet mal placé suffit : les figures ne sont pas symétriques.",3:"La figure est retournée, mais pas à la même distance de l’axe."}[t];
+    var cases=pluriel(dist,"carreau").replace("carreaus","carreaux");
+    return fini({titre:"Reconnaître deux figures symétriques",etapes:[
+      {dit:"Deux figures sont symétriques par rapport à une droite si elles se superposent quand on plie le long de cette droite.",duree:6,
+       lignes:["Plier le long de l’axe : les figures se superposent.","Chaque sommet a son symétrique [[de l’autre côté]], [[à la même distance]] de l’axe."]},
+      {dit:"Voici deux figures et un axe rose. Sont-elles symétriques ? On vérifie sommet par sommet.",efface:true,duree:5,svg:svgT(10,6,base,{grille:true}),lignes:[]},
+      {dit:"On choisit un sommet : A. On compte les carreaux jusqu’à l’axe : "+cases+".",duree:5,svg:svgT(10,6,e1,{grille:true}),
+       lignes:["A est à [["+cases+"]] de l’axe."]},
+      {dit:"Son symétrique A’ est de l’autre côté de l’axe, à "+cases+" aussi, sur la perpendiculaire à l’axe.",duree:5,svg:svgT(10,6,e2,{grille:true}),
+       lignes:["A’ est à "+cases+" de l’autre côté."]},
+      oui?{dit:"L’autre figure a bien un sommet en A’. Avec les autres sommets, ça marche aussi.",duree:5,lignes:["Un sommet en A’ : [[oui]]. Tous les sommets collent."]}
+         :{dit:"L’autre figure n’a pas de sommet en A’ : ça ne colle pas.",duree:5,lignes:["Pas de sommet en A’ : ~~symétriques~~"]},
+      {dit:piege,duree:5,lignes:["!!"+piege+"!!"]},
+      {dit:oui?"Conclusion : oui, les deux figures sont symétriques.":"Conclusion : non, les deux figures ne sont pas symétriques.",duree:4,
+       lignes:["Réponse : {{"+(oui?"Oui":"Non")+"}}"]}
+    ]});
+  };
+
+  POINT_GRILLE.tuto=function(h){
+    var axe=h.choix(["v","h","diag"]),A,S,H,ax,W=10,k,angle;
+    if(axe==="diag"){W=6;do{A=[h.rnd(1,5),h.rnd(1,5)]}while(A[0]===A[1]||(A[0]-A[1])%2!==0);
+      S=[A[1],A[0]];H=[(A[0]+A[1])/2,(A[0]+A[1])/2];k=Math.abs(A[0]-A[1])/2;ax={seg:[[-.3,-.3],[6.3,6.3]],cls:"fg-axe"};angle=[0,0]}
+    else{A=axe==="v"?[h.rnd(1,4),h.rnd(1,5)]:[h.rnd(1,9),h.rnd(0,2)];S=symGrille(A,axe);H=axe==="v"?[5,A[1]]:[A[0],3];
+      k=axe==="v"?5-A[0]:3-A[1];ax=axeGrille(axe);angle=axe==="v"?[5,0]:[10,3]}
+    var unite=axe==="diag"?pluriel(k,"diagonale")+" de carreau":pluriel(k,"carreau").replace("carreaus","carreaux");
+    var base=[ax,{point:A,nom:"A",pos:"no"}],e1=base.concat([{seg:[A,H],cls:"fg-bleu"},{droit:[H,A,angle]}]),
+        e2=e1.concat([{seg:[H,S],cls:"fg-bleu"},{egal:[A,H]},{egal:[H,S]},{point:S,nom:"A’",pos:axe==="diag"?"so":"ne"}]);
+    var piege=axe==="diag"?"Avec un axe en biais, on ne compte pas tout droit : on suit les diagonales des carreaux.":"On compte à partir de l’axe, pas à partir du bord du quadrillage.";
+    return fini({titre:"Symétrique d’un point sur quadrillage",etapes:[
+      {dit:"Le symétrique d’un point est de l’autre côté de l’axe, à la même distance, sur la perpendiculaire à l’axe.",duree:6,
+       lignes:["1. Je compte de A jusqu’à l’axe, [[perpendiculairement]] à l’axe.","2. Je compte [[autant]] de l’autre côté : c’est A’."]},
+      {dit:"Cherchons le symétrique du point A par rapport à la droite rose.",efface:true,duree:4,svg:svgT(W,6,base,{grille:true}),lignes:[]},
+      {dit:axe==="diag"?"L’axe est en biais. De A, on suit les diagonales des carreaux jusqu’à l’axe : "+unite+".":"De A, on va tout droit jusqu’à l’axe, et on compte : "+unite+".",
+       duree:6,svg:svgT(W,6,e1,{grille:true}),lignes:["De A à l’axe : [["+unite+"]]."]},
+      {dit:"On continue tout droit de l’autre côté, encore "+unite+". On place A’.",duree:5,svg:svgT(W,6,e2,{grille:true}),
+       lignes:["De l’axe à A’ : "+unite+"."]},
+      {dit:piege,duree:5,lignes:["!!"+piege+"!!"]},
+      {dit:"Le symétrique de A est le point A’, à "+unite+" de l’autre côté de l’axe.",duree:4,
+       lignes:["Réponse : {{A’, à "+unite+" de l’autre côté de l’axe}}"]}
+    ]});
+  };
+
+  // pour chaque figure de AXES (même ordre) : axes à tracer, explication, piège
+  var AXES_TUTO=[
+    [[[[1,-.4],[1,2.4]],[[-.4,1],[2.4,1]],[[-.3,-.3],[2.3,2.3]],[[2.3,-.3],[-.3,2.3]]],"Le carré a 2 axes qui passent par les milieux des côtés, et ses 2 diagonales.","Ne pas oublier les diagonales du carré : ce sont aussi des axes."],
+    [[[[1.5,-.4],[1.5,2]],[[-.4,.8],[3.4,.8]]],"Le rectangle a 2 axes : ils passent par les milieux des côtés opposés.","Les diagonales d’un rectangle ne sont pas des axes : en pliant, ça ne se superpose pas."],
+    [[[[1.4,-.4],[1.4,2]],[[-.4,.8],[3.2,.8]]],"Le losange a 2 axes : ce sont ses deux diagonales.","Pour le losange, ce sont les diagonales qui sont des axes, pas les droites qui passent par les milieux des côtés."],
+    [[[[1.04,-.3],[1.04,2.1]],[[-.31,1.98],[1.87,.72]],[[2.39,1.98],[.21,.72]]],"Chaque axe passe par un sommet et par le milieu du côté opposé : 3 axes.","Seul le triangle équilatéral a 3 axes. Un triangle isocèle n’en a qu’un."],
+    [[[[.8,-.3],[.8,2.1]]],"Le seul axe passe par le sommet principal et par le milieu de la base.","Un triangle isocèle (pas équilatéral) n’a qu’un seul axe."],
+    [[],"Aucun pliage ne superpose deux moitiés de ce triangle.","Pas d’axe du tout : la réponse est 0."],
+    [[[[-.15,1],[2.15,1]],[[1,-.15],[1,2.15]],[[.19,.19],[1.81,1.81]],[[1.81,.19],[.19,1.81]]],"Tout diamètre du cercle est un axe de symétrie : on peut en tracer autant qu’on veut.","Le cercle a une infinité d’axes : tous ses diamètres."],
+    [[],"Aucun pliage ne superpose deux moitiés du parallélogramme, même par les diagonales.","Le parallélogramme a un centre de symétrie, mais aucun axe de symétrie."]];
+  NB_AXES.tuto=function(h){
+    var j=h.rnd(0,AXES.length-1),a=AXES[j],T=AXES_TUTO[j];
+    var fig=a[2]?[{poly:a[2],plein:1}]:[{disque:[[1,1],.95]}],W=a[2]?3:2;
+    var avec=fig.concat(T[0].map(function(s){return {seg:s,cls:"fg-axe"}}));
+    var Nom=a[0].charAt(0).toUpperCase()+a[0].slice(1),rep=a[1]===0?"0 (aucun axe)":String(a[1]);
+    return fini({titre:"Compter les axes de symétrie",etapes:[
+      {dit:"Un axe de symétrie d’une figure, c’est une ligne de pliage : les deux moitiés se superposent exactement.",duree:6,
+       lignes:["Axe de symétrie = [[ligne de pliage]] : les deux moitiés se superposent."]},
+      {dit:"Combien d’axes de symétrie a "+a[0]+" ?",efface:true,duree:4,svg:svgT(W,2,fig),lignes:[Nom+" : combien d’axes ?"]},
+      {dit:T[1],duree:6,svg:svgT(W,2,avec),lignes:[T[1]]},
+      {dit:T[2],duree:5,lignes:["!!"+T[2]+"!!"]},
+      {dit:Nom+" a "+(a[1]===0?"aucun axe":a[1]==="une infinité"?"une infinité d’axes":a[1]+" axe"+(a[1]>1?"s":""))+" de symétrie.",duree:4,
+       lignes:["Réponse : {{"+rep+"}}"]}
+    ]},String(a[1]));
+  };
+
+  PROPRIETES.tuto=function(h){
+    var L=h.rnd(20,95)/10,A=[h.rnd(5,15)/10,h.rnd(5,15)/10],B=[A[0]+h.rnd(8,18)/10,A[1]+h.rnd(10,20)/10],A2=[8-A[0],A[1]],B2=[8-B[0],B[1]];
+    var els=[{seg:[[4,-.3],[4,4.3]],cls:"fg-axe"},{seg:[A,B]},{seg:[A2,B2],cls:"fg-bleu"},{point:A,nom:"A",pos:"so"},{point:B,nom:"B",pos:"se"},
+             {point:A2,nom:"A’",pos:"ne"},{point:B2,nom:"B’",pos:"so"},{cote:[A,B],t:nb(L)+" cm",centre:[4,2]},{cote:[A2,B2],t:"?",centre:[4,2]},{texte:[4.15,.1],t:"(d)",cls:"nom"}];
+    return fini({titre:"Propriétés de la symétrie axiale",etapes:[
+      {dit:"La symétrie axiale, c’est comme un pliage : rien ne se déforme.",duree:4,
+       lignes:["Elle conserve [[les longueurs]], [[les angles]] et [[les aires]]."]},
+      {dit:"Le symétrique d’un segment est un segment de même longueur. Celui d’un cercle est un cercle de même rayon.",duree:6,
+       lignes:["Segment → segment de même longueur","Droite → droite ; cercle → cercle de même rayon"]},
+      {dit:"Si A’ est le symétrique de A, l’axe (d) est la médiatrice de [AA’] : perpendiculaire en son milieu.",duree:6,
+       lignes:["(d) est la [[médiatrice]] de [AA’].","Un point sur l’axe est son propre symétrique."]},
+      {dit:"Exemple : [AB] mesure "+nb(L)+" cm. Combien mesure son symétrique [A’B’] ?",efface:true,duree:5,svg:svgT(8,4,els),
+       lignes:["AB = "+nb(L)+" cm ; A’B’ = ?"]},
+      {dit:"Attention : la longueur ne double pas et ne diminue pas.",duree:4,lignes:["!!A’B’ n’est ni le double, ni la moitié de AB.!!"]},
+      {dit:"La symétrie conserve les longueurs : A’B’ = "+nb(L)+" cm.",duree:4,lignes:["A’B’ = AB = {{"+nb(L)+" cm}}"]}
+    ]},L);
+  };
+
+  SYM_POINT.tuto="symetrique";
+
+  function etapesPerp(d,P,P2,nbTraits){var Hp=V.projete(P,d.p,d.q);return [{seg:[P,P2],cls:"fg-pointille"},{droit:[Hp,P,d.q]},{egal:[P,Hp],n:nbTraits},{egal:[Hp,P2],n:nbTraits}]}
+  function distD(P,d){return nb(Math.round(V.distDroite(P,d.p,d.q)*10)/10)}
+  function axeD(d){return {droite:[d.p,d.q],cls:"fg-axe",nom:"(d)",posNom:V.add(d.q,[.3,0])}}
+
+  SYM_SEG.tuto=function(h){
+    var d=axe(h),c=h.choix([-1,1]),A=pointCote(h,d,c*h.rnd(12,22)/10,h.rnd(-25,-10)/10),B=pointCote(h,d,c*h.rnd(15,30)/10,h.rnd(5,25)/10);
+    var A2=V.symetrique(A,d.p,d.q),B2=V.symetrique(B,d.p,d.q),dA=distD(A,d),dB=distD(B,d);
+    var e0=[axeD(d),{seg:[A,B]},{point:A,nom:"A"},{point:B,nom:"B"}],
+        e1=e0.concat(etapesPerp(d,A,A2,1),[{point:A2,nom:"A’"}]),
+        e2=e1.concat(etapesPerp(d,B,B2,2),[{point:B2,nom:"B’"}]),
+        e3=e2.concat([{seg:[A2,B2],cls:"fg-bleu"}]);
+    return fini({titre:"Construire le symétrique d’un segment",etapes:[
+      {dit:"Pour le symétrique d’un segment, on construit les symétriques de ses deux extrémités, puis on les relie.",duree:5,
+       lignes:["[AB] → on construit A’ et B’, puis on trace [A’B’]."]},
+      {dit:"Voici le segment [AB] et la droite (d).",efface:true,duree:3,svg:svgT(10,7.5,e0),lignes:[]},
+      {dit:"Équerre : perpendiculaire à (d) passant par A. A est à "+dA+" cm de (d) : on reporte "+dA+" cm de l’autre côté.",duree:6,svg:svgT(10,7.5,e1),
+       lignes:["A est à [["+dA+" cm]] de (d) → A’ à "+dA+" cm de l’autre côté."]},
+      {dit:"Même méthode pour B : il est à "+dB+" cm de (d). On place B’.",duree:5,svg:svgT(10,7.5,e2),
+       lignes:["B est à [["+dB+" cm]] de (d) → B’ à "+dB+" cm de l’autre côté."]},
+      {dit:"On relie A’ et B’ à la règle.",duree:3,svg:svgT(10,7.5,e3),lignes:["On trace [A’B’]."]},
+      {dit:"Attention : on relie A’ à B’, pas A’ à B. Et [A’B’] a la même longueur que [AB].",duree:5,
+       lignes:["!!On relie A’ et B’. Vérifie : A’B’ = AB.!!"]},
+      {dit:"Le symétrique du segment [AB] est le segment [A’B’].",duree:4,lignes:["Réponse : {{le segment [A’B’]}}"]}
+    ]});
+  };
+
+  SYM_FIG.tuto=function(h){
+    var F=h.choix(FORMES),d,P,S,ok,k=0;
+    do{
+      d=axe(h);var c=h.choix([-1,1]),dist=h.rnd(19,26)/10,dec=h.rnd(-8,8)/10,rot=h.rnd(-30,30),G0=pointCote(h,d,c*dist,dec);
+      P=F[1].map(function(q){return V.add(G0,V.rot(q,rot))});S=P.map(function(q){return V.symetrique(q,d.p,d.q)});
+      ok=P.concat(S).every(function(q){return q[0]>.5&&q[0]<9.5&&q[1]>.5&&q[1]<7}) && P.every(function(q){return V.distDroite(q,d.p,d.q)>.5});
+    }while(!ok&&++k<200);
+    var noms=["A","B","C","D"].slice(0,P.length),noms2=noms.map(function(x){return x+"’"});
+    var pts=function(Q,N){return Q.map(function(q,i){return {point:q,nom:N[i]}})};
+    var e0=[axeD(d),{poly:P,plein:1}].concat(pts(P,noms)),
+        e1=e0.concat(etapesPerp(d,P[0],S[0],1),[{point:S[0],nom:noms2[0]}]),
+        e2=e0.slice();P.forEach(function(q,i){e2=e2.concat(etapesPerp(d,q,S[i],i+1))});e2=e2.concat(pts(S,noms2));
+    var e3=e2.concat([{poly:S}]),nom2=F[0].replace("ABCD","A’B’C’D’").replace("ABC","A’B’C’"),dA=distD(P[0],d);
+    return fini({titre:"Construire le symétrique d’une figure",etapes:[
+      {dit:"Pour le symétrique d’une figure, on construit le symétrique de chaque sommet, puis on relie dans le même ordre.",duree:5,
+       lignes:["Symétrique de chaque sommet, puis on relie."]},
+      {dit:"Construisons le symétrique de "+F[0]+" par rapport à (d).",efface:true,duree:4,svg:svgT(10,7.5,e0),lignes:[]},
+      {dit:"Pour A : perpendiculaire à (d) à l’équerre. A est à "+dA+" cm de (d), donc A’ aussi, de l’autre côté.",duree:6,svg:svgT(10,7.5,e1),
+       lignes:["A est à [["+dA+" cm]] de (d) → A’ à "+dA+" cm de l’autre côté."]},
+      {dit:"On fait pareil pour "+noms.slice(1).join(", ").replace(/, ([A-Z])$/," et $1")+".",duree:5,svg:svgT(10,7.5,e2),
+       lignes:["On place "+noms2.slice(1).join(", ")+"."]},
+      {dit:"On relie les points dans le même ordre : "+noms2.join(", ")+".",duree:4,svg:svgT(10,7.5,e3),lignes:["On trace "+nom2+"."]},
+      {dit:"Attention : la figure est retournée, comme dans un miroir. Elle garde les mêmes longueurs et les mêmes angles.",duree:5,
+       lignes:["!!Même forme, mêmes longueurs, mêmes angles : seulement retournée.!!"]},
+      {dit:"Le symétrique de "+F[0]+" est "+nom2+".",duree:4,lignes:["Réponse : {{"+nom2+"}}"]}
+    ]});
+  };
 
   FLASH.chapitre({
     titre: "Symétrie axiale",

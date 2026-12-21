@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -47,6 +48,33 @@
   }
   function relatif(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
 
+  // ----- pour les TUTOS (commun/tuto-video.js) -----
+  function A(x){return Math.abs(x)}
+  // abscisse (dans le dessin) d'une valeur v sur droite(min, max, a, pas)
+  function xDroite(min,max,pas,v){return 18+(v-min)/pas*(320/((max-min)/pas))}
+  function ajoute(svg,extra){return svg.replace(/<\/svg>$/,extra+"</svg>")}
+  // droite graduée de min à max (pas de 1) ; pts : [{v, nom, c (couleur)}] ; extra(X) : dessin en plus (X(v) = abscisse dans le dessin)
+  function axe(min,max,pts,extra){
+    var X=function(v){return 22+(v-min)*316/(max-min)},y=42,s='<svg class="fig" viewBox="0 0 360 84" role="img" aria-label="droite graduée">';
+    s+='<line class="trait" x1="6" y1="'+y+'" x2="352" y2="'+y+'"/><path class="trait" d="M352 '+y+' l-8 -5 M352 '+y+' l-8 5"/>';
+    for(var v=min;v<=max;v++){var z=v===0,lab=max-min<=16||v%5===0;
+      s+='<line class="trait" x1="'+X(v)+'" y1="'+(y-(z?9:5))+'" x2="'+X(v)+'" y2="'+(y+(z?9:5))+'"/>';
+      if(lab)s+='<text x="'+X(v)+'" y="'+(y+24)+'" text-anchor="middle" font-size="'+(z?15:13)+'" font-weight="'+(z?800:400)+'">'+n(v)+'</text>'}
+    if(extra)s+=extra(X);
+    (pts||[]).forEach(function(p,i){s+='<circle'+(p.id?' id="'+p.id+'"':'')+' cx="'+X(p.v)+'" cy="'+y+'" r="6" fill="'+(p.c||"#fbbf24")+'"/>'+
+      '<text'+(p.id?' id="'+p.id+'t"':'')+' x="'+X(p.v)+'" y="'+(y-14)+'" text-anchor="middle" font-weight="800" fill="'+(p.c||"#fbbf24")+'">'+(p.nom||n(p.v))+'</text>'});
+    return s+'</svg>';
+  }
+  // la règle d'addition de deux relatifs a + b, expliquée : { dit, ligne }
+  function regle(a,b){
+    var s=a+b;
+    if(a*b>0)return {dit:"Même signe : on additionne les distances à zéro, et on garde le signe.",ligne:A(a)+" + "+A(b)+" = "+A(s)+" → [["+n(s)+"]]"};
+    if(s===0)return {dit:"Ce sont deux opposés : leur somme fait 0.",ligne:ps(a)+" + "+ps(b)+" = [[0]]"};
+    var g=A(a)>A(b)?a:b;
+    return {dit:"Signes contraires : on soustrait les distances, et on prend le signe du plus loin de zéro ("+ps(g)+").",
+            ligne:Math.max(A(a),A(b))+" − "+Math.min(A(a),A(b))+" = "+A(s)+" → [["+n(s)+"]]"};
+  }
+
   FLASH.chapitre({
     niveau: "5e",
     titre: "Nombres relatifs",
@@ -61,6 +89,22 @@
 
       { groupe: "Se repérer, comparer", nom: "Droite graduée", image: "−2 0 3", types: [
         { nom: "Lire une abscisse",
+          tuto: function(h){
+            var pas=h.choix([1,2,0.5]),min=-pas*h.rnd(4,8),max=min+pas*10,a;
+            do{a=min+pas*h.rnd(0,10)}while(a===0);
+            var k=Math.round(A(a)/pas),x0=xDroite(min,max,pas,0),xa=xDroite(min,max,pas,a);
+            var svg=ajoute(droite(min,max,a,pas),'<circle id="m" cx="'+x0+'" cy="34" r="10" fill="none" stroke="#fbbf24" stroke-width="3"/>');
+            return { titre: "Lire l’abscisse d’un point", r:a, etapes: [
+              { dit: "On cherche le nombre qui correspond au point A. On repère d’abord le 0.", svg: svg, lignes: ["Abscisse de A = ?"] },
+              { dit: "Combien vaut une graduation ? Regarde l’écart entre deux nombres écrits : "+n(pas)+".", lignes: ["1 graduation = [["+n(pas)+"]]"] },
+              { dit: "On part de 0 et on compte les graduations jusqu’à A : il y en a "+k+".", dureeAnime: Math.min(3,1+.3*k),
+                anime: function(s,e){ s.querySelector("#m").setAttribute("cx", x0+(xa-x0)*e) },
+                lignes: [pas===1?k+" graduations → distance "+n(A(a)):k+" graduations × "+n(pas)+" = "+n(A(a))] },
+              { dit: a<0?"A est à gauche de 0 : son abscisse est négative.":"A est à droite de 0 : son abscisse est positive.",
+                lignes: [a<0?"À gauche de 0 → signe [[−]]":"À droite de 0 → nombre [[positif]]"] },
+              { dit: "Piège : on compte à partir de 0, pas à partir du bord de la droite.", lignes: ["!!On compte depuis 0 !!"] },
+              { dit: "L’abscisse de A est "+n(a)+".", lignes: ["A({{"+n(a)+"}})"] } ] };
+          },
           gen: function(h){
             var pas=h.choix([1,1,2,0.5]),min=-pas*h.rnd(4,8),max=min+pas*10,a;
             do{a=min+pas*h.rnd(0,10)}while(a===0);
@@ -68,12 +112,36 @@
                      correction: "Une graduation vaut "+n(pas)+". A est "+(a<0?"à gauche":"à droite")+" de 0, à "+n(Math.abs(a))+" : son abscisse est "+n(a)+"." };
           } },
         { nom: "Opposé d’un nombre",
+          tuto: function(h){
+            var a=relatif(h,-9,9)+h.choix([0,0,.5]),M=Math.ceil(A(a))+1;
+            return { titre: "L’opposé d’un nombre", r:-a, etapes: [
+              { dit: "On cherche l’opposé de "+n(a)+".", lignes: ["Opposé de "+n(a)+" = ?"] },
+              { dit: "L’opposé est à la même distance de 0, mais de l’autre côté.",
+                svg: axe(-M,M,[{v:a,c:"#fbbf24"},{v:-a,c:"#7fdca8"}],function(X){return '<path d="M'+X(a)+' 30 Q'+X(0)+' 4 '+X(-a)+' 30" fill="none" stroke="#f9a8d4" stroke-width="2" stroke-dasharray="5 4"/>'}) },
+              { dit: "On garde la même distance à zéro : "+n(A(a))+".", lignes: ["Distance à zéro : [["+n(A(a))+"]]"] },
+              { dit: "On change seulement le signe.", lignes: [a<0?"~~−~~"+n(A(a))+" → "+n(A(a)):n(a)+" → −"+n(a)] },
+              { dit: "Piège : l’opposé n’est pas l’inverse. On ne fait pas 1 divisé par le nombre.", lignes: ["!!Opposé ≠ inverse!!"] },
+              { dit: "Vérification : un nombre plus son opposé, ça fait 0.", lignes: [ps(a)+" + "+ps(-a)+" = 0", "Opposé de "+n(a)+" = {{"+n(-a)+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.choix([relatif(h,-50,50),relatif(h,-9,9)+h.choix([0,.5,.2,.25])]);
             return { q: "Quel est l’opposé de "+n(a)+" ?", r:-a, pieges:[a,1/a],
                      correction: "L’opposé de "+n(a)+" est "+n(-a)+" : même distance à 0, de l’autre côté." };
           } },
         { nom: "Distance à zéro",
+          tuto: function(h){
+            var a=relatif(h,-12,12),M=Math.max(13,A(a)+1);
+            var svg=axe(-M,M,[{v:a}],function(X){return '<rect id="seg" x="'+Math.min(X(0),X(a))+'" y="37" width="0" height="10" rx="3" fill="#f472b6" opacity=".75"/>'});
+            return { titre: "La distance à zéro", r:A(a), etapes: [
+              { dit: "Quelle est la distance à zéro de "+n(a)+" ?", lignes: ["Distance à zéro de "+n(a)+" = ?"] },
+              { dit: "C’est le nombre d’unités entre 0 et "+n(a)+" sur la droite graduée.", svg: svg, dureeAnime: 2.2,
+                anime: function(s,e){ var r=s.querySelector("#seg"),x0=22+M*316/(2*M),xa=22+(a+M)*316/(2*M);
+                  r.setAttribute("x", Math.min(x0,x0+(xa-x0)*e)); r.setAttribute("width", A(xa-x0)*e) } },
+              { dit: "On compte : il y a "+A(a)+" unités.", lignes: ["De 0 à "+n(a)+" : [["+A(a)+"]] unités"] },
+              { dit: "Une distance n’est jamais négative : on enlève simplement le signe.", lignes: [a<0?"~~−~~"+A(a)+" → "+A(a):a+" reste "+a] },
+              { dit: "Piège : la distance à zéro de "+n(-A(a))+" n’est pas "+n(-A(a))+".", lignes: ["!!Une distance est toujours positive!!"] },
+              { dit: "La distance à zéro de "+n(a)+" est "+A(a)+".", lignes: ["Distance à zéro de "+n(a)+" = {{"+A(a)+"}}"] } ] };
+          },
           gen: function(h){
             var a=relatif(h,-30,30);
             return { q: "Quelle est la distance à zéro de "+n(a)+" ?", r:Math.abs(a), pieges:[-Math.abs(a),a+1],
@@ -83,6 +151,22 @@
 
       { groupe: "Se repérer, comparer", nom: "Repère du plan", image: "A(2 ; −3)", types: [
         { nom: "Lire les coordonnées",
+          tuto: function(h){
+            var x=relatif(h,-4,4),y=relatif(h,-4,4),u=24,c=6*u,px=c+x*u,py=c-y*u;
+            var svg=ajoute(repere(x,y),'<line id="vx" x1="'+px+'" y1="'+py+'" x2="'+px+'" y2="'+py+'" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6 4"/>'+
+              '<line id="vy" x1="'+px+'" y1="'+py+'" x2="'+px+'" y2="'+py+'" stroke="#7dd3fc" stroke-width="3" stroke-dasharray="6 4"/>');
+            var cc="("+n(x)+" ; "+n(y)+")";
+            return { titre: "Lire les coordonnées d’un point", r:cc, etapes: [
+              { dit: "On cherche les coordonnées du point A : deux nombres, dans un ordre précis.", svg: svg, lignes: ["A( … ; … )"] },
+              { dit: "D’abord l’abscisse : on descend (ou on monte) jusqu’à l’axe horizontal.", dureeAnime: 1.8,
+                anime: function(s,e){ s.querySelector("#vx").setAttribute("y2", py+(c-py)*e) },
+                lignes: ["Abscisse : [["+n(x)+"]]"] },
+              { dit: "Puis l’ordonnée : on va jusqu’à l’axe vertical.", dureeAnime: 1.8,
+                anime: function(s,e){ s.querySelector("#vy").setAttribute("x2", px+(c-px)*e) },
+                lignes: ["Ordonnée : [["+n(y)+"]]"] },
+              { dit: "Piège : on n’inverse pas ! D’abord l’horizontale, puis la verticale.", lignes: ["!!(abscisse ; ordonnée)!!"] },
+              { dit: "Les coordonnées de A sont "+n(x)+" et "+n(y)+".", lignes: ["A{{"+cc+"}}"] } ] };
+          },
           gen: function(h){
             var x=relatif(h,-4,4),y=relatif(h,-4,4);
             var c=function(a,b){return "("+n(a)+" ; "+n(b)+")"};
@@ -94,17 +178,55 @@
 
       { groupe: "Se repérer, comparer", nom: "Comparer et ranger", image: "−5 &lt; −2", types: [
         { nom: "Comparer deux relatifs",
+          tuto: function(h){
+            var cas=h.choix(["signes","negatifs","negatifs"]),a,b;
+            if(cas==="signes"){a=-h.rnd(1,12);b=h.rnd(1,12);if(h.choix([true,false])){var t=a;a=b;b=t}}
+            else{do{a=-h.rnd(1,14);b=-h.rnd(1,14)}while(a===b)}
+            var sym=a<b?"&lt;":"&gt;",mi=Math.min(a,b),M=Math.max(A(a),A(b))+1;
+            var et=[
+              { dit: "On compare "+n(a)+" et "+n(b)+".", lignes: [n(a)+" … "+n(b)] },
+              { dit: "Sur une droite graduée, le plus petit est le plus à gauche.", svg: axe(-M,Math.max(M,3),[{v:a},{v:b,c:"#7dd3fc"}]) }];
+            if(cas==="signes")et.push(
+              { dit: "Un nombre négatif est toujours plus petit qu’un nombre positif.", lignes: ["[["+n(mi)+"]] est négatif → le plus petit"] },
+              { dit: "Piège : ne compare pas seulement les chiffres, regarde d’abord le signe.", lignes: ["!!Négatif &lt; positif, toujours!!"] });
+            else et.push(
+              { dit: "Deux négatifs : le plus petit est celui qui est le plus loin de zéro.", lignes: ["Distances à zéro : "+A(a)+" et "+A(b), "[["+n(mi)+"]] est le plus loin de 0"] },
+              { dit: "Piège : "+A(mi)+" est plus grand que "+A(Math.max(a,b))+", mais "+n(mi)+" est plus petit que "+n(Math.max(a,b))+".", lignes: ["!!Chez les négatifs, l’ordre s’inverse!!"] });
+            et.push({ dit: "Donc "+n(a)+" "+sym+" "+n(b)+".", lignes: [n(a)+" {{"+sym+"}} "+n(b)] });
+            return { titre: "Comparer deux nombres relatifs", etapes: et };
+          },
           gen: function(h){
             var a=relatif(h,-20,20),b=h.choix([-a,relatif(h,-20,20),a+h.choix([-1,1])]);
             if(a<0&&b<0)return compare(h,a,b,"Deux négatifs : le plus petit est celui qui est le plus loin de zéro.");
             return compare(h,a,b,a*b<0?"Un nombre négatif est plus petit qu’un nombre positif.":"On compare les deux nombres sur la droite graduée.");
           } },
         { nom: "Comparer des décimaux relatifs",
+          tuto: function(h){
+            var a=-(h.rnd(10,99)/10),b=-(h.rnd(10,99)/10);if(a===b)b-=0.1;b=Math.round(b*10)/10;
+            var sym=a<b?"&lt;":"&gt;",mi=Math.min(a,b),ma=Math.max(a,b);
+            return { titre: "Comparer deux décimaux négatifs", etapes: [
+              { dit: "On compare "+n(a)+" et "+n(b)+" : deux nombres négatifs.", lignes: [n(a)+" … "+n(b)] },
+              { dit: "On regarde leurs distances à zéro, sans le signe.", lignes: ["Distances : "+n(A(a))+" et "+n(A(b))] },
+              { dit: "On compare la partie entière, puis les dixièmes.", lignes: ["[["+n(A(mi))+"]] &gt; "+n(A(ma))] },
+              { dit: "Le plus loin de zéro est le plus petit : l’ordre s’inverse.", lignes: ["!!Plus loin de 0 = plus petit!!"] },
+              { dit: "Donc "+n(a)+" "+sym+" "+n(b)+".", lignes: [n(a)+" {{"+sym+"}} "+n(b)] } ] };
+          },
           gen: function(h){
             var a=-(h.rnd(10,99)/10),b=-(h.rnd(10,99)/10);if(a===b)b-=0.1;
             return compare(h,a,b,"Entre deux négatifs, le plus petit est celui qui a la plus grande distance à zéro.");
           } },
         { nom: "Le plus petit",
+          tuto: function(h){
+            var l;do{l=[];while(l.length<4){var x=relatif(h,-15,15);if(l.indexOf(x)<0)l.push(x)}}while(l.filter(function(x){return x<0}).length<2||l.every(function(x){return x<0}));
+            var m=Math.min.apply(null,l),neg=l.filter(function(x){return x<0});
+            return { titre: "Trouver le plus petit nombre", r:n(m), etapes: [
+              { dit: "Quel est le plus petit de ces nombres ?", lignes: [l.map(n).join(" ; ")] },
+              { dit: "Les négatifs sont plus petits que les positifs : on barre les positifs.", lignes: [l.map(function(x){return x>0?"~~"+n(x)+"~~":n(x)}).join(" ; ")] },
+              { dit: "Parmi les négatifs, le plus petit est le plus loin de zéro.", lignes: ["Distances : "+neg.map(function(x){return n(x)+" → "+A(x)}).join(" ; ")] },
+              { dit: "Le plus loin de zéro, c’est "+n(m)+".", lignes: ["[["+n(m)+"]] est le plus à gauche"] },
+              { dit: "Piège : ce n’est pas le nombre avec le plus petit chiffre, c’est le plus à gauche.", lignes: ["!!Le plus petit = le plus à gauche!!"] },
+              { dit: "Le plus petit nombre est "+n(m)+".", lignes: ["Le plus petit : {{"+n(m)+"}}"] } ] };
+          },
           gen: function(h){
             var l=[];while(l.length<4){var x=relatif(h,-15,15);if(l.indexOf(x)<0)l.push(x)}
             var m=Math.min.apply(null,l);
@@ -115,12 +237,36 @@
 
       { groupe: "Additionner, soustraire", nom: "Additionner des relatifs", image: "−3+5", types: [
         { nom: "Même signe",
+          tuto: function(h){
+            var sg=h.choix([1,-1,-1]),a=sg*h.rnd(2,15),b=sg*h.rnd(2,15),e=ps(a)+" + "+ps(b);
+            var et=[
+              { dit: "On calcule "+e+".", lignes: [e] },
+              { dit: "Les deux nombres sont "+(sg<0?"négatifs":"positifs")+" : ils ont le même signe.", lignes: ["[["+ps(a)+"]] et [["+ps(b)+"]] : même signe"] },
+              { dit: "On additionne les distances à zéro.", lignes: [A(a)+" + "+A(b)+" = "+A(a+b)] },
+              { dit: "Et on garde le signe commun : "+(sg<0?"moins":"plus")+".", lignes: ["On garde le signe [["+(sg<0?"−":"+")+"]]"] }];
+            if(sg<0)et.push({ dit: "Piège : deux négatifs qu’on additionne ne donnent pas un positif !", lignes: ["!!(−) + (−) reste négatif!!"] });
+            et.push({ dit: "Donc "+e+" = "+n(a+b)+".", lignes: [e+" = {{"+n(a+b)+"}}"] });
+            return { titre: "Additionner deux relatifs de même signe", r:a+b, etapes: et };
+          },
           gen: function(h){
             var s=h.choix([1,-1]),a=s*h.rnd(1,30),b=s*h.rnd(1,30);
             return { q: ps(a)+" + "+ps(b)+" = ?", r:a+b, pieges:[-(a+b),a-b],
                      correction: "Même signe : on additionne les distances à zéro ("+Math.abs(a)+" + "+Math.abs(b)+" = "+Math.abs(a+b)+") et on garde le signe : "+n(a+b)+"." };
           } },
         { nom: "Signes contraires",
+          tuto: function(h){
+            var a=h.rnd(1,8),b=h.rnd(1,8);if(a===b)b=a<8?a+1:a-1;
+            if(h.choix([true,false]))a=-a;else b=-b;
+            var e=ps(a)+" + "+ps(b),g=A(a)>A(b)?a:b,X=function(v){return 22+(v+10)*316/20};
+            return { titre: "Additionner deux relatifs de signes contraires", r:a+b, etapes: [
+              { dit: "On calcule "+e+". Sur la droite graduée, on part de "+n(a)+".", lignes: [e], svg: axe(-10,10,[{v:a,id:"p"}]) },
+              { dit: "Ajouter "+ps(b)+", c’est avancer de "+A(b)+" vers la "+(b>0?"droite":"gauche")+".", dureeAnime: 2.4,
+                anime: function(s,t){ var x=X(a+b*t); s.querySelector("#p").setAttribute("cx",x); var l=s.querySelector("#pt"); l.setAttribute("x",x); l.textContent=n(Math.round(a+b*t)) } },
+              { dit: "On arrive à "+n(a+b)+". Sans dessin : les signes sont contraires, on soustrait les distances.", lignes: [Math.max(A(a),A(b))+" − "+Math.min(A(a),A(b))+" = "+A(a+b)] },
+              { dit: "Le signe est celui du nombre le plus loin de zéro : "+ps(g)+".", lignes: ["Signe de [["+ps(g)+"]] → "+(g<0?"−":"+")] },
+              { dit: "Piège : on n’additionne pas "+A(a)+" et "+A(b)+", car les signes sont contraires.", lignes: ["!!~~"+A(a)+" + "+A(b)+"~~ : non !!"] },
+              { dit: "Donc "+e+" = "+n(a+b)+".", lignes: [e+" = {{"+n(a+b)+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(1,30),b=h.rnd(1,30);if(a===b)b++;
             if(h.choix([true,false]))a=-a;else b=-b;
@@ -128,6 +274,16 @@
                      correction: "Signes contraires : on soustrait les distances à zéro ("+Math.max(Math.abs(a),Math.abs(b))+" − "+Math.min(Math.abs(a),Math.abs(b))+" = "+Math.abs(a+b)+") et on prend le signe de celui qui est le plus loin de zéro : "+n(a+b)+"." };
           } },
         { nom: "Écriture simplifiée",
+          tuto: function(h){
+            var a=relatif(h,-12,12),b=relatif(h,-12,12),q=n(a)+(b<0?" − "+n(-b):" + "+n(b)),R=regle(a,b);
+            return { titre: "Calculer avec l’écriture simplifiée", r:a+b, etapes: [
+              { dit: "On calcule "+q+".", lignes: [q] },
+              { dit: "Chaque signe va avec le nombre qui le suit : c’est une somme de deux relatifs.", lignes: ["= "+ps(a)+" + "+ps(b)] },
+              { dit: R.dit, lignes: [R.ligne] },
+              { dit: b<0?"Piège : le − devant "+(-b)+" appartient au nombre : c’est "+ps(b)+".":"Astuce : lis-le comme un compte : "+(a<0?"je dois "+A(a)+", je gagne "+b+".":"j’ai "+a+", je gagne "+b+"."),
+                lignes: [b<0?"!!− "+(-b)+" = "+ps(b)+"!!":"!!"+n(a)+" puis + "+b+"!!"] },
+              { dit: "Donc "+q+" = "+n(a+b)+".", lignes: [q+" = {{"+n(a+b)+"}}"] } ] };
+          },
           gen: function(h){
             var a=relatif(h,-20,20),b=relatif(h,-20,20);
             var q=n(a)+(b<0?" − "+n(-b):" + "+n(b));
@@ -135,6 +291,17 @@
                      correction: q+" = "+n(a+b)+"." };
           } },
         { nom: "Avec des décimaux",
+          tuto: function(h){
+            var a=relatif(h,-90,90)/10,b=relatif(h,-90,90)/10,v=Math.round((a+b)*10)/10,e=ps(a)+" + "+ps(b),meme=a*b>0;
+            var g=A(a)>=A(b)?a:b,p=A(a)>=A(b)?A(b):A(a);
+            return { titre: "Additionner des décimaux relatifs", r:v, etapes: [
+              { dit: "On calcule "+e+".", lignes: [e] },
+              { dit: meme?"Les deux nombres ont le même signe.":"Les signes sont contraires.", lignes: [meme?"Même signe → on [[additionne]] les distances":"Signes contraires → on [[soustrait]] les distances"] },
+              { dit: "On pose le calcul des distances à zéro, en alignant les virgules.", fait: [TUTO_VIDEO.T.pose(meme?"+":"−",meme?[A(a),A(b)]:[A(g),p])] },
+              { dit: meme?"On garde le signe commun.":"On prend le signe du plus loin de zéro : "+ps(g)+".", lignes: ["Signe : [["+((meme?a:g)<0?"−":"+")+"]]"] },
+              { dit: "Piège : aligne bien les virgules, les dixièmes sous les dixièmes.", lignes: ["!!Virgule sous virgule!!"] },
+              { dit: "Donc "+e+" = "+n(v)+".", lignes: [e+" = {{"+n(v)+"}}"] } ] };
+          },
           gen: function(h){
             var a=relatif(h,-90,90)/10,b=relatif(h,-90,90)/10,v=Math.round((a+b)*10)/10;
             return { q: ps(a)+" + "+ps(b)+" = ?", r:v, pieges:[-v,Math.round((a-b)*10)/10],
@@ -144,12 +311,31 @@
 
       { groupe: "Additionner, soustraire", nom: "Soustraire des relatifs", image: "2−(−5)", types: [
         { nom: "Soustraire, c’est ajouter l’opposé",
+          tuto: function(h){
+            var a=relatif(h,-12,12),b=relatif(h,-12,12),R=regle(a,-b);
+            return { titre: "Soustraire un nombre relatif", r:a-b, etapes: [
+              { dit: "On calcule "+ps(a)+" − "+ps(b)+".", lignes: [ps(a)+" {op|−} {b|"+ps(b)+"}"] },
+              { dit: "Soustraire, c’est ajouter l’opposé : le − devient +, et "+ps(b)+" devient "+ps(-b)+".",
+                fait: [TUTO_VIDEO.T.remplace("op","+","vert"), TUTO_VIDEO.T.remplace("b",ps(-b),"vert")] },
+              { dit: "Maintenant, c’est une addition. "+R.dit, lignes: [R.ligne] },
+              { dit: "Piège : on change le signe du deuxième nombre seulement, pas du premier.", lignes: ["!!Le 1<sup>er</sup> nombre ne bouge pas!!"] },
+              { dit: "Donc "+ps(a)+" − "+ps(b)+" = "+n(a-b)+".", lignes: [ps(a)+" − "+ps(b)+" = {{"+n(a-b)+"}}"] } ] };
+          },
           gen: function(h){
             var a=relatif(h,-20,20),b=relatif(h,-20,20);
             return { q: ps(a)+" − "+ps(b)+" = ?", r:a-b, pieges:[a+b,b-a],
                      correction: "Soustraire "+ps(b)+", c’est ajouter son opposé : "+ps(a)+" + "+ps(-b)+" = "+n(a-b)+"." };
           } },
         { nom: "Transformer en addition",
+          tuto: function(h){
+            var a=relatif(h,-12,12),b=relatif(h,-12,12),rep=ps(a)+" + "+ps(-b);
+            return { titre: "Transformer une soustraction en addition", r:rep, etapes: [
+              { dit: "On veut écrire "+ps(a)+" − "+ps(b)+" sous forme d’addition.", lignes: [ps(a)+" − "+ps(b)] },
+              { dit: "Le premier nombre reste comme il est.", lignes: ["[["+ps(a)+"]] ne change pas"] },
+              { dit: "Le − devient +, et le deuxième nombre devient son opposé.", lignes: ["− → +", ps(b)+" → [["+ps(-b)+"]]"] },
+              { dit: "Piège : on ne change pas le signe du premier nombre.", lignes: ["!!On change seulement le 2<sup>e</sup>!!"] },
+              { dit: "On obtient "+rep+".", lignes: [ps(a)+" − "+ps(b)+" = {{"+rep+"}}"] } ] };
+          },
           gen: function(h){
             var a=relatif(h,-20,20),b=relatif(h,-20,20);
             var choix=[ps(a)+" + "+ps(-b),ps(a)+" + "+ps(b),ps(-a)+" + "+ps(b),ps(-a)+" + "+ps(-b)];
@@ -157,6 +343,19 @@
                      correction: "On garde le premier nombre et on ajoute l’opposé du second : "+choix[0]+"." };
           } },
         { nom: "Écart de températures",
+          tuto: function(h){
+            var a=-h.rnd(2,9),b=h.rnd(2,12),X=function(v){return 22+(v+10)*316/24};
+            return { titre: "Calculer un écart de températures", r:b-a, etapes: [
+              { dit: "Le matin, il fait "+n(a)+" °C. L’après-midi, "+b+" °C. De combien la température a-t-elle augmenté ?",
+                svg: axe(-10,14,[{v:a,id:"p",nom:n(a)+" °C"}]), lignes: ["De "+n(a)+" °C à "+b+" °C"] },
+              { dit: "Un écart, c’est : arrivée moins départ.", lignes: ["Écart = "+b+" − "+ps(a)] },
+              { dit: "Sur le thermomètre : on monte de "+A(a)+" pour arriver à 0, puis encore de "+b+".", dureeAnime: 3,
+                anime: function(s,t){ var v=a+(b-a)*t,x=X(v); s.querySelector("#p").setAttribute("cx",x); var l=s.querySelector("#pt"); l.setAttribute("x",x); l.textContent=n(Math.round(v))+" °C" },
+                lignes: [A(a)+" + "+b] },
+              { dit: "Soustraire "+ps(a)+", c’est ajouter "+A(a)+".", lignes: ["= "+b+" + "+A(a)+" = [["+(b-a)+"]]"] },
+              { dit: "Piège : on ne fait pas "+b+" − "+A(a)+" : on traverse le 0 !", lignes: ["!!~~"+b+" − "+A(a)+"~~!!"] },
+              { dit: "La température a augmenté de "+(b-a)+" degrés.", lignes: ["Elle a augmenté de {{"+(b-a)+" °C}}"] } ] };
+          },
           gen: function(h){
             var a=relatif(h,-15,-1),b=h.rnd(1,20);
             return { q: "Le matin il fait "+n(a)+" °C, l’après-midi "+n(b)+" °C. De combien de degrés la température a-t-elle augmenté ?", r:b-a, pieges:[b+a,Math.abs(b+a)],
@@ -166,6 +365,19 @@
 
       { groupe: "Additionner, soustraire", nom: "Sommes de plusieurs relatifs", image: "−3+5−7", types: [
         { nom: "Suite d’additions et de soustractions",
+          tuto: function(h){
+            var l;do{l=[relatif(h,-12,12),relatif(h,-12,12),relatif(h,-12,12),relatif(h,-12,12)]}while(!l.some(function(x){return x>0})||!l.some(function(x){return x<0}));
+            var q=n(l[0])+l.slice(1).map(function(x){return x<0?" − "+(-x):" + "+x}).join(""),v=l.reduce(function(a,b){return a+b});
+            var P=l.filter(function(x){return x>0}),N=l.filter(function(x){return x<0});
+            var sp=P.reduce(function(a,b){return a+b},0),sn=N.reduce(function(a,b){return a+b},0),R=regle(sp,sn);
+            return { titre: "Une suite d’additions et de soustractions", r:v, etapes: [
+              { dit: "On calcule "+q+". Chaque signe va avec le nombre qui le suit.", lignes: [q] },
+              { dit: "On regroupe les nombres positifs.", lignes: ["Positifs : "+P.join(" + ")+" = [["+sp+"]]"] },
+              { dit: "Puis les nombres négatifs.", lignes: ["Négatifs : "+N.map(n).join(" ")+" → [["+n(sn)+"]]"] },
+              { dit: "Il reste "+sp+" et "+n(sn)+". "+R.dit, lignes: [R.ligne] },
+              { dit: "Piège : le signe devant un nombre lui appartient. « − "+(-N[0])+" » va avec les négatifs.", lignes: ["!!− "+(-N[0])+" est un nombre négatif!!"] },
+              { dit: "Donc "+q+" = "+n(v)+".", lignes: [q+" = {{"+n(v)+"}}"] } ] };
+          },
           gen: function(h){
             var l=[relatif(h,-15,15),relatif(h,-15,15),relatif(h,-15,15),relatif(h,-15,15)];
             var q=n(l[0])+l.slice(1).map(function(x){return x<0?" − "+(-x):" + "+x}).join("");
@@ -175,6 +387,16 @@
                      correction: "On regroupe : les positifs font "+pos+", les négatifs "+n(neg)+", donc "+pos+" "+(neg<0?"− "+(-neg):"+ 0")+" = "+n(v)+"." };
           } },
         { nom: "Compléter une addition à trou",
+          tuto: function(h){
+            var a=relatif(h,-12,12),x=relatif(h,-12,12),b=a+x;
+            return { titre: "Compléter une addition à trou", r:x, etapes: [
+              { dit: "On cherche le nombre qui manque : "+n(a)+" + … = "+n(b)+".", lignes: [n(a)+" + … = "+n(b)] },
+              { dit: "Le nombre cherché, c’est l’arrivée moins le départ.", lignes: ["… = "+n(b)+" − "+ps(a)] },
+              { dit: "Soustraire, c’est ajouter l’opposé.", lignes: ["… = "+ps(b)+" + "+ps(-a)+" = [["+n(x)+"]]"] },
+              { dit: "On vérifie en remplaçant le trou.", lignes: [n(a)+" + "+ps(x)+" = "+n(b)+" ✓"] },
+              { dit: "Piège : ne fais pas "+n(b)+" + "+ps(a)+" : on enlève le départ, on ne l’ajoute pas.", lignes: ["!!Arrivée − départ!!"] },
+              { dit: "Le nombre qui manque est "+n(x)+".", lignes: [n(a)+" + {{"+ps(x)+"}} = "+n(b)] } ] };
+          },
           gen: function(h){
             var a=relatif(h,-20,20),x=relatif(h,-20,20),b=a+x;
             return { q: n(a)+" + … = "+n(b), r:x, pieges:[-x,b+a],

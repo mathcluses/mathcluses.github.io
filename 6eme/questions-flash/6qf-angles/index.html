@@ -26,6 +26,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/rapporteur.js"></script>
 <script>
@@ -44,7 +45,8 @@
         var a=mesure(h,precis);
         return { q: mode==="lire"?"Quelle est la mesure de cet angle ?":"Trace un angle <b>xOB</b> de <b>"+a+"°</b>.",
                  r: a+"°", widget: RP.atelier({mode:mode,cible:a,niveau:niveau}) };
-      }
+      },
+      tuto: function(h){return tutoRapporteur(h,mode,niveau,precis)}
     };
   }
   // Lire « sans partir de 0 » (niveau 1) : rapporteur posé droit, demi-droites sur deux graduations (ex. 40 et 140 → 100°)
@@ -53,7 +55,8 @@
     gen: function(h){
       var a=h.rnd(4,26)*5, b=h.rnd(3,(170-a)/5)*5;   // mesure de 20° à 130°, première demi-droite sur 15° ou plus
       return { q: "Quelle est la mesure de cet angle ?", r: a+"°", widget: RP.atelier({mode:"lire",cible:a,niveau:1,debut:b}) };
-    }
+    },
+    tuto: function(h){return tutoSansZero(h)}
   };
   // Moitié rond, moitié précis (le moteur répartit les questions équitablement entre les types de la liste)
   function moitie(mode,niveau){return [atelier(mode,niveau),atelier(mode,niveau,true)]}
@@ -78,9 +81,9 @@
   }
   function nature(nom){
     var n=NATURES.filter(function(x){return x.nom===nom})[0];
-    return { nom:"Reconnaître un angle "+nom, horsTest:true, gen:function(h){return questionNature(h,n)} };
+    return { nom:"Reconnaître un angle "+nom, horsTest:true, gen:function(h){return questionNature(h,n)}, tuto:function(h){return tutoNature(h,n)} };
   }
-  var auHasard={ nom:"Reconnaître un angle nul, aigu, droit, obtus, plat ou plein", gen:function(h){return questionNature(h)} };
+  var auHasard={ nom:"Reconnaître un angle nul, aigu, droit, obtus, plat ou plein", gen:function(h){return questionNature(h)}, tuto:function(h){return tutoNature(h)} };
   // Une série de 15 : au moins 4 aigus et 4 obtus (le plus important), 1 nul, 1 droit, 1 plat, 1 plein, et 3 au hasard
   // (le moteur répartit les 15 questions entre les 15 types de la liste : chacun sort une fois, dans le désordre).
   var aigu=nature("aigu"),obtus=nature("obtus");
@@ -199,6 +202,238 @@
       return qCalc(h,l,{d0:h.rnd(-20,20)},x,[T-a,Math.round((T-a)/(n+1)),a,Math.round(T/n)],
         (plat?"Angle plat : 180°":"Tour complet : 360°")+". "+T+" − "+a+" = "+(T-a)+", partagé en "+n+" angles égaux : "+(T-a)+" ÷ "+n+" = "+x+"°.")}}
   ];
+
+  // ===== TUTOS VIDÉO (moteur ../commun/tuto-video.js) : une animation pas à pas par type de questions =====
+  // Chaque tuto tire son propre exemple (h, comme gen) ; la dernière étape donne la réponse en {{…}}.
+  function E(dit,lignes,svg,duree,efface){var e={dit:dit,lignes:lignes||[],duree:duree||5};if(svg)e.svg=svg;if(efface)e.efface=true;return e}
+  function pleineLargeur(svg){return svg.replace(/ width="\d+"/,' width="100%"')}
+  function natureDe(a){return a===0?"nul":a<90?"aigu":a===90?"droit":a<180?"obtus":a===180?"plat":"plein"}
+  // Figure « rapporteur » d'un tuto : O en (0, 0) ; [Ox) vers la droite (ou la gauche si o.gauche) ; toute la scène penchée de o.penche.
+  //  o.rap : {dx, dy, rot} position et rotation du rapporteur (null : pas de rapporteur) ; o.y : 2e côté [Oy) ;
+  //  o.arc : arc de 0 jusqu'à la mesure ; o.B : point B ; o.OB : demi-droite [OB) tracée ; o.lbl : mesure écrite au bout de l'arc ;
+  //  o.debut : (sans partir de 0) les côtés passent par les graduations o.debut et o.debut + o.a
+  function figRapp(o){
+    var a=o.a,sens=o.gauche?-1:1,t0=o.debut!=null?o.debut:o.gauche?180:0,d2=t0+sens*a,s='',L=200;
+    if(o.rap)s+='<g transform="translate('+o.rap.dx+' '+o.rap.dy+') rotate('+fx(-o.rap.rot)+')">'+RP.dessin(160,true)+'</g>';
+    if(o.arc){var lo=Math.min(t0,d2),hi=Math.max(t0,d2);s+=arc(176,lo,hi,"rp-arc")}
+    var x=p(L,t0);s+='<line class="rp-rayon" x1="0" y1="0" x2="'+fx(x[0])+'" y2="'+fx(x[1])+'"/>';
+    var y=p(L,d2);
+    if(o.y)s+='<line class="rp-rayon" x1="0" y1="0" x2="'+fx(y[0])+'" y2="'+fx(y[1])+'"/>';
+    if(o.OB)s+='<line class="tr-trace" x1="0" y1="0" x2="'+fx(y[0])+'" y2="'+fx(y[1])+'"/>';
+    // lettres en plus gros (la figure est réduite) ; B et y à l'intérieur de l'angle, la mesure à l'extérieur
+    function lettre(r,d,t){var q=p(r,d);return '<text class="ca-txt" style="font-size:28px" x="'+fx(q[0])+'" y="'+fx(q[1]+9)+'">'+t+'</text>'}
+    if(o.B){var b=p(170,d2);s+='<circle class="rp-sommet" cx="'+fx(b[0])+'" cy="'+fx(b[1])+'" r="6"/>'+lettre(198,d2-sens*7,"B")}
+    s+='<circle class="rp-sommet" r="5"/>'+lettre(30,t0+sens*a/2+180,"O");
+    if(o.debut==null)s+=lettre(L+8,t0-sens*8,"x");
+    if(o.y&&o.debut==null)s+=lettre(L+8,d2-sens*8,"y");
+    if(o.lbl){var q=p(214,d2+sens*(o.debut==null?9:0));s+='<text class="ca-txt ca-inc" style="font-size:30px" x="'+fx(q[0])+'" y="'+fx(q[1]+10)+'">'+o.lbl+'</text>'}
+    return '<svg viewBox="-255 -255 510 405" width="100%" role="img" aria-label="rapporteur"><g transform="rotate('+fx(-(o.penche||0))+')">'+s+'</g></svg>';
+  }
+  // Lire la graduation : rond (« sur 40 ») ou précis (« 60, puis 2 petits traits »)
+  function lecture(a){var d=Math.floor(a/10)*10,u=a-d;
+    return u===0?"pile sur la graduation [["+a+"]]":"après [["+d+"]] : "+u+" petit"+(u>1?"s":"")+" trait"+(u>1?"s":"")+" de plus, donc "+d+" + "+u+" = [["+a+"]]"}
+  function verifNature(a){var n=natureDe(a);
+    return n==="aigu"?"Je vérifie : l’angle est aigu, sa mesure est bien plus petite que 90°.":n==="obtus"?"Je vérifie : l’angle est obtus, sa mesure est bien plus grande que 90°.":"Je vérifie : c’est un angle droit, 90°."}
+  // LIRE ou TRACER au rapporteur, niveaux 1 à 3
+  function tutoRapporteur(h,mode,niveau,precis){
+    var lire=mode==="lire",a=mesure(h,precis),gauche=h.rnd(0,1)===1,penche=niveau===1?0:h.choix([-1,1])*h.rnd(12,30);
+    var tilt=h.choix([-1,1])*h.rnd(30,55),nomA=lire?"xOy":"xOB",et=[];
+    var base={a:a,gauche:gauche,penche:penche,y:lire};
+    function fig(o){var r={};for(var k in base)r[k]=base[k];for(k in o)r[k]=o[k];return figRapp(r)}
+    var ali={dx:0,dy:0,rot:0},cote=gauche?"à gauche":"à droite",grad=gauche?"intérieure":"extérieure";
+    var intro=lire?"Je veux mesurer l’angle "+nomA+".":"Je veux tracer l’angle "+nomA+" de "+a+"°, à partir de [Ox).";
+    if(niveau===1){
+      et.push(E(intro+" Le rapporteur est déjà bien posé.",[lire?"Mesurer l’angle <b>xOy</b>":"Tracer <b>xOB</b> = "+a+"°",
+        "Centre du rapporteur sur le sommet [[O]]","Le 0 est sur le côté [[[Ox)]]"],fig({rap:ali}),6,true));
+    }else{
+      et.push(E(intro+(niveau===2?" Le rapporteur est sur O, mais de travers.":" Le rapporteur n’est pas encore placé."),
+        [lire?"Mesurer l’angle <b>xOy</b>":"Tracer <b>xOB</b> = "+a+"°"],fig({rap:niveau===2?{dx:0,dy:0,rot:tilt}:{dx:55,dy:50,rot:tilt}}),5,true));
+      if(niveau===3)et.push(E("1. Je place le centre du rapporteur pile sur le sommet O.",["1. Centre du rapporteur sur [[O]]"],fig({rap:{dx:0,dy:0,rot:tilt}}),5));
+      et.push(E((niveau===3?"2.":"1.")+" Je tourne le rapporteur : son bord droit passe par [Ox). Le 0 est sur [Ox).",
+        [(niveau===3?"2.":"1.")+" Je tourne : le 0 sur [[[Ox)]]","!!Le centre doit rester sur O pendant qu’on tourne.!!"],fig({rap:ali}),6));
+    }
+    et.push(E("[Ox) est "+cote+" : je lis la graduation "+grad+", celle qui part de 0 "+cote+".",
+      ["[Ox) "+cote+" → graduation [["+grad+"]]","!!Piège : l’autre graduation donne "+(180-a)+"°.!!"],null,6));
+    et.push(E(lire?"Je suis cette graduation depuis 0 jusqu’au côté [Oy).":"Je suis cette graduation depuis 0 jusqu’à "+a+", et je marque le point B.",
+      ["Graduation [["+grad+"]], depuis 0",(lire?"[Oy) passe ":"B se place ")+lecture(a)],fig(lire?{rap:ali,arc:true,lbl:a+"°"}:{rap:ali,arc:true,B:true,lbl:a+"°"}),7,true));
+    if(lire)et.push(E(verifNature(a)+" L’angle mesure "+a+"°.",[verifNature(a),"{{"+nomA+" = "+a+"°}}"],fig({arc:true,lbl:a+"°"}),6,true));
+    else et.push(E("J’enlève le rapporteur et je trace [OB) à la règle. "+verifNature(a),
+      ["Je trace [OB) à la règle",verifNature(a),"{{"+nomA+" = "+a+"°}}"],fig({arc:true,OB:true,B:true,lbl:a+"°"}),7,true));
+    return {titre:(lire?"Lire":"Tracer")+" un angle au rapporteur",r:a+"°",etapes:et};
+  }
+  // LIRE SANS PARTIR DE 0 : écart entre deux graduations
+  function tutoSansZero(h){
+    var a=h.rnd(4,26)*5,b=h.rnd(3,(170-a)/5)*5,c=a+b,base={a:a,debut:b,y:true,rap:{dx:0,dy:0,rot:0}};
+    function fig(o){var r={};for(var k in base)r[k]=base[k];for(k in o)r[k]=o[k];return figRapp(r)}
+    return {titre:"Lire un angle sans partir de 0",r:a+"°",etapes:[
+      E("Ici, aucun côté de l’angle n’est sur le 0 du rapporteur.",["Aucun côté sur le 0 : je calcule un [[écart]]"],fig({}),5,true),
+      E("Je lis la graduation extérieure sur le premier côté : "+b+".",["1er côté : [["+b+"]]"],null,5),
+      E("Sur l’autre côté, je garde la même graduation : "+c+".",["2e côté : [["+c+"]]","!!Garde la même graduation pour les deux côtés.!!"],null,6),
+      E("La mesure de l’angle, c’est l’écart entre les deux : je soustrais.",[c+" − "+b+" = [["+a+"]]","!!Piège : l’angle ne mesure pas "+c+"°.!!"],fig({arc:true,lbl:a+"°"}),7),
+      E("L’angle mesure "+a+"°.",["{{L’angle mesure "+a+"°}}"],null,4)
+    ]};
+  }
+  // NATURE D'UN ANGLE : comparer à 90° et à 180°
+  function tutoNature(h,n){
+    n=n||h.choix(NATURES);var a=n.mesure(h),dir=h.rnd(0,35)*10,fig=pleineLargeur(RP.figureAngle(a,dir));
+    var e1=p(110,dir+90),ref='<line class="tr-trace" x1="0" y1="0" x2="'+fx(e1[0])+'" y2="'+fx(e1[1])+'"/>';
+    var figRef=(n.nom==="aigu"||n.nom==="obtus")?fig.replace("</svg>",ref+"</svg>"):fig;
+    var regard={
+      nul:["Il n’y a qu’une seule demi-droite, et pas d’arc.","!!Ne confonds pas avec l’angle plein : lui a une flèche qui fait le tour.!!"],
+      aigu:["Je compare avec un angle droit (en pointillés) : il est plus [[fermé]].","!!Astuce : un coin de feuille fait un angle droit.!!"],
+      droit:["Le petit carré code un angle droit.","!!Le carré veut dire 90° : pas besoin de mesurer.!!"],
+      obtus:["Je compare avec un angle droit (en pointillés) : il est plus [[ouvert]].","!!Obtus, mais moins qu’un demi-tour (180°).!!"],
+      plat:["Les deux côtés sont alignés : c’est un demi-tour.","!!Ce n’est pas un angle nul : il y a deux demi-droites opposées.!!"],
+      plein:["La flèche fait un tour complet : 360°.","!!Ne confonds pas avec l’angle nul : lui n’a pas d’arc.!!"]
+    }[n.nom];
+    return {titre:"Reconnaître la nature d’un angle",r:n.nom,etapes:[
+      E("Pour reconnaître un angle, je le compare à un angle droit (90°) et à un angle plat (180°).",
+        ["[[nul]] : 0° · [[aigu]] : entre 0° et 90° · [[droit]] : 90°"],null,6,true),
+      E("Plus ouvert qu’un angle droit, c’est obtus. Un demi-tour, c’est plat. Un tour complet, c’est plein.",
+        ["[[obtus]] : entre 90° et 180° · [[plat]] : 180° · [[plein]] : 360°"],null,6),
+      E("Voici un exemple. Je regarde bien la figure.",["Mon exemple :"],fig,4,true),
+      E(regard[0].replace(/\[\[|\]\]/g,""),regard,figRef,6),
+      E("C’est un angle "+n.nom+".",["{{C’est un angle "+n.nom+"}} : "+n.def],null,6)
+    ]};
+  }
+  // CALCULER DES ANGLES : la figure de la question, puis le calcul pas à pas
+  // fig(parts, o) : figure du tuto ; sol(parts, r) : la même avec la réponse à la place du « ? »
+  function figT(parts,o){return pleineLargeur(figCalc(parts,o))}
+  function sol(parts,r){return parts.map(function(x){return x.txt==="?"?{m:x.m,txt:r+"°",droit:x.droit,traits:x.traits}:x})}
+  function solO(o,r){if(!o.tout||o.tout.txt!=="?")return o;return {d0:o.d0,tout:{txt:r+"°"}}}
+  function tCalc(titre,parts,o,r,etapes){
+    etapes[0].svg=figT(parts,o);etapes[0].efface=true;
+    var der=etapes[etapes.length-1];der.svg=figT(sol(parts,r),solO(o,r));
+    return {titre:titre,r:r+"°",etapes:etapes};
+  }
+  // soustraction de tête en deux temps : 180 − 73 = 180 − 70 − 3
+  function moinsDetail(T,a){var d=a-a%10,u=a%10;return u===0||d===0?T+" − "+a+" = "+(T-a):T+" − "+d+" = "+(T-d)+", puis "+(T-d)+" − "+u+" = "+(T-a)}
+  var TUTOS_CALC={
+    "Dans un angle droit":function(h){
+      var a=h.rnd(2,7)*10,r=90-a,l=melange([lab(a),inc(r)]),o={d0:h.rnd(-10,60),tout:{droit:true}};
+      return tCalc("Calculer un angle dans un angle droit",l,o,r,[
+        E("Le petit carré code un angle droit : il mesure 90°.",["Angle droit : [[90°]]"],null,5),
+        E("Il est partagé en deux angles : "+a+"° et l’angle cherché.",[a+" + ? = 90"],null,5),
+        E("Pour trouver l’angle cherché, j’enlève "+a+" à 90.",["? = 90 − "+a+" = [["+r+"]]","!!Piège : pas 180 − "+a+", ici c’est un angle droit.!!"],null,6),
+        E("Je vérifie : "+a+" + "+r+" = 90. L’angle mesure "+r+"°.",[a+" + "+r+" = 90 ✓","{{? = "+r+"°}}"],null,6)]);
+    },
+    "Dans un angle plat":function(h){
+      var a=h.rnd(2,16)*10,r=180-a,l=melange([lab(a),inc(r)]),o={d0:h.rnd(-20,20)};
+      return tCalc("Calculer un angle dans un angle plat",l,o,r,[
+        E("Les deux demi-droites extérieures sont alignées : c’est un angle plat, 180°.",["Alignées → angle plat : [[180°]]"],null,6),
+        E("L’angle plat est partagé en "+a+"° et l’angle cherché.",[a+" + ? = 180"],null,5),
+        E("J’enlève "+a+" à 180.",["? = 180 − "+a+" = [["+r+"]]","!!Piège : un angle plat fait 180°, pas 90°.!!"],null,6),
+        E("Je vérifie : "+a+" + "+r+" = 180. L’angle mesure "+r+"°.",[a+" + "+r+" = 180 ✓","{{? = "+r+"°}}"],null,6)]);
+    },
+    "Dans un angle plat, trois angles":function(h){
+      var a,b,r;do{a=h.rnd(2,10)*10;b=h.rnd(2,10)*10;r=180-a-b}while(r<20);
+      var l=melange([lab(a),lab(b),inc(r)]),o={d0:h.rnd(-20,20)};
+      return tCalc("Trois angles dans un angle plat",l,o,r,[
+        E("Les demi-droites extérieures sont alignées : les trois angles forment un angle plat, 180°.",["Angle plat : [[180°]]"],null,6),
+        E("J’additionne d’abord les deux angles connus.",[a+" + "+b+" = [["+(a+b)+"]]"],null,5),
+        E("Puis j’enlève ce total à 180.",["? = 180 − "+(a+b)+" = [["+r+"]]","!!Piège : il faut enlever les DEUX angles connus.!!"],null,6),
+        E("Je vérifie : "+a+" + "+b+" + "+r+" = 180. L’angle mesure "+r+"°.",[a+" + "+b+" + "+r+" = 180 ✓","{{? = "+r+"°}}"],null,6)]);
+    },
+    "Un angle droit dans un angle plat":function(h){
+      var a=h.rnd(2,7)*10,r=90-a,l=melange([{m:90,txt:"",droit:true},lab(a),inc(r)]),o={d0:h.rnd(-20,20)};
+      return tCalc("Un angle droit dans un angle plat",l,o,r,[
+        E("Les demi-droites extérieures sont alignées : angle plat, 180°. Le petit carré code un angle droit.",["Angle plat : [[180°]]","Angle droit : [[90°]]"],null,6),
+        E("J’enlève l’angle droit et l’angle de "+a+"° à 180.",["? = 180 − 90 − "+a],null,5),
+        E("180 − 90 = 90, puis 90 − "+a+" = "+r+".",["180 − 90 = 90","90 − "+a+" = [["+r+"]]","!!Piège : l’angle droit compte aussi, même sans nombre écrit.!!"],null,7),
+        E("Je vérifie : 90 + "+a+" + "+r+" = 180. L’angle mesure "+r+"°.",["90 + "+a+" + "+r+" = 180 ✓","{{? = "+r+"°}}"],null,6)]);
+    },
+    "Un tour complet":function(h){
+      var a,b,r;do{a=h.rnd(4,15)*10;b=h.rnd(4,15)*10;r=360-a-b}while(r<40||r>200);
+      var l=melange([lab(a),lab(b),inc(r)]),o={d0:h.rnd(0,359)};
+      return tCalc("Les angles d’un tour complet",l,o,r,[
+        E("Les angles font tout le tour du sommet : un tour complet mesure 360°.",["Tour complet : [[360°]]"],null,6),
+        E("J’additionne les angles connus.",[a+" + "+b+" = [["+(a+b)+"]]"],null,5),
+        E("Puis j’enlève ce total à 360.",["? = 360 − "+(a+b)+" = [["+r+"]]","!!Piège : un tour complet fait 360°, pas 180°.!!"],null,6),
+        E("Je vérifie : "+a+" + "+b+" + "+r+" = 360. L’angle mesure "+r+"°.",[a+" + "+b+" + "+r+" = 360 ✓","{{? = "+r+"°}}"],null,6)]);
+    },
+    "Angles égaux dans un angle droit, plat ou un tour":function(h){
+      var c=h.choix([[90,2],[90,3],[180,2],[180,3],[180,4],[180,6],[360,4]]),T=c[0],n=c[1],x=T/n,k=h.rnd(1,2),l=[];
+      for(var i=0;i<n;i++)l.push({m:x,txt:i===0?"?":"",traits:k});
+      var o={d0:h.rnd(-15,30),tout:T===90?{droit:true}:null};
+      var dit=T===90?"Le petit carré code un angle droit : 90°.":T===180?"Les demi-droites extérieures sont alignées : angle plat, 180°.":"Les angles font tout le tour : 360°.";
+      return tCalc("Partager en angles égaux",l,o,x,[
+        E(dit,["L’angle entier : [["+T+"°]]"],null,5),
+        E("Les angles ont le même codage : ils ont la même mesure. Je les compte : il y en a "+n+".",["Même codage → [["+n+"]] angles égaux"],null,6),
+        E("Je partage "+T+" en "+n+" parts égales : je divise.",["? = "+T+" ÷ "+n+" = [["+x+"]]","!!Piège : compte bien tous les angles égaux.!!"],null,6),
+        E("Je vérifie : "+n+" × "+x+" = "+T+". Chaque angle mesure "+x+"°.",[n+" × "+x+" = "+T+" ✓","{{? = "+x+"°}}"],null,6)]);
+    },
+    "Additionner des angles":function(h){
+      var n=h.rnd(2,3),l=[],t=0;for(var i=0;i<n;i++){var m=h.rnd(2,6)*10;l.push(lab(m));t+=m}
+      var o={d0:h.rnd(-20,40),tout:{txt:"?"}},ms=l.map(function(x){return x.m});
+      return tCalc("Additionner des angles",l,o,t,[
+        E("Le « ? » est sur le grand arc : c’est l’angle entier.",["? = l’angle [[entier]]"],null,5),
+        E("L’angle entier est formé de "+n+" angles côte à côte : j’additionne leurs mesures.",["? = "+ms.join(" + ")],null,6),
+        E("Je calcule.",[ms.join(" + ")+" = [["+t+"]]","!!Piège : le « ? » n’est pas un des petits angles.!!"],null,5),
+        E("L’angle entier mesure "+t+"°.",["{{? = "+t+"°}}"],null,4)]);
+    },
+    "Angle droit ou plat, toutes mesures":function(h){
+      var tot=h.choix([90,180]),a=tot===90?h.rnd(12,78):h.rnd(25,155),r=tot-a,l=melange([lab(a),inc(r)]),o={d0:h.rnd(-15,40),tout:tot===90?{droit:true}:null};
+      return tCalc("Angle droit ou plat : calculer",l,o,r,[
+        E(tot===90?"Le petit carré code un angle droit : 90°.":"Les demi-droites extérieures sont alignées : angle plat, 180°.",["L’angle entier : [["+tot+"°]]"],null,5),
+        E("J’enlève l’angle connu, "+a+"°.",["? = "+tot+" − "+a],null,5),
+        E("Je calcule de tête, en deux temps.",[moinsDetail(tot,a),"!!Piège : regarde bien si c’est 90° ou 180°.!!"],null,7),
+        E("Je vérifie : "+a+" + "+r+" = "+tot+". L’angle mesure "+r+"°.",[a+" + "+r+" = "+tot+" ✓","{{? = "+r+"°}}"],null,6)]);
+    },
+    "Un grand angle connu":function(h){
+      var T=h.rnd(70,170),a,b,r;do{a=h.rnd(15,70);b=h.rnd(15,70);r=T-a-b}while(r<15);
+      var l=melange([lab(a),lab(b),inc(r)]),o={d0:h.rnd(-20,30),tout:{txt:T+"°"}};
+      return tCalc("Un grand angle connu",l,o,r,[
+        E("Le grand arc indique l’angle entier : "+T+"°.",["L’angle entier : [["+T+"°]]"],null,5),
+        E("J’additionne d’abord les deux angles connus.",[a+" + "+b+" = [["+(a+b)+"]]"],null,5),
+        E("Puis j’enlève ce total à "+T+".",["? = "+T+" − "+(a+b)+" = [["+r+"]]","!!Piège : il faut enlever les DEUX angles connus.!!"],null,6),
+        E("Je vérifie : "+a+" + "+b+" + "+r+" = "+T+". L’angle mesure "+r+"°.",[a+" + "+b+" + "+r+" = "+T+" ✓","{{? = "+r+"°}}"],null,6)]);
+    },
+    "Additionner des angles, toutes mesures":function(h){
+      var n=h.rnd(2,3),l=[],t=0;do{l=[];t=0;for(var i=0;i<n;i++){var m=h.rnd(18,85);l.push(lab(m));t+=m}}while(t>200);
+      var o={d0:h.rnd(-20,40),tout:{txt:"?"}},ms=l.map(function(x){return x.m}),s2=ms[0]+ms[1];
+      var calc=[ms[0]+" + "+ms[1]+" = [["+s2+"]]"];if(n===3)calc.push(s2+" + "+ms[2]+" = [["+t+"]]");
+      return tCalc("Additionner des angles",l,o,t,[
+        E("Le « ? » est sur le grand arc : c’est l’angle entier.",["? = l’angle [[entier]]"],null,5),
+        E("L’angle entier est formé de "+n+" angles côte à côte : j’additionne.",["? = "+ms.join(" + ")],null,5),
+        E("J’additionne pas à pas.",calc.concat(["!!Attention aux retenues.!!"]),null,7),
+        E("L’angle entier mesure "+t+"°.",["{{? = "+t+"°}}"],null,4)]);
+    },
+    "Angles égaux : diviser":function(h){
+      var n=h.rnd(2,5),x,T;do{x=h.rnd(18,50);T=n*x}while(T>200||T<50);
+      if(h.rnd(1,3)===1){var c=h.choix([[90,[2,3,5,6]],[180,[2,3,4,5,6]],[360,[4,5,6,8]]]);T=c[0];n=h.choix(c[1]);x=T/n}
+      var k=h.rnd(1,2),l=[];for(var i=0;i<n;i++)l.push({m:x,txt:i===0?"?":"",traits:k});
+      var tout=T===360?null:T===90?{droit:true}:T===180?null:{txt:T+"°"},o={d0:h.rnd(-15,30),tout:tout};
+      var dit=T===360?"Les angles font tout le tour : 360°.":T===180?"Les demi-droites extérieures sont alignées : angle plat, 180°.":T===90?"Le petit carré code un angle droit : 90°.":"Le grand arc indique l’angle entier : "+T+"°.";
+      return tCalc("Angles égaux : diviser",l,o,x,[
+        E(dit,["L’angle entier : [["+T+"°]]"],null,5),
+        E("Même codage : les angles sont égaux. Je les compte : il y en a "+n+".",["Même codage → [["+n+"]] angles égaux"],null,6),
+        E("Je partage "+T+" en "+n+" parts égales : je divise.",["? = "+T+" ÷ "+n+" = [["+x+"]]","!!Piège : compte bien TOUS les angles codés.!!"],null,6),
+        E("Je vérifie : "+n+" × "+x+" = "+T+". Chaque angle mesure "+x+"°.",[n+" × "+x+" = "+T+" ✓","{{? = "+x+"°}}"],null,6)]);
+    },
+    "Angles égaux : multiplier":function(h){
+      var n=h.rnd(2,4),x=h.rnd(20,55),T=n*x,k=h.rnd(1,2),l=[];
+      for(var i=0;i<n;i++)l.push({m:x,txt:i===0?x+"°":"",traits:k});
+      var o={d0:h.rnd(-15,30),tout:{txt:"?"}},d=x-x%10,u=x%10;
+      var detail=u===0?n+" × "+x+" = [["+T+"]]":n+" × "+d+" = "+(n*d)+" et "+n+" × "+u+" = "+(n*u)+", donc [["+T+"]]";
+      return tCalc("Angles égaux : multiplier",l,o,T,[
+        E("Le « ? » est sur le grand arc : c’est l’angle entier.",["? = l’angle [[entier]]"],null,5),
+        E("Les "+n+" angles ont le même codage : ils mesurent tous "+x+"°.",["[["+n+"]] angles de [["+x+"°]]"],null,6),
+        E("Au lieu d’additionner "+n+" fois "+x+", je multiplie.",["? = "+n+" × "+x,detail,"!!Piège : un seul angle porte le nombre, mais tous sont égaux.!!"],null,7),
+        E("L’angle entier mesure "+T+"°.",["{{? = "+T+"°}}"],null,4)]);
+    },
+    "Angle plat ou tour complet, angles égaux":function(h){
+      var plat=h.rnd(0,1)===1,n=h.rnd(2,3),T=plat?180:360,a,x;
+      do{a=h.rnd(20,plat?120:200);x=(T-a)/n}while(x!==Math.round(x)||x<15||(plat&&a+n*x!==180));
+      var k=h.rnd(1,2),l=[lab(a)];for(var i=0;i<n;i++)l.push({m:x,txt:i===0?"?":"",traits:k});
+      var o={d0:h.rnd(-20,20)};
+      return tCalc("Angle plat ou tour : angles égaux",l,o,x,[
+        E(plat?"Les demi-droites extérieures sont alignées : angle plat, 180°.":"Les angles font tout le tour : 360°.",["L’angle entier : [["+T+"°]]"],null,5),
+        E("1. J’enlève l’angle connu : il reste la place des angles égaux.",[T+" − "+a+" = [["+(T-a)+"]]"],null,6),
+        E("2. Il y a "+n+" angles égaux (même codage) : je partage "+(T-a)+" en "+n+".",[(T-a)+" ÷ "+n+" = [["+x+"]]","!!Piège : n’oublie pas d’enlever "+a+"° avant de diviser.!!"],null,7),
+        E("Je vérifie : "+a+" + "+n+" × "+x+" = "+T+". Chaque angle égal mesure "+x+"°.",[a+" + "+n+" × "+x+" = "+T+" ✓","{{? = "+x+"°}}"],null,6)]);
+    }
+  };
+  calc1.concat(calc2).forEach(function(t){t.tuto=TUTOS_CALC[t.nom]});
 
   FLASH.chapitre({
     titre: "Angles",

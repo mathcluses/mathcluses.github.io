@@ -806,6 +806,8 @@
       $("parties").appendChild(b);
       // tutos animés de la partie (géométrie : commun/tuto.js), juste sous son bouton
       if(s.tutos&&window.TUTO)$("parties").appendChild(TUTO.boutons(s.tutos));
+      // tutos « vidéo » des types de la partie (commun/tuto-video.js), pas pour un test
+      if(window.TUTO_VIDEO&&!s.test&&!s.commeTest){var tv=TUTO_VIDEO.boutonsPartie(s);if(tv)$("parties").appendChild(tv)}
     });
 
     // Panneau « mes dernières séries » d'une partie : le niveau actuel expliqué, puis les 10 dernières séries
@@ -957,6 +959,7 @@
 
     var cour=null,serie=[],k=0,rep=[],fini=false,attente=null,affichee=0;   // cour : la partie (ou le test de titre) en cours
 
+    function enTest(){return !!(cour&&(cour.test||cour.commeTest||cour.permis))}   // test : pas de tuto
     // Une série : les questions sont réparties équitablement entre les types de la partie, puis mélangées.
     function nouvelleSerie(i){lancer(sections[i])}
     function lancer(s){
@@ -970,7 +973,7 @@
         var q,essais=0;
         do{q=t.gen(H);essais++}while(essais<10&&serie.some(function(p){return p.q===q.q}));  // pas deux fois la même question
         preparer(q);
-        q.type=t.nom;q.section=q.section||t.section;serie.push(q);
+        q.type=t.nom;q.typeDef=t;q.section=q.section||t.section;serie.push(q);
       });
       k=0;rep=[];
       $("accueil").className="hide";$("fin").className="hide";$("carte").className="card";
@@ -996,6 +999,8 @@
       var q=serie[k];fini=false;affichee=Date.now();
       $("prog").textContent="Question "+(k+1)+" / "+serie.length+((cour.test||cour.commeTest)&&q.section?" · "+q.section:cour.permis?" · "+cour.nom:"");
       $("q").innerHTML=q.q;
+      // bouton « ▶ Tuto » du type de la question (commun/tuto-video.js) ; jamais pendant un test
+      if(window.TUTO_VIDEO)TUTO_VIDEO.question(enTest()?null:q.typeDef,q);
       $("fb").className="";$("fb").innerHTML="";
       $("passer").className="muted passer hide";
       var z=$("zchoix");z.innerHTML="";
@@ -1045,6 +1050,8 @@
       // la correction s'affiche après une erreur, et aussi quand deux réponses étaient justes (pour le faire remarquer)
       fb.innerHTML='<span class="verdict">'+(o.verdict||(ok?"Bravo !":"Pas tout à fait."))+'</span>'+(montrer&&q.correction?'<div>'+q.correction+'</div>':"");
       if(!ok||o.montrer)$("passer").className="muted passer";
+      // après une erreur : « Revoir avec un tuto » (le passage automatique s'arrête pendant le tuto)
+      if(!ok&&!enTest()&&window.TUTO_VIDEO)TUTO_VIDEO.correction(fb,q.typeDef,q,function(){clearTimeout(attente)});
       majEchelle();
       // Sur téléphone, la correction arrive souvent sous le bas de l'écran : on la fait monter en douceur
       // (seulement si elle est cachée), et l'élève a alors plus de temps pour la lire.

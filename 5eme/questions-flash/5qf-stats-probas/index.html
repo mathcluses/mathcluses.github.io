@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/graphiques.js"></script>
 <script>
 (function(){
@@ -30,6 +31,32 @@
   }
   function table(l1,l2,t1,t2){return '<table class="tab-prop"><tr><th>'+t1+'</th>'+l1.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr><tr><th>'+t2+'</th>'+l2.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr></table>'}
 
+  // ----- pour les TUTOS (commun/tuto-video.js) -----
+  // diagramme en barres du tuto : graduations de 1 en 1, barre k en jaune, trait de lecture pointillé (lecture:true)
+  function barresT(lab,eff,k,lecture){
+    var m=Math.max.apply(null,eff),H=120,w=46,L=40+lab.length*w,s='<svg viewBox="0 0 '+L+' '+(H+40)+'" role="img" aria-label="diagramme en barres">';
+    for(var g=0;g<=m;g++){var y=H+10-g/m*H;s+='<line x1="30" y1="'+y+'" x2="'+(34+lab.length*w)+'" y2="'+y+'" stroke="#2c3760"/><text x="24" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="#e8ecff">'+g+'</text>'}
+    eff.forEach(function(e,i){var x=36+i*w,y=H+10-e/m*H;s+='<rect x="'+x+'" y="'+y+'" width="'+(w-14)+'" height="'+(e/m*H)+'" fill="'+(i===k?"#fbbf24":"#8f7bff")+'"/><text x="'+(x+(w-14)/2)+'" y="'+(H+28)+'" text-anchor="middle" font-size="12" fill="'+(i===k?"#fbbf24":"#e8ecff")+'" font-weight="'+(i===k?800:400)+'">'+lab[i]+'</text>'});
+    if(lecture){var yk=H+10-eff[k]/m*H;s+='<line x1="30" y1="'+yk+'" x2="'+(36+k*w)+'" y2="'+yk+'" stroke="#f472b6" stroke-width="2.5" stroke-dasharray="5 4"/><circle cx="30" cy="'+yk+'" r="9" fill="none" stroke="#f472b6" stroke-width="2.5"/>'}
+    return s+'</svg>';
+  }
+  // les 6 faces d'un dé, faces favorables en jaune (fav = liste des faces ; null = aucune)
+  function facesDe(fav){
+    var s='<svg viewBox="0 0 330 64" role="img" aria-label="les 6 faces du dé">';
+    for(var i=1;i<=6;i++){var x=8+(i-1)*54,ok=fav&&fav.indexOf(i)>=0;
+      s+='<rect x="'+x+'" y="8" width="44" height="44" rx="8" fill="'+(ok?"#fbbf24":"#1b2340")+'" stroke="#e8ecff" stroke-width="2"/><text x="'+(x+22)+'" y="38" text-anchor="middle" font-size="22" font-weight="800" fill="'+(ok?"#0b1020":"#e8ecff")+'">'+i+'</text>'}
+    return s+'</svg>';
+  }
+  // boules d'un sac : liste de [nombre, couleur] ; entoure : couleur à entourer
+  function sac(l,entoure){
+    var b=[];l.forEach(function(p){for(var i=0;i<p[0];i++)b.push(p[1])});
+    var par=Math.min(b.length,8),lg=Math.ceil(b.length/par),s='<svg viewBox="0 0 '+(par*38+12)+' '+(lg*38+12)+'" role="img" aria-label="boules du sac">';
+    b.forEach(function(c,i){var x=25+(i%par)*38,y=25+Math.floor(i/par)*38;
+      s+='<circle cx="'+x+'" cy="'+y+'" r="14" fill="'+c+'"/>'+(entoure===c?'<circle cx="'+x+'" cy="'+y+'" r="18" fill="none" stroke="#fbbf24" stroke-width="3"/>':'')});
+    return s+'</svg>';
+  }
+  function fr(a,b){return O.frac(a,b)}
+
   FLASH.chapitre({
     niveau: "5e",
     titre: "Statistiques et probabilités",
@@ -43,18 +70,50 @@
 
       { groupe: "Statistiques", nom: "Effectifs et fréquences", image: "12/25", types: [
         { nom: "Lire un diagramme",
+          tuto: function(h){
+            var lab=["Lun","Mar","Mer","Jeu","Ven"],jours=["lundi","mardi","mercredi","jeudi","vendredi"],eff=lab.map(function(){return h.rnd(1,9)}),i=h.rnd(0,4);
+            return { titre: "Lire un diagramme en barres", r:eff[i], etapes: [
+              { dit: "Ce diagramme donne le nombre de livres empruntés chaque jour. Combien le "+jours[i]+" ?", svg: barresT(lab,eff,-1), lignes: ["Livres empruntés le "+jours[i]+" : ?"] },
+              { dit: "On repère d’abord la barre du "+jours[i]+", en bas du diagramme.", svg: barresT(lab,eff,i), lignes: ["Barre « [["+lab[i]+"]] »"] },
+              { dit: "On part du haut de la barre et on va tout droit vers l’axe gradué, à gauche.", svg: barresT(lab,eff,i,true), lignes: ["Haut de la barre → axe vertical"] },
+              { dit: "On lit la graduation : "+eff[i]+".", lignes: ["Hauteur de la barre : [["+eff[i]+"]]"] },
+              { dit: "Piège : bien prendre la barre du bon jour, et lire la hauteur sur l’axe.", lignes: ["!!La valeur se lit sur l’axe vertical!!"] },
+              { dit: "Le "+jours[i]+", "+eff[i]+" livre"+(eff[i]>1?"s ont été empruntés":" a été emprunté")+".", lignes: ["{{"+eff[i]+" livre"+(eff[i]>1?"s":"")+"}}"] } ] };
+          },
           gen: function(h){
             var lab=["Lun","Mar","Mer","Jeu","Ven"],eff=lab.map(function(){return h.rnd(1,9)}),i=h.rnd(0,4);
             return { q: "Le diagramme donne le nombre de livres empruntés au CDI. Combien de livres le "+["lundi","mardi","mercredi","jeudi","vendredi"][i]+" ?"+barres(lab,eff), choix:[eff[i]].concat(eff,[eff[i]+1,eff[i]-1,eff[i]+2]).filter(function(x,k,t){return x>0&&t.indexOf(x)===k}).slice(0,6), r:eff[i],
                      correction: "On lit la hauteur de la barre : "+eff[i]+"." };
           } },
         { nom: "Effectif total",
+          tuto: function(h){
+            var lab=["0","1","2","3"],eff=lab.map(function(){return h.rnd(1,12)}),t=eff.reduce(function(a,b){return a+b}),s1=eff[0]+eff[1],s2=eff[2]+eff[3];
+            return { titre: "Calculer l’effectif total", r:t, etapes: [
+              { dit: "Ce tableau donne le nombre de frères et sœurs des élèves. Combien d’élèves en tout ?", lignes: [table(lab,eff,"Frères/sœurs","Effectif")] },
+              { dit: "L’effectif d’une valeur, c’est le nombre d’élèves qui ont cette valeur.", lignes: ["Ex. : [["+eff[1]+"]] élève"+(eff[1]>1?"s ont":" a")+" 1 frère ou sœur."] },
+              { dit: "L’effectif total, c’est la somme de tous les effectifs.", lignes: ["Total = "+eff.join(" + ")] },
+              { dit: "On additionne par paquets : "+eff[0]+" + "+eff[1]+" = "+s1+", puis "+eff[2]+" + "+eff[3]+" = "+s2+".", lignes: ["= "+s1+" + "+s2] },
+              { dit: "Piège : on n’additionne pas la première ligne. 0, 1, 2, 3 sont des valeurs, pas des élèves.", lignes: ["!!On additionne seulement les effectifs!!"] },
+              { dit: "Il y a "+t+" élèves en tout.", lignes: ["= {{"+t+" élèves}}"] } ] };
+          },
           gen: function(h){
             var lab=["0","1","2","3"],eff=lab.map(function(){return h.rnd(1,12)}),t=eff.reduce(function(a,b){return a+b});
             return { q: "Nombre de frères et sœurs des élèves d’une classe. Combien d’élèves en tout ?"+table(lab,eff,"Frères/sœurs","Effectif"), r:t, pieges:[t+1,t-2,eff.length],
                      correction: eff.join(" + ")+" = "+t+" élèves." };
           } },
         { nom: "Fréquence en pourcentage",
+          tuto: function(h){
+            var t,p,e;
+            do{t=h.choix([20,25,50]);p=h.choix([10,20,40,60,80,12,24,36]);e=t*p/100}while(e%1);
+            return { titre: "Une fréquence en pourcentage", r:p, etapes: [
+              { dit: "Sur "+t+" élèves, "+e+" mangent à la cantine. Quelle est la fréquence, en pourcentage ?", lignes: [e+" élèves sur "+t] },
+              { dit: "La fréquence, c’est l’effectif divisé par l’effectif total.", lignes: ["Fréquence = "+fr("effectif","effectif total")] },
+              { dit: "Ici : "+e+" divisé par "+t+".", lignes: ["Fréquence = "+fr("[["+e+"]]","[["+t+"]]")+" = "+e+" ÷ "+t+" = "+nb(e/t)] },
+              { dit: "Pour un pourcentage, on multiplie par 100.", lignes: [nb(e/t)+" × 100 = "+p] },
+              { dit: "Astuce : on peut aussi écrire la fraction sur 100.", lignes: [fr(e,t)+" = "+fr(e+" × "+(100/t),t+" × "+(100/t))+" = "+fr(p,100)] },
+              { dit: "Piège : l’effectif total va en bas de la fraction.", lignes: ["!!On divise par le total ("+t+"), pas l’inverse!!"] },
+              { dit: "La fréquence est "+p+" %.", lignes: ["{{"+p+" %}}"] } ] };
+          },
           gen: function(h){
             var t=h.choix([20,25,50]),p=h.choix([10,20,40,60,80,12,24,36]),e=t*p/100;
             if(e%1)return this.gen(h);
@@ -62,6 +121,17 @@
                      correction: "Fréquence = "+O.frac(e,t)+" = "+nb(e/t)+" = "+p+" %." };
           } },
         { nom: "Fréquence en fraction",
+          tuto: function(h){
+            var t,e,g;
+            do{t=h.rnd(12,30);e=h.rnd(2,t-2);g=pgcd(e,t)}while(g<2);
+            return { titre: "Une fréquence en fraction irréductible", etapes: [
+              { dit: e+" élèves sur "+t+" ont un chat. Quelle est la fréquence ? On la veut en fraction irréductible.", lignes: [e+" élèves sur "+t] },
+              { dit: "La fréquence, c’est l’effectif divisé par l’effectif total.", lignes: ["Fréquence = "+fr(e,"[["+t+"]]")] },
+              { dit: e+" et "+t+" sont tous les deux divisibles par "+g+".", lignes: [e+" = "+g+" × "+(e/g)+" et "+t+" = "+g+" × "+(t/g)] },
+              { dit: "On divise en haut et en bas par "+g+".", lignes: [fr(e+" ÷ "+g,t+" ÷ "+g)+" = "+fr(e/g,t/g)] },
+              { dit: "Piège : on simplifie jusqu’au bout. Ici, "+(e/g)+" et "+(t/g)+" n’ont plus de diviseur commun.", lignes: ["!!Irréductible : on ne peut plus simplifier!!"] },
+              { dit: "La fréquence est "+(e/g)+" sur "+(t/g)+".", lignes: ["Fréquence = {{"+fr(e/g,t/g)+"}}"] } ] };
+          },
           gen: function(h){
             var t=h.rnd(12,30),e=h.rnd(2,t-2),g=pgcd(e,t);
             return { q: e+" élèves sur "+t+" ont un chien. Quelle est la fréquence des élèves qui ont un chien (fraction irréductible) ?", fraction:[e/g,t/g], pieges:[[t-e,t],[e,t-e]].map(function(p){var k=pgcd(p[0],p[1]);return [p[0]/k,p[1]/k]}),
@@ -71,6 +141,21 @@
 
       { groupe: "Statistiques", nom: "Moyenne", image: "x̄", types: [
         { nom: "Moyenne d’une liste",
+          tuto: function(h){
+            var k,m,l;
+            do{k=h.rnd(3,5);m=h.rnd(8,15);l=[];
+              for(var i=0;i<k-1;i++)l.push(m+h.rnd(-5,5));
+              l.push(m*k-l.reduce(function(a,b){return a+b},0))}while(l[k-1]<0||l[k-1]>20);
+            var s=m*k;
+            return { titre: "Calculer une moyenne", r:m, etapes: [
+              { dit: "Voici les notes d’Inès. Quelle est sa moyenne ?", lignes: ["Notes : "+l.join(" ; ")] },
+              { dit: "Méthode : on additionne toutes les valeurs, puis on divise par le nombre de valeurs.", lignes: ["Moyenne = "+fr("somme des notes","nombre de notes")] },
+              { dit: "On calcule la somme des notes : "+s+".", lignes: ["Somme : "+l.join(" + ")+" = [["+s+"]]"] },
+              { dit: "On compte les notes : il y en a "+k+".", lignes: ["Nombre de notes : [["+k+"]]"] },
+              { dit: "On divise la somme par "+k+".", lignes: [s+" ÷ "+k+" = "+m] },
+              { dit: "Piège : on divise par le nombre de notes, pas par 20.", lignes: ["!!On divise par "+k+", pas par 20!!"] },
+              { dit: "La moyenne d’Inès est "+m+".", lignes: ["Moyenne = {{"+m+"}}"] } ] };
+          },
           gen: function(h){
             var k=h.rnd(3,5),m=h.rnd(8,15),l=[];
             for(var i=0;i<k-1;i++)l.push(m+h.rnd(-5,5));
@@ -81,12 +166,36 @@
                      correction: "Somme : "+l.join(" + ")+" = "+s+". Moyenne : "+s+" ÷ "+k+" = "+m+"." };
           } },
         { nom: "Moyenne avec des décimaux",
+          tuto: function(h){
+            var a=h.rnd(10,18),b;
+            do{b=h.rnd(8,18)}while((a+b)%2===0||b===a);
+            var s=a+b,m=s/2;
+            return { titre: "La moyenne de deux nombres", r:m, etapes: [
+              { dit: "Quelle est la moyenne de "+a+" et "+b+" ?", lignes: ["Moyenne de "+a+" et "+b+" = ?"] },
+              { dit: "Il y a deux nombres : on les additionne, puis on divise par 2.", lignes: ["Moyenne = ("+a+" + "+b+") ÷ 2"] },
+              { dit: "La somme fait "+s+".", lignes: ["= [["+s+"]] ÷ 2"] },
+              { dit: "La moitié de "+s+" : "+(s-1)/2+" et une demie, donc "+nb(m)+".", lignes: [s+" ÷ 2 = "+nb(m)] },
+              { dit: "Piège : ne pas oublier de diviser par 2 ! Vérifie : la moyenne est entre les deux nombres.", lignes: ["!!"+Math.min(a,b)+" < "+nb(m)+" < "+Math.max(a,b)+"!!"] },
+              { dit: "La moyenne est "+nb(m)+".", lignes: ["Moyenne = {{"+nb(m)+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(10,18),b=h.rnd(8,18);
             return { q: "Quelle est la moyenne de "+a+" et "+b+" ?", r:(a+b)/2, pieges:[a+b,(a+b)/2+1,Math.abs(a-b)/2],
                      correction: "("+a+" + "+b+") ÷ 2 = "+(a+b)+" ÷ 2 = "+nb((a+b)/2)+"." };
           } },
         { nom: "Note manquante",
+          tuto: function(h){
+            var a,b,m,x;
+            do{a=h.rnd(8,16);b=h.rnd(8,16);m=h.rnd(10,14);x=3*m-a-b}while(x<0||x>20||x===m);
+            return { titre: "Trouver la note manquante", r:x, etapes: [
+              { dit: "Tom a eu "+a+" et "+b+". Quelle note lui faut-il au 3e contrôle pour avoir "+m+" de moyenne ?", lignes: ["Notes : "+a+" ; "+b+" ; ?", "Moyenne voulue : "+m] },
+              { dit: "Une moyenne de "+m+" sur 3 notes, c’est un total de 3 × "+m+".", lignes: ["Total nécessaire : 3 × "+m+" = [["+(3*m)+"]]"] },
+              { dit: "Les deux premières notes font déjà "+(a+b)+".", lignes: ["Déjà : "+a+" + "+b+" = [["+(a+b)+"]]"] },
+              { dit: "Il manque la différence.", lignes: [(3*m)+" − "+(a+b)+" = "+x] },
+              { dit: "On vérifie : ("+a+" + "+b+" + "+x+") ÷ 3 = "+(3*m)+" ÷ 3 = "+m+". C’est bon !", lignes: ["("+a+" + "+b+" + "+x+") ÷ 3 = "+m+" ✓"] },
+              { dit: "Piège : la note manquante n’est pas la moyenne "+m+".", lignes: ["!!On passe par le total!!"] },
+              { dit: "Il faut "+x+" au 3e contrôle.", lignes: ["Note manquante : {{"+x+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(8,16),b=h.rnd(8,16),m=h.rnd(10,14),x=3*m-a-b;
             if(x<0||x>20)return this.gen(h);
@@ -97,6 +206,23 @@
 
       { groupe: "Probabilités", nom: "Vocabulaire", image: "certain ?", types: [
         { nom: "Certain, possible, impossible",
+          tuto: function(h){
+            var c=h.choix([["obtenir 0 avec un dé à 6 faces","impossible","Aucune face du dé ne porte 0."],
+              ["obtenir un nombre plus petit que 10 avec un dé à 6 faces","certain","Toutes les faces (de 1 à 6) sont plus petites que 10."],
+              ["obtenir un nombre impair avec un dé à 6 faces","possible","Il y a des faces impaires (1, 3, 5), mais aussi des faces paires."],
+              ["tirer une boule noire dans un sac qui ne contient que des boules blanches","impossible","Il n’y a aucune boule noire dans le sac."],
+              ["tirer une boule blanche dans un sac qui ne contient que des boules blanches","certain","Toutes les boules du sac sont blanches."],
+              ["tirer une boule verte dans un sac de boules vertes et jaunes","possible","On peut tirer une verte, mais aussi une jaune."],
+              ["obtenir face en lançant une pièce","possible","La pièce peut tomber sur pile ou sur face."]]);
+            var p=c[1]==="certain"?"1":c[1]==="impossible"?"0":"entre 0 et 1";
+            return { titre: "Certain, possible ou impossible ?", r:c[1], etapes: [
+              { dit: "L’événement « "+c[0]+" » est-il certain, possible ou impossible ?", lignes: ["« "+c[0]+" »"] },
+              { dit: "Certain : il se produit à coup sûr. Impossible : il ne peut jamais se produire.", lignes: ["[[Certain]] : à coup sûr → probabilité 1", "[[Impossible]] : jamais → probabilité 0"] },
+              { dit: "Possible : il peut se produire, ou ne pas se produire.", lignes: ["[[Possible]] : peut-être → entre 0 et 1"] },
+              { dit: "On regarde toutes les issues. "+c[2], lignes: [c[2]] },
+              { dit: "Piège : « possible » ne veut pas dire « certain ». Une seule issue contraire suffit.", lignes: ["!!Une issue contraire → pas certain!!"] },
+              { dit: "L’événement est "+c[1]+". Sa probabilité : "+p+".", lignes: ["{{"+c[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["obtenir 7 avec un dé à 6 faces","impossible"],["obtenir un nombre entre 1 et 6 avec un dé à 6 faces","certain"],["obtenir 6 avec un dé à 6 faces","possible"],
               ["tirer une boule rouge dans un sac qui ne contient que des boules bleues","impossible"],["tirer une boule bleue dans un sac qui ne contient que des boules bleues","certain"],["obtenir pile en lançant une pièce","possible"]]);
@@ -104,6 +230,17 @@
                      correction: c[1]==="certain"?"Il se produit à coup sûr : certain (probabilité 1).":c[1]==="impossible"?"Il ne peut pas se produire : impossible (probabilité 0).":"Il peut se produire ou non : possible." };
           } },
         { nom: "Trois écritures d’une probabilité",
+          tuto: function(h){
+            var E=h.choix([[1,2,"0,5",50],[1,4,"0,25",25],[3,4,"0,75",75],[1,5,"0,2",20],[2,5,"0,4",40],[3,5,"0,6",60],[4,5,"0,8",80],[1,10,"0,1",10],[3,10,"0,3",30],[7,10,"0,7",70],[1,20,"0,05",5]]);
+            var k=100/E[1],ch=E[0]+" chance"+(E[0]>1?"s":"")+" sur "+E[1];
+            return { titre: "Fraction, décimal, pourcentage", r:E[3], etapes: [
+              { dit: "Un événement a "+ch+" de se réaliser. Écrivons sa probabilité de trois façons.", lignes: ["« "+ch+" »"] },
+              { dit: "En fraction : "+E[0]+" sur "+E[1]+".", lignes: ["Fraction : [["+fr(E[0],E[1])+"]]"] },
+              { dit: "On écrit la fraction sur 100 : on multiplie en haut et en bas par "+k+".", lignes: [fr(E[0],E[1])+" = "+fr(E[0]+" × "+k,E[1]+" × "+k)+" = "+fr(E[3],100)] },
+              { dit: E[3]+" sur 100, c’est "+E[3]+" %. Et en décimal, c’est "+E[2]+".", lignes: ["Pourcentage : [["+E[3]+" %]]", "Décimal : "+E[3]+" ÷ 100 = [["+E[2]+"]]"] },
+              { dit: "Piège : "+E[2]+" n’est pas "+E[3]+". Du décimal au pourcentage, on multiplie par 100.", lignes: ["!!"+E[2]+" × 100 = "+E[3]+" %!!"] },
+              { dit: "Les trois écritures donnent la même probabilité.", lignes: ["{{"+fr(E[0],E[1])+" = "+E[2]+" = "+E[3]+" %}}"] } ] };
+          },
           gen: function(h){
             var E=h.choix([[1,2,"0,5",50],[1,4,"0,25",25],[3,4,"0,75",75],[1,5,"0,2",20],[2,5,"0,4",40],[3,5,"0,6",60],[4,5,"0,8",80],[1,10,"0,1",10],[3,10,"0,3",30],[7,10,"0,7",70],[1,20,"0,05",5]]),f=h.rnd(0,3);
             var ch=function(a,b){return a+" chance"+(a>1?"s":"")+" sur "+b};
@@ -117,6 +254,22 @@
                      correction: O.frac(E[0],E[1])+" = "+E[0]+" ÷ "+E[1]+" = "+E[2]+" (soit "+E[3]+" %)." };
           } },
         { nom: "Échelle des probabilités",
+          tuto: function(h){
+            var ev=h.choix([["obtenir un nombre impair avec un dé à 6 faces",.5,"3 faces sur 6",[3,6]],["tirer un pique dans un jeu de 32 cartes (8 piques)",.25,"8 cartes sur 32",[8,32]],
+              ["ne pas tirer un pique dans un jeu de 32 cartes (8 piques)",.75,"24 cartes sur 32",[24,32]],["obtenir 0 avec un dé à 6 faces",0,"aucune face sur 6",[0,6]],
+              ["obtenir un nombre inférieur à 7 avec un dé à 6 faces",1,"6 faces sur 6",[6,6]],["tirer la boule bleue dans un sac de 1 boule bleue et 3 boules jaunes",.25,"1 boule sur 4",[1,4]],
+              ["tirer une boule jaune dans un sac de 1 boule bleue et 3 boules jaunes",.75,"3 boules sur 4",[3,4]],["obtenir face en lançant une pièce",.5,"1 côté sur 2",[1,2]]]);
+            var lettres=O.melange(["A","B","C","D","E"]),pos=[0,.25,.5,.75,1],r=lettres[pos.indexOf(ev[1])];
+            var ech=GRAPHE.echelle(pos.map(function(p,i){return [p,lettres[i]]})),xr=20+ev[1]*280;
+            var pf=ev[1]===0?"0":ev[1]===1?"1":ev[1]===.5?fr(1,2):fr(ev[1]*4,4),cal=ev[1]===0||ev[1]===1?pf:fr(ev[3][0],ev[3][1])+" = "+pf;
+            return { titre: "Placer une probabilité sur l’échelle", r:r, etapes: [
+              { dit: "Où placer la probabilité de « "+ev[0]+" » sur l’échelle ?", svg: ech, lignes: ["« "+ev[0]+" »"] },
+              { dit: "L’échelle va de 0 (impossible) à 1 (certain). Au milieu, ½ : une chance sur deux.", lignes: ["0 = impossible ; ½ = une chance sur 2 ; 1 = certain"] },
+              { dit: "On calcule la probabilité : "+ev[2]+".", lignes: ["Probabilité = [["+cal+"]]"] },
+              { dit: "Repère : ¼ est au milieu entre 0 et ½, et ¾ au milieu entre ½ et 1.", lignes: ["!!¼ et ¾ : les graduations sans nombre!!"] },
+              { dit: "On cherche la lettre placée à "+(ev[1]===.5?"½":ev[1]===.25?"¼":ev[1]===.75?"¾":ev[1])+".", svg: ech.replace(/<\/svg>$/,'<circle cx="'+xr+'" cy="32" r="14" fill="none" stroke="#7fdca8" stroke-width="3"/></svg>'), lignes: ["À "+pf+" : la lettre [["+r+"]]"] },
+              { dit: "C’est la lettre "+r+".", lignes: ["Réponse : {{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var ev=h.choix([["obtenir 7 avec un dé à 6 faces",0],["obtenir un nombre entre 1 et 6 avec un dé à 6 faces",1],["obtenir pile en lançant une pièce",.5],
               ["obtenir un nombre pair avec un dé à 6 faces",.5],["tirer un cœur dans un jeu de 32 cartes (8 cœurs)",.25],["ne pas tirer un cœur dans un jeu de 32 cartes (8 cœurs)",.75],
@@ -126,6 +279,17 @@
                      correction: "Sa probabilité est "+(ev[1]===0?"0 (impossible)":ev[1]===1?"1 (certain)":O.frac(ev[1]*4/(ev[1]===.5?2:1),ev[1]===.5?2:4))+" : c’est la lettre "+r+"." };
           } },
         { nom: "Probabilité entre 0 et 1",
+          tuto: function(h){
+            var c=h.choix([["1,2","1,2",false],["0,35","0,35",true],["−0,5","−0,5",false],["150 %","150 % = 1,5",false],["45 %","45 % = 0,45",true],[fr(3,2),fr(3,2)+" = 1,5",false],[fr(2,5),fr(2,5)+" = 0,4",true],["1","1",true]]);
+            var o=c[2]?"oui":"non";
+            return { titre: "Une probabilité est entre 0 et 1", r:o, etapes: [
+              { dit: "Le nombre affiché peut-il être une probabilité ?", lignes: ["[["+c[0]+"]] : probabilité ?"] },
+              { dit: "Règle : une probabilité est toujours comprise entre 0 et 1.", lignes: ["0 ≤ probabilité ≤ 1"] },
+              { dit: "En pourcentage, c’est entre 0 % et 100 %.", lignes: ["0 % ≤ probabilité ≤ 100 %"] },
+              { dit: "On écrit le nombre en décimal pour comparer, puis on regarde s’il est entre 0 et 1.", lignes: [c[1]+(c[2]?" : entre 0 et 1 ✓":" : pas entre 0 et 1 ✗")] },
+              { dit: "Piège : une probabilité n’est jamais négative, et jamais plus grande que 1.", lignes: ["!!Pas de négatif, pas plus de 1 (ni plus de 100 %)!!"] },
+              { dit: c[2]?"Oui, ce nombre peut être une probabilité.":"Non, ce nombre ne peut pas être une probabilité.", lignes: ["{{"+o+"}}"] } ] };
+          },
           gen: function(h){
             var p=h.choix(["1,5","−0,2","120 %","0,7","1/3","0"]),ok=["0,7","1/3","0"].indexOf(p)>=0;
             return { q: p+" peut-il être une probabilité ?", choix:["oui","non"], r:ok?"oui":"non",
@@ -135,18 +299,52 @@
 
       { groupe: "Probabilités", nom: "Calculer une probabilité", image: "1/6", types: [
         { nom: "Dé à 6 faces",
+          tuto: function(h){
+            var c=h.choix([["un nombre impair",[1,3,5]],["un 2",[2]],["un nombre supérieur ou égal à 5",[5,6]],["un multiple de 2",[2,4,6]],["un nombre inférieur à 3",[1,2]],["un diviseur de 6",[1,2,3,6]],["un nombre supérieur à 2",[3,4,5,6]]]);
+            var f=c[1].length,g=pgcd(f,6);
+            return { titre: "Probabilité avec un dé", etapes: [
+              { dit: "On lance un dé équilibré à 6 faces. Probabilité d’obtenir "+c[0]+" ?", svg: facesDe(null), lignes: ["Obtenir "+c[0]] },
+              { dit: "Le dé est équilibré : les 6 issues ont la même chance. Il y a 6 issues en tout.", lignes: ["Issues : 1, 2, 3, 4, 5, 6 → [[6]] issues"] },
+              { dit: "On colorie les issues favorables : "+c[1].join(", ")+".", svg: facesDe(c[1]), lignes: ["Favorables : "+c[1].join(" ; ")+" → [["+f+"]] issue"+(f>1?"s":"")] },
+              { dit: "Probabilité = nombre d’issues favorables sur nombre total d’issues.", lignes: ["P = "+fr(f,6)+(g>1?" = "+fr(f/g,6/g):"")] },
+              { dit: "Piège : on divise par 6, toutes les issues, pas par le nombre d’issues défavorables.", lignes: ["!!En bas : le nombre total d’issues (6)!!"] },
+              { dit: "La probabilité est "+(f/g)+" sur "+(6/g)+".", lignes: ["P = {{"+fr(f/g,6/g)+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["un nombre pair",3],["un 6",1],["un nombre supérieur à 4",2],["un multiple de 3",2],["un nombre inférieur ou égal à 4",4],["un nombre premier",3]]),g=pgcd(c[1],6);
             return { q: "On lance un dé équilibré à 6 faces. Quelle est la probabilité d’obtenir "+c[0]+" ?", fraction:[c[1]/g,6/g], pieges:[[1,c[1]===1?2:c[1]],[c[1],5]],
                      correction: c[1]+" issue"+(c[1]>1?"s":"")+" favorable"+(c[1]>1?"s":"")+" sur 6 : "+O.frac(c[1],6)+(g>1?" = "+O.frac(c[1]/g,6/g):"")+"." };
           } },
         { nom: "Urne",
+          tuto: function(h){
+            var r=h.rnd(1,6),b=h.rnd(1,6),v=h.rnd(0,4),t=r+b+v,g=pgcd(b,t);
+            var lst=[[r,"#f87171"],[b,"#60a5fa"]].concat(v?[[v,"#4ade80"]]:[]);
+            var desc=r+(r>1?" rouges, ":" rouge, ")+b+(b>1?" bleues":" bleue")+(v?" et "+v+(v>1?" vertes":" verte"):"");
+            return { titre: "Probabilité de tirer une boule", etapes: [
+              { dit: "Un sac contient "+desc+". On tire une boule au hasard. Probabilité qu’elle soit bleue ?", svg: sac(lst), lignes: ["Sac : "+desc] },
+              { dit: "Au hasard : chaque boule a la même chance d’être tirée. On compte toutes les boules.", lignes: ["Total : "+lst.map(function(p){return p[0]}).join(" + ")+" = [["+t+"]] boules"] },
+              { dit: "On compte les boules bleues : "+b+".", svg: sac(lst,"#60a5fa"), lignes: ["Bleues : [["+b+"]]"] },
+              { dit: "Probabilité = boules bleues sur total des boules.", lignes: ["P = "+fr(b,t)+(g>1?" = "+fr(b/g,t/g):"")] },
+              { dit: "Piège : en bas, c’est le total des boules ("+t+"), pas le nombre des autres boules ("+(t-b)+").", lignes: ["!!"+fr(b,t)+" et pas "+fr(b,t-b)+"!!"] },
+              { dit: "La probabilité de tirer une bleue est "+(b/g)+" sur "+(t/g)+".", lignes: ["P(bleue) = {{"+fr(b/g,t/g)+"}}"] } ] };
+          },
           gen: function(h){
             var r=h.rnd(1,8),b=h.rnd(1,8),v=h.rnd(0,5),t=r+b+v,g=pgcd(r,t);
             return { q: "Un sac contient "+r+(r>1?" boules rouges, ":" boule rouge, ")+b+(b>1?" bleues":" bleue")+(v?" et "+v+(v>1?" vertes":" verte"):"")+". On tire une boule au hasard. Probabilité qu’elle soit rouge ?", fraction:[r/g,t/g], pieges:[[r,b+v||1],[1,3]],
                      correction: r+(r>1?" boules rouges":" boule rouge")+" sur "+t+" boules : "+O.frac(r,t)+(g>1?" = "+O.frac(r/g,t/g):"")+"." };
           } },
         { nom: "Roue",
+          tuto: function(h){
+            var k=h.choix([4,5,6,8,10]),j=h.rnd(1,k-1),g=pgcd(j,k),cl=[];
+            for(var i=0;i<k;i++)cl.push(i<j?"bleu":i%2?"jaune":"rouge");
+            return { titre: "Probabilité avec une roue", etapes: [
+              { dit: "Une roue a "+k+" secteurs égaux, dont "+j+" bleu"+(j>1?"s":"")+". Probabilité de tomber sur du bleu ?", svg: GRAPHE.roue(cl), lignes: [k+" secteurs égaux, "+j+" bleu"+(j>1?"s":"")] },
+              { dit: "Les secteurs sont égaux : chaque secteur a la même chance d’être désigné par la flèche.", lignes: ["[["+k+"]] issues de même chance"] },
+              { dit: "On compte les secteurs bleus : "+j+".", lignes: ["Secteurs bleus (B) : [["+j+"]]"] },
+              { dit: "Probabilité = secteurs bleus sur nombre total de secteurs.", lignes: ["P = "+fr(j,k)+(g>1?" = "+fr(j/g,k/g):"")] },
+              { dit: "Piège : cela marche seulement si les secteurs sont de même taille.", lignes: ["!!Secteurs égaux → on compte les secteurs!!"] },
+              { dit: "La probabilité de tomber sur du bleu est "+(j/g)+" sur "+(k/g)+".", lignes: ["P(bleu) = {{"+fr(j/g,k/g)+"}}"] } ] };
+          },
           gen: function(h){
             var k=h.choix([4,5,8,10]),j=h.rnd(1,k-1),g=pgcd(j,k);
             return { q: "Une roue est partagée en "+k+" secteurs égaux, dont "+j+" sont jaunes. Quelle est la probabilité de tomber sur du jaune ?", fraction:[j/g,k/g], pieges:[[1,j],[k-j,k]].map(function(p){var q=pgcd(p[0],p[1]);return [p[0]/q,p[1]/q]}),

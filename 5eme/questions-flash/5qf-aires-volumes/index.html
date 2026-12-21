@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -60,6 +61,71 @@
     return s;
   }
 
+  // ----- pour les TUTOS (commun/tuto-video.js) -----
+  var JAUNE="#fbbf24",VERT="#7fdca8",ORANGE="#fb923c",BLEU="#7dd3fc",GRIS="#9aa6d4";
+  function svgF(w,hh,label,corps){return '<svg class="fig" viewBox="0 0 '+w+' '+hh+'" role="img" aria-label="'+label+'">'+corps+'</svg>'}
+  function lab(v){return /^[\d,]+$/.test(String(v))?v+" cm":v}
+  function txt(x,y,t,c,a,taille){return '<text x="'+x+'" y="'+y+'" text-anchor="'+(a||"middle")+'" font-weight="700" font-size="'+(taille||15)+'"'+(c?' fill="'+c+'"':'')+'>'+t+'</text>'}
+  function poly(pts,fill,extra){return '<polygon points="'+pts.map(function(p){return p.join(",")}).join(" ")+'" fill="'+(fill||"rgba(99,102,241,.3)")+'" stroke="#e8ecff" stroke-width="2"'+(extra||"")+'/>'}
+  function seg(a,b,c,pointille,ep){return '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+(c||"#e8ecff")+'" stroke-width="'+(ep||2)+'"'+(pointille?' stroke-dasharray="6 4"':'')+'/>'}
+  function angleDroit(x,y,s){return '<path d="M'+(x+s)+' '+y+' v'+(-s)+' h'+(-s)+'" fill="none" stroke="'+JAUNE+'" stroke-width="1.5"/>'}
+  // triangle : base b, hauteur ht (étiquettes) ; rect : rectangle « double » en pointillés
+  function figTri(b,ht,rect){
+    var s=rect?'<rect x="30" y="25" width="200" height="100" fill="rgba(251,146,60,.12)" stroke="'+ORANGE+'" stroke-width="2" stroke-dasharray="6 4"/>':'';
+    s+=poly([[30,125],[230,125],[95,25]])+seg([95,25],[95,125],JAUNE,true)+angleDroit(95,125,10);
+    s+=txt(130,145,lab(b),BLEU)+txt(102,82,lab(ht),JAUNE,"start");
+    return svgF(260,150,"triangle avec sa base et sa hauteur",s);
+  }
+  function figPara(b,ht,cote){
+    var s=poly([[30,120],[190,120],[240,35],[80,35]])+seg([80,35],[80,120],JAUNE,true)+angleDroit(80,120,10);
+    s+=txt(110,140,lab(b),BLEU)+txt(86,85,lab(ht),JAUNE,"start")+(cote?txt(226,85,lab(cote),GRIS,"start"):"");
+    return svgF(290,150,"parallélogramme avec un côté et la hauteur relative",s);
+  }
+  function figDisque(r,dia){
+    var s='<circle cx="130" cy="75" r="58" fill="rgba(99,102,241,.3)" stroke="#e8ecff" stroke-width="2"/><circle cx="130" cy="75" r="3" fill="#e8ecff"/>';
+    s+=dia?seg([72,75],[188,75],JAUNE,false,3)+txt(130,68,"D = "+(2*r)+" cm",JAUNE):seg([130,75],[188,75],JAUNE,false,3)+txt(194,80,"r = "+r+" cm",JAUNE,"start");
+    return svgF(dia?260:280,150,"disque",s);
+  }
+  // pavé droit en perspective (L, l, H : étiquettes, ou null)
+  function figPave(L,l,H,cube){
+    var w=cube?100:150,hh=cube?100:80,dx=cube?45:55,dy=cube?-35:-35,x0=62,y0=160-20-hh;
+    var A=[x0,y0+hh],B=[x0+w,y0+hh],C=[x0+w,y0],D=[x0,y0],E=[x0+dx,y0+dy],F=[x0+w+dx,y0+dy],G=[x0+w+dx,y0+hh+dy],K=[x0+dx,y0+hh+dy];
+    var s=poly([A,B,C,D],"rgba(99,102,241,.35)")+poly([D,C,F,E],"rgba(99,102,241,.2)")+poly([B,G,F,C],"rgba(99,102,241,.12)");
+    s+=seg(A,K,GRIS,true,1.5)+seg(K,G,GRIS,true,1.5)+seg(K,E,GRIS,true,1.5);
+    if(L!=null)s+=txt(x0+w/2,y0+hh+17,lab(L),BLEU);
+    if(H!=null)s+=txt(x0-6,y0+hh/2+5,lab(H),JAUNE,"end");
+    if(l!=null)s+=txt(x0+w+dx/2+8,y0+hh+dy/2+12,lab(l),VERT,"start");
+    return svgF(cube?280:330,160,cube?"cube":"pavé droit",s);
+  }
+  // prisme droit à base triangulaire
+  function figPrisme(b,ht,H){
+    var P=[[30,130],[110,130],[55,70]],d=[140,-40],Q=P.map(function(p){return [p[0]+d[0],p[1]+d[1]]});
+    var s=poly([P[1],Q[1],Q[2],P[2]],"rgba(99,102,241,.15)")+poly(P,"rgba(251,191,36,.35)");
+    s+=seg(P[0],Q[0],GRIS,true,1.5)+seg(Q[0],Q[1],GRIS,true,1.5)+seg(Q[0],Q[2],GRIS,true,1.5)+seg(P[2],Q[2])+seg(P[1],Q[1]);
+    if(b!=null)s+=seg(P[2],[55,130],JAUNE,true,1.5)+txt(70,148,lab(b),BLEU)+txt(50,105,lab(ht),JAUNE,"end",13);
+    if(H!=null)s+=txt(190,122,lab(H),VERT,"start");
+    return svgF(300,155,"prisme droit à base triangulaire",s);
+  }
+  function figCylindre(r,H){
+    var s='<path d="M60 40 V125 A70 18 0 0 0 200 125 V40" fill="rgba(99,102,241,.25)" stroke="#e8ecff" stroke-width="2"/>'+
+      '<path d="M60 125 A70 18 0 0 1 200 125" fill="none" stroke="'+GRIS+'" stroke-width="1.5" stroke-dasharray="6 4"/>'+
+      '<ellipse cx="130" cy="40" rx="70" ry="18" fill="rgba(99,102,241,.4)" stroke="#e8ecff" stroke-width="2"/>';
+    if(r!=null)s+=seg([130,40],[200,40],JAUNE,false,3)+txt(165,34,"r = "+r+" cm",JAUNE);
+    if(H!=null)s+=seg([212,40],[212,125],VERT,false,2)+txt(218,88,"h = "+H+" cm",VERT,"start");
+    return svgF(310,150,"cylindre",s);
+  }
+  // patron : carrés c, couleurs (ou null), textes (ou null), contour orange pour les carrés « marques »
+  var COULF=["rgba(99,102,241,.6)","rgba(16,185,129,.6)","rgba(245,158,11,.6)","rgba(236,72,153,.6)","rgba(6,182,212,.6)","rgba(168,85,247,.6)"];
+  function patronC(c,u,ox,oy,coul,textes,marques){
+    var s="";
+    c.forEach(function(x,i){
+      var m=marques&&marques.indexOf(i)>=0;
+      s+='<rect x="'+(ox+x[0]*u)+'" y="'+(oy+x[1]*u)+'" width="'+u+'" height="'+u+'" fill="'+(coul?coul[i]:"rgba(99,102,241,.35)")+'" stroke="'+(m?ORANGE:"#e8ecff")+'" stroke-width="'+(m?3.5:1.5)+'"/>';
+      if(textes)s+=txt(ox+x[0]*u+u/2,oy+x[1]*u+u/2+6,textes[i],null,"middle",Math.round(u*.55));
+    });
+    return s;
+  }
+
   FLASH.chapitre({
     niveau: "5e",
     titre: "Aires et volumes",
@@ -73,18 +139,49 @@
 
       { groupe: "Aires et périmètres", nom: "Triangle et parallélogramme", image: "b×h", types: [
         { nom: "Aire d’un triangle",
+          tuto: function(h){
+            var b=h.rnd(2,14),ht=h.rnd(2,12);if(b*ht%2)b++;
+            var A=b*ht/2;
+            return { titre: "Aire d’un triangle", r:A, etapes: [
+              { dit: "Un triangle a une base de "+b+" cm et une hauteur relative à cette base de "+ht+" cm. Quelle est son aire ?", svg: figTri(b,ht), lignes: ["Base : "+b+" cm ; hauteur : "+ht+" cm"] },
+              { dit: "La hauteur part du sommet et tombe à angle droit sur la base.", lignes: ["La hauteur est [[perpendiculaire]] à la base"] },
+              { dit: "La formule : base fois hauteur, divisé par 2.", lignes: ["Aire = "+O.frac("base × hauteur",2)] },
+              { dit: "On remplace : "+b+" fois "+ht+", divisé par 2.", lignes: ["Aire = "+O.frac(b+" × "+ht,2)+" = "+O.frac(nb(b*ht),2)+" = [["+nb(A)+"]]"] },
+              { dit: "Piège : sans le « divisé par 2 », on trouve l’aire du rectangle. Le triangle en est la moitié !", svg: figTri(b,ht,true), lignes: ["!!"+b+" × "+ht+" = "+nb(b*ht)+" cm², c’est le rectangle : on divise par 2.!!"] },
+              { dit: "L’aire du triangle est "+nb(A)+" cm².", lignes: ["Aire = {{"+nb(A)+" cm²}}"] } ] };
+          },
           gen: function(h){
             var b=h.rnd(2,14),ht=h.rnd(2,12);if(b*ht%2)b++;
             return { q: "Un triangle a une base de "+b+" cm et une hauteur relative à cette base de "+ht+" cm. Quelle est son aire (en cm²) ?", r:b*ht/2, pieges:[b*ht,b+ht,2*(b+ht)],
                      correction: "Aire = "+O.frac("base × hauteur",2)+" = "+O.frac(b+" × "+ht,2)+" = "+nb(b*ht/2)+" cm²." };
           } },
         { nom: "Aire d’un parallélogramme",
+          tuto: function(h){
+            var b=h.rnd(2,15),ht=h.rnd(2,12),cote=ht+h.rnd(1,4);
+            return { titre: "Aire d’un parallélogramme", r:b*ht, etapes: [
+              { dit: "Un parallélogramme : un côté de "+b+" cm, la hauteur relative de "+ht+" cm, l’autre côté de "+cote+" cm.", svg: figPara(b,ht,cote), lignes: ["Côté : "+b+" cm ; hauteur : "+ht+" cm ; autre côté : "+cote+" cm"] },
+              { dit: "La formule : côté fois hauteur relative à ce côté.", lignes: ["Aire = côté × hauteur"] },
+              { dit: "La hauteur relative est perpendiculaire au côté choisi : c’est le pointillé jaune.", lignes: ["Côté [["+b+" cm]] et hauteur [["+ht+" cm]]"] },
+              { dit: "Piège : l’autre côté, penché, ne sert pas. On ne multiplie pas les deux côtés !", lignes: ["!!~~"+b+" × "+cote+"~~ : le côté de "+cote+" cm ne sert pas!!"] },
+              { dit: "On calcule : "+b+" fois "+ht+" égale "+nb(b*ht)+". Et pas de division par 2 : ce n’est pas un triangle.", lignes: ["Aire = "+b+" × "+ht+" = "+nb(b*ht)] },
+              { dit: "L’aire du parallélogramme est "+nb(b*ht)+" cm².", lignes: ["Aire = {{"+nb(b*ht)+" cm²}}"] } ] };
+          },
           gen: function(h){
             var b=h.rnd(2,15),ht=h.rnd(2,12),cote=ht+h.rnd(1,4);
             return { q: "Un parallélogramme a un côté de "+b+" cm, la hauteur relative à ce côté mesure "+ht+" cm et l’autre côté "+cote+" cm. Quelle est son aire (en cm²) ?", r:b*ht, pieges:[b*cote,b*ht/2,2*(b+cote)],
                      correction: "Aire = côté × hauteur relative = "+b+" × "+ht+" = "+(b*ht)+" cm² (le côté de "+cote+" cm ne sert pas)." };
           } },
         { nom: "Quelle formule ?",
+          tuto: function(h){
+            var c=h.choix([["d’un triangle",O.frac("b × h",2),"base fois hauteur, divisé par 2"],["d’un parallélogramme","b × h","côté fois hauteur"],["d’un disque de rayon r","π × r²","pi fois r au carré"],["d’un rectangle","L × ℓ","longueur fois largeur"]]);
+            return { titre: "Les formules d’aire", r:c[1], etapes: [
+              { dit: "Quelle est la formule de l’aire "+c[0]+" ? Révisons les quatre formules.", lignes: ["Aire "+c[0]+" = ?"] },
+              { dit: "Rectangle : longueur fois largeur. Parallélogramme : côté fois hauteur relative.", efface: true, svg: figPara("b","h"), lignes: ["Rectangle : L × ℓ", "Parallélogramme : b × h"] },
+              { dit: "Triangle : c’est la moitié d’un parallélogramme. Base fois hauteur, divisé par 2.", svg: figTri("b","h",true), lignes: ["Triangle : "+O.frac("b × h",2)] },
+              { dit: "Disque de rayon r : pi fois r au carré.", svg: '<svg class="fig" viewBox="0 0 260 150" role="img" aria-label="disque"><circle cx="130" cy="75" r="58" fill="rgba(99,102,241,.3)" stroke="#e8ecff" stroke-width="2"/><line x1="130" y1="75" x2="188" y2="75" stroke="'+JAUNE+'" stroke-width="3"/><text x="159" y="68" text-anchor="middle" font-weight="700" fill="'+JAUNE+'">r</text></svg>', lignes: ["Disque : π × r²"] },
+              { dit: "Piège : 2 fois pi fois r, c’est la longueur du cercle, pas une aire !", lignes: ["!!2 × π × r = périmètre du cercle!!"] },
+              { dit: "Donc l’aire "+c[0]+" se calcule avec : "+c[2]+".", lignes: ["Aire "+c[0]+" = {{"+c[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["d’un triangle",O.frac("b × h",2)],["d’un parallélogramme","b × h"],["d’un disque de rayon r","π × r²"],["d’un rectangle","L × ℓ"]]);
             return { q: "Quelle est la formule de l’aire "+c[0]+" ?", choix:[O.frac("b × h",2),"b × h","π × r²","L × ℓ","2 × π × r"], r:c[1],
@@ -94,18 +191,49 @@
 
       { groupe: "Aires et périmètres", nom: "Cercle et disque", image: "2πr", types: [
         { nom: "Aire d’un disque",
+          tuto: function(h){
+            var r=h.rnd(2,10),dia=h.choix([true,false]);
+            return { titre: "Aire d’un disque", r:pi(r*r,"cm²"), etapes: [
+              { dit: "On cherche l’aire d’un disque de "+(dia?"diamètre "+(2*r):"rayon "+r)+" cm, en valeur exacte.", svg: figDisque(r,dia), lignes: [(dia?"Diamètre : ":"Rayon : ")+(dia?2*r:r)+" cm"] },
+              dia?{ dit: "La formule utilise le rayon. Le rayon, c’est la moitié du diamètre.", lignes: ["r = "+(2*r)+" ÷ 2 = [["+r+" cm]]", "!!Ne pas prendre le diamètre à la place du rayon!!"] }
+                 :{ dit: "On a bien le rayon : c’est la distance du centre au bord.", lignes: ["r = [["+r+" cm]]"] },
+              { dit: "La formule de l’aire du disque : pi fois r au carré.", lignes: ["Aire = π × r²"] },
+              { dit: r+" au carré, c’est "+r+" fois "+r+", donc "+(r*r)+".", lignes: [r+"² = "+r+" × "+r+" = [["+(r*r)+"]]"] },
+              { dit: "Piège : "+r+" au carré n’est pas 2 fois "+r+" !", lignes: ["!!"+r+"² = "+(r*r)+" et non "+(2*r)+"!!"] },
+              { dit: "On garde pi dans la réponse : l’aire vaut "+(r*r)+" pi cm².", lignes: ["Aire = π × "+(r*r)+" = {{"+pi(r*r,"cm²")+"}}"] } ] };
+          },
           gen: function(h){
             var r=h.rnd(2,10),dia=h.choix([true,false]);
             return { q: "Quelle est l’aire d’un disque de "+(dia?"diamètre "+(2*r):"rayon "+r)+" cm (valeur exacte) ?", choix:choixPi(pi(r*r,"cm²"),[2*r,4*r*r,r,2*r*r],"cm²"), r:pi(r*r,"cm²"),
                      correction: (dia?"Le rayon vaut "+(2*r)+" ÷ 2 = "+r+" cm. ":"")+"Aire = π × r² = π × "+r+"² = "+pi(r*r,"cm²")+"." };
           } },
         { nom: "Périmètre d’un cercle",
+          tuto: function(h){
+            var r=h.rnd(2,12),dia=h.choix([true,false]);
+            return { titre: "Longueur d’un cercle", r:pi(2*r,"cm"), etapes: [
+              { dit: "On cherche la longueur d’un cercle de "+(dia?"diamètre "+(2*r):"rayon "+r)+" cm, en valeur exacte.", svg: figDisque(r,dia), lignes: [(dia?"Diamètre : ":"Rayon : ")+(dia?2*r:r)+" cm"] },
+              { dit: "La longueur du cercle, c’est son périmètre : 2 fois pi fois r, ou pi fois le diamètre.", lignes: ["Longueur = 2 × π × r = π × D"] },
+              dia?{ dit: "On a le diamètre : on le multiplie directement par pi.", lignes: ["D = [["+(2*r)+" cm]]"] }
+                 :{ dit: "Le diamètre, c’est 2 fois le rayon : "+(2*r)+" cm.", lignes: ["D = 2 × "+r+" = [["+(2*r)+" cm]]"] },
+              { dit: "Piège : pi fois r au carré, c’est l’aire du disque, pas la longueur du cercle.", lignes: ["!!π × r² = aire, pas longueur!!"] },
+              { dit: "La longueur du cercle est "+(2*r)+" pi cm.", lignes: ["Longueur = π × "+(2*r)+" = {{"+pi(2*r,"cm")+"}}"] } ] };
+          },
           gen: function(h){
             var r=h.rnd(2,12),dia=h.choix([true,false]);
             return { q: "Quelle est la longueur d’un cercle de "+(dia?"diamètre "+(2*r):"rayon "+r)+" cm (valeur exacte) ?", choix:choixPi(pi(2*r,"cm"),[r,r*r,4*r,2*r*r],"cm"), r:pi(2*r,"cm"),
                      correction: "Longueur = 2 × π × r = π × diamètre = π × "+(2*r)+" = "+pi(2*r,"cm")+"." };
           } },
         { nom: "Valeur approchée",
+          tuto: function(h){
+            var r=h.choix([1,2,3,5,10]),v=Math.round(Math.PI*r*r),a=Math.round(314*r*r)/100;
+            return { titre: "Valeur approchée de l’aire d’un disque", r:v, etapes: [
+              { dit: "On veut une valeur approchée de l’aire d’un disque de rayon "+r+" cm.", svg: figDisque(r,false), lignes: ["Rayon : "+r+" cm"] },
+              { dit: "La formule : pi fois r au carré.", lignes: ["Aire = π × r² = π × "+r+"² = π × [["+(r*r)+"]]"] },
+              { dit: "Pi est un peu plus grand que 3. Une valeur approchée de pi : 3,14.", lignes: ["π ≈ [[3,14]]"] },
+              { dit: "On calcule : 3,14 fois "+(r*r)+" égale "+nb(a)+".", lignes: ["Aire ≈ 3,14 × "+(r*r)+" = "+nb(a)] },
+              { dit: "Piège : 2 fois pi fois r, c’est le périmètre ! Ici ça donnerait environ "+Math.round(2*Math.PI*r)+".", lignes: ["!!2 × π × r ≈ "+Math.round(2*Math.PI*r)+" : c’est le périmètre, pas l’aire!!"] },
+              { dit: "Arrondie à l’unité, l’aire vaut environ "+v+" cm².", lignes: ["Aire ≈ {{"+v+" cm²}}"] } ] };
+          },
           gen: function(h){
             var r=h.choix([1,2,3,5,10]),v=Math.round(Math.PI*r*r);
             return { q: "Une valeur approchée de l’aire d’un disque de rayon "+r+" cm est…", r:v, pieges:[Math.round(2*Math.PI*r),Math.round(Math.PI*r),r*r],
@@ -115,18 +243,49 @@
 
       { groupe: "Volumes", nom: "Pavé droit et cube", image: "L×l×h", types: [
         { nom: "Volume d’un pavé droit",
+          tuto: function(h){
+            var L=h.rnd(3,12),l=h.rnd(2,8),H=h.rnd(2,10);
+            return { titre: "Volume d’un pavé droit", r:L*l*H, etapes: [
+              { dit: "Un pavé droit : "+L+" cm de long, "+l+" cm de large, "+H+" cm de haut. Quel est son volume ?", svg: figPave(L,l,H), lignes: ["Longueur "+L+" cm ; largeur "+l+" cm ; hauteur "+H+" cm"] },
+              { dit: "Volume du pavé droit : longueur fois largeur fois hauteur.", lignes: ["V = L × ℓ × h"] },
+              { dit: "D’abord la base : "+L+" fois "+l+" égale "+(L*l)+". On peut ranger "+(L*l)+" petits cubes au fond.", lignes: [L+" × "+l+" = [["+(L*l)+"]] cm² (aire de la base)"] },
+              { dit: "Puis on empile "+H+" couches : "+(L*l)+" fois "+H+" égale "+nb(L*l*H)+".", lignes: [(L*l)+" × "+H+" = [["+nb(L*l*H)+"]]"] },
+              { dit: "Piège : on multiplie les trois dimensions, on ne les additionne pas. Et un volume est en cm³.", lignes: ["!!~~"+L+" + "+l+" + "+H+"~~ : on multiplie ! Unité : cm³!!"] },
+              { dit: "Le volume du pavé droit est "+nb(L*l*H)+" cm³.", lignes: ["V = "+L+" × "+l+" × "+H+" = {{"+nb(L*l*H)+" cm³}}"] } ] };
+          },
           gen: function(h){
             var L=h.rnd(3,12),l=h.rnd(2,8),H=h.rnd(2,10);
             return { q: "Un pavé droit mesure "+L+" cm de long, "+l+" cm de large et "+H+" cm de haut. Quel est son volume (en cm³)&nbsp;?", r:L*l*H, pieges:[L+l+H,L*l,2*(L*l+L*H+l*H),L*l*H/2],
                      correction: "Volume = longueur × largeur × hauteur = "+L+" × "+l+" × "+H+" = "+nb(L*l*H)+" cm³." };
           } },
         { nom: "Volume d’un cube",
+          tuto: function(h){
+            var c=h.rnd(2,10);
+            return { titre: "Volume d’un cube", r:c*c*c, etapes: [
+              { dit: "Quel est le volume d’un cube d’arête "+c+" cm ?", svg: figPave(c,c,c,true), lignes: ["Arête : "+c+" cm"] },
+              { dit: "Un cube est un pavé droit dont toutes les arêtes ont la même longueur.", lignes: ["V = arête × arête × arête = arête³"] },
+              { dit: "On calcule : "+c+" fois "+c+" égale "+(c*c)+", puis fois "+c+" égale "+nb(c*c*c)+".", lignes: [c+" × "+c+" = "+(c*c), (c*c)+" × "+c+" = [["+nb(c*c*c)+"]]"] },
+              { dit: "Piège : "+c+" au cube n’est pas 3 fois "+c+". C’est "+c+" fois "+c+" fois "+c+".", lignes: ["!!"+c+"³ ≠ 3 × "+c+" = "+(3*c)+"!!"] },
+              { dit: "Le volume du cube est "+nb(c*c*c)+" cm³.", lignes: ["V = "+c+"³ = {{"+nb(c*c*c)+" cm³}}"] } ] };
+          },
           gen: function(h){
             var c=h.rnd(2,10);
             return { q: "Quel est le volume d’un cube d’arête "+c+" cm (en cm³)&nbsp;?", r:c*c*c, pieges:[3*c,c*c,6*c*c,12*c].filter(function(x){return x!==c*c*c}),
                      correction: "Volume = arête × arête × arête = "+c+" × "+c+" × "+c+" = "+c+"³ = "+nb(c*c*c)+" cm³." };
           } },
         { nom: "Volume en litres",
+          tuto: function(h){
+            var L,l,H,cube=h.rnd(0,2)===0;
+            if(cube){L=l=H=h.choix([10,20,30])}else{L=10*h.rnd(3,8);l=10*h.rnd(2,4);H=10*h.rnd(2,5)}
+            var V=L*l*H;
+            return { titre: "Volume en litres", r:V/1000, etapes: [
+              { dit: cube?"Combien de litres peut contenir un cube d’arête "+L+" cm ?":"Un aquarium de "+L+" cm sur "+l+" cm sur "+H+" cm. Combien de litres contient-il ?", svg: figPave(L,cube?null:l,cube?null:H,cube), lignes: [cube?"Cube d’arête "+L+" cm":"Pavé droit "+L+" cm × "+l+" cm × "+H+" cm"] },
+              { dit: "On calcule d’abord le volume en cm³.", lignes: ["V = "+L+" × "+l+" × "+H+" = [["+nb(V)+" cm³]]"] },
+              { dit: "Le lien à connaître : 1 litre, c’est 1 dm³, c’est 1 000 cm³.", lignes: ["1 L = 1 dm³ = [[1 000 cm³]]"] },
+              { dit: "Donc on divise par 1 000 : "+nb(V)+" divisé par 1 000 égale "+nb(V/1000)+".", lignes: [nb(V)+" cm³ = "+nb(V)+" ÷ 1 000 L = [["+nb(V/1000)+" L]]"] },
+              { dit: "Piège : on divise par 1 000, pas par 100. Astuce : en dm, le calcul est direct.", lignes: ["!!"+(L/10)+" dm × "+(l/10)+" dm × "+(H/10)+" dm = "+nb(V/1000)+" dm³ = "+nb(V/1000)+" L!!"] },
+              { dit: "Il peut contenir "+nb(V/1000)+" litres.", lignes: ["Contenance : {{"+nb(V/1000)+" L}}"] } ] };
+          },
           gen: function(h){
             if(h.rnd(0,2)===0){var c=h.choix([10,20,30]);
               return { q: "Combien de litres peut contenir un cube d’arête "+c+" cm&nbsp;?", r:c*c*c/1000, pieges:[c*c*c/100,c/10,3*c/10,c*c*c],
@@ -139,6 +298,27 @@
 
       { groupe: "Volumes", nom: "Patrons", image: "✚", types: [
         { nom: "Lequel est un patron de cube ?",
+          tuto: function(h){
+            var bon,mauvais,ff,dbl,essais=0;
+            while(!bon||!mauvais){essais++;var c=hexomino(h);
+              if(estPatron(c)){if(!bon)bon=c}else if(!mauvais)mauvais=c}
+            var fb=faces(bon),fm=faces(mauvais);
+            fm.forEach(function(x,i){if(dbl==null&&fm.indexOf(x)!==i)dbl=[fm.indexOf(x),i]});
+            var nbon=h.choix([0,1]),L=["A","B"],lb=L[nbon],lm=L[1-nbon],u=22;
+            function deux(coulB,coulM,txtB,txtM,marq){
+              var s="",lst=nbon===0?[[bon,coulB,txtB,null],[mauvais,coulM,txtM,marq]]:[[mauvais,coulM,txtM,marq],[bon,coulB,txtB,null]];
+              lst.forEach(function(x,i){var ox=10+i*150;s+=txt(ox+4,16,L[i],JAUNE,"start",16)+patronC(x[0],u,ox+16,24,x[1],x[2],x[3])});
+              return svgF(300,118,"deux assemblages de 6 carrés, A et B",s);
+            }
+            var num=function(f){return f.map(function(x){return String(x+1)})},col=function(f){return f.map(function(x){return COULF[x]})};
+            return { titre: "Reconnaître un patron de cube", r:lb, etapes: [
+              { dit: "Lequel de ces deux dessins est un patron de cube ? Les deux ont 6 carrés.", svg: deux(null,null,null,null,null), lignes: ["Patron de cube : A ou B ?"] },
+              { dit: "Un patron se replie en cube : chaque carré doit devenir une face différente.", lignes: ["6 carrés → [[6 faces différentes]]"] },
+              { dit: "On replie en pensée et on numérote la face où arrive chaque carré. Dans "+lb+", on obtient 1, 2, 3, 4, 5, 6.", svg: deux(col(fb),null,num(fb),null,null), lignes: [lb+" : six numéros différents ✔"] },
+              { dit: "Dans "+lm+", deux carrés arrivent sur la même face, la face "+(fm[dbl[0]]+1)+". Le cube ne peut pas se fermer.", svg: deux(col(fb),col(fm),num(fb),num(fm),dbl), lignes: [lm+" : deux fois la face [["+(fm[dbl[0]]+1)+"]] ✘"] },
+              { dit: "Piège : avoir 6 carrés ne suffit pas. Jamais 5 carrés alignés, jamais un bloc de 2 sur 2.", lignes: ["!!6 carrés ne suffisent pas!!"] },
+              { dit: "Le patron de cube est le dessin "+lb+".", lignes: ["Patron de cube : {{"+lb+"}}"] } ] };
+          },
           gen: function(h){
             var bon,faux=[],vus={},essais=0;
             while((!bon||faux.length<3)&&essais<400){essais++;
@@ -152,6 +332,29 @@
                      correction: "Le dessin "+r+" se replie en cube : chaque carré devient une face différente. Pour les autres, deux carrés viendraient sur la même face du cube (et une face resterait ouverte)." };
           } },
         { nom: "Face opposée",
+          tuto: function(h){
+            var c,f,i,j,mil=null,essais=0;
+            do{essais++;
+              do{c=hexomino(h)}while(!estPatron(c));
+              f=faces(c);i=h.rnd(0,5);var opp=f[i]%2?f[i]-1:f[i]+1;j=f.indexOf(opp);
+              var a=c[i],b=c[j];mil=null;
+              if((a[0]===b[0]&&Math.abs(a[1]-b[1])===2)||(a[1]===b[1]&&Math.abs(a[0]-b[0])===2)){
+                var m=[(a[0]+b[0])/2,(a[1]+b[1])/2];c.forEach(function(x,k){if(x[0]===m[0]&&x[1]===m[1])mil=k})}
+            }while(mil==null&&essais<60);
+            var Ls=O.melange(["A","B","C","D","E","F"]),u=30,W=10+5*u,Hh=10+4*u;
+            function fig(coul,marq){return svgF(W,Hh,"patron de cube",patronC(c,u,5,5,coul,Ls,marq))}
+            var coul=c.map(function(x,k){return k===i?"rgba(251,191,36,.6)":k===j?"rgba(16,185,129,.6)":null}).map(function(x){return x||"rgba(99,102,241,.35)"});
+            var et=[
+              { dit: "On replie ce patron en cube. Quelle face sera opposée à la face "+Ls[i]+" ?", svg: fig(null,[i]), lignes: ["Face opposée à "+Ls[i]+" ?"] },
+              { dit: "Deux faces opposées ne se touchent pas : elles sont face à face, comme le sol et le plafond.", lignes: ["Les faces qui touchent "+Ls[i]+" sur le patron [[ne sont pas]] opposées"] }];
+            if(mil!=null)et.push({ dit: "Astuce : sur une même ligne ou colonne, deux carrés séparés par un seul carré sont opposés.", lignes: [Ls[i]+" – "+Ls[mil]+" – "+Ls[j]+" : "+Ls[mil]+" se plie entre les deux"] },
+              { dit: "Ici, entre "+Ls[i]+" et "+Ls[j]+" il y a juste "+Ls[mil]+". En repliant, "+Ls[j]+" arrive en face de "+Ls[i]+".", svg: fig(coul,[i,j]), lignes: [Ls[i]+" et [["+Ls[j]+"]] sont opposées"] });
+            else et.push({ dit: "On replie en pensée, carré par carré, en partant de la face "+Ls[i]+" posée au sol.", lignes: [Ls[i]+" au sol : quelle face arrive au plafond ?"] },
+              { dit: "La face "+Ls[j]+" arrive au plafond, juste au-dessus de "+Ls[i]+".", svg: fig(coul,[i,j]), lignes: [Ls[i]+" et [["+Ls[j]+"]] sont opposées"] });
+            et.push({ dit: "Piège : une face voisine de "+Ls[i]+" sur le patron ne peut jamais lui être opposée.", lignes: ["!!Voisines sur le patron → jamais opposées!!"] },
+              { dit: "La face opposée à "+Ls[i]+" est la face "+Ls[j]+".", lignes: ["Opposée à "+Ls[i]+" : {{"+Ls[j]+"}}"] });
+            return { titre: "Face opposée dans un patron de cube", r:Ls[j], etapes: et };
+          },
           gen: function(h){
             var c;do{c=hexomino(h)}while(!estPatron(c));
             var f=faces(c),L=O.melange(["A","B","C","D","E","F"]),i=h.rnd(0,5),opp=f[i]%2?f[i]-1:f[i]+1,r=L[f.indexOf(opp)];
@@ -163,6 +366,17 @@
 
       { groupe: "Volumes", nom: "Prisme droit et cylindre", image: "B×h", types: [
         { nom: "Volume d’un prisme droit",
+          tuto: function(h){
+            var b=h.rnd(2,8),ht=h.rnd(2,8),H=h.rnd(3,12);if(b*ht%2)b++;
+            var B=b*ht/2;
+            return { titre: "Volume d’un prisme droit", r:B*H, etapes: [
+              { dit: "Un prisme droit a une base d’aire "+nb(B)+" cm² et une hauteur de "+H+" cm. Quel est son volume ?", svg: figPrisme(null,null,H), lignes: ["Aire de la base : "+nb(B)+" cm² ; hauteur : "+H+" cm"] },
+              { dit: "La base, c’est la face jaune. La hauteur, c’est la longueur des arêtes latérales.", lignes: ["Base en [[jaune]], hauteur = arête latérale"] },
+              { dit: "Volume d’un prisme droit : aire de la base fois hauteur.", lignes: ["V = aire de la base × hauteur"] },
+              { dit: "On calcule : "+nb(B)+" fois "+H+" égale "+nb(B*H)+".", lignes: ["V = "+nb(B)+" × "+H+" = [["+nb(B*H)+"]]"] },
+              { dit: "Piège : l’aire de la base est déjà donnée. On ne divise pas encore par 2 !", lignes: ["!!Pas de ÷ 2 : l’aire du triangle est déjà calculée!!"] },
+              { dit: "Le volume du prisme est "+nb(B*H)+" cm³.", lignes: ["V = {{"+nb(B*H)+" cm³}}"] } ] };
+          },
           gen: function(h){
             var b=h.rnd(2,8),ht=h.rnd(2,8),H=h.rnd(3,12);if(b*ht%2)b++;
             var B=b*ht/2;
@@ -170,18 +384,50 @@
                      correction: "Volume = aire de la base × hauteur = "+nb(B)+" × "+H+" = "+nb(B*H)+" cm³." };
           } },
         { nom: "Prisme à base triangulaire",
+          tuto: function(h){
+            var b=h.rnd(2,8),ht=h.rnd(2,8),H=h.rnd(3,10);if(b*ht%2)ht++;
+            var B=b*ht/2;
+            return { titre: "Prisme à base triangulaire", r:B*H, etapes: [
+              { dit: "La base est un triangle de base "+b+" cm et de hauteur "+ht+" cm. Le prisme a une hauteur de "+H+" cm.", svg: figPrisme(b,ht,H), lignes: ["Triangle : "+b+" cm et "+ht+" cm ; prisme : "+H+" cm"] },
+              { dit: "Volume du prisme : aire de la base fois hauteur du prisme.", lignes: ["V = aire de la base × hauteur"] },
+              { dit: "Étape 1 : l’aire du triangle. Base fois hauteur, divisé par 2.", lignes: ["Aire de la base = "+O.frac(b+" × "+ht,2)+" = [["+nb(B)+" cm²]]"] },
+              { dit: "Étape 2 : on multiplie par la hauteur du prisme : "+nb(B)+" fois "+H+".", lignes: ["V = "+nb(B)+" × "+H+" = [["+nb(B*H)+"]]"] },
+              { dit: "Piège : il y a deux hauteurs ! Celle du triangle ("+ht+" cm) et celle du prisme ("+H+" cm). Et ne pas oublier le divisé par 2.", lignes: ["!!Sans ÷ 2 : "+b+" × "+ht+" × "+H+" = "+nb(b*ht*H)+", c’est faux!!"] },
+              { dit: "Le volume du prisme est "+nb(B*H)+" cm³.", lignes: ["V = {{"+nb(B*H)+" cm³}}"] } ] };
+          },
           gen: function(h){
             var b=h.rnd(2,8),ht=h.rnd(2,8),H=h.rnd(3,10);if(b*ht%2)ht++;
             return { q: "La base d’un prisme droit est un triangle de base "+b+" cm et de hauteur "+ht+" cm. Le prisme a une hauteur de "+H+" cm. Quel est son volume (en cm³) ?", r:b*ht/2*H, pieges:[b*ht*H,b*ht/2+H,(b+ht)*H],
                      correction: "Aire de la base : "+b+" × "+ht+" ÷ 2 = "+nb(b*ht/2)+" cm². Volume : "+nb(b*ht/2)+" × "+H+" = "+nb(b*ht/2*H)+" cm³." };
           } },
         { nom: "Volume d’un cylindre",
+          tuto: function(h){
+            var r=h.rnd(1,6),H=h.rnd(2,10);
+            return { titre: "Volume d’un cylindre", r:pi(r*r*H,"cm³"), etapes: [
+              { dit: "Quel est le volume d’un cylindre de rayon "+r+" cm et de hauteur "+H+" cm, en valeur exacte ?", svg: figCylindre(r,H), lignes: ["Rayon : "+r+" cm ; hauteur : "+H+" cm"] },
+              { dit: "Comme pour le prisme : aire de la base fois hauteur. Ici, la base est un disque.", lignes: ["V = aire du disque × h = π × r² × h"] },
+              { dit: "Aire de la base : pi fois "+r+" au carré, c’est "+(r*r)+" pi.", lignes: ["Aire de la base = π × "+r+"² = [["+pi(r*r,"cm²")+"]]"] },
+              { dit: "On multiplie par la hauteur : "+(r*r)+" fois "+H+" égale "+(r*r*H)+".", lignes: ["V = π × "+(r*r)+" × "+H+" = [[π × "+(r*r*H)+"]]"] },
+              { dit: "Piège : r au carré, c’est r fois r, pas 2 fois r. On garde pi pour la valeur exacte.", lignes: ["!!"+r+"² = "+(r*r)+(r===2?"":" (et non "+(2*r)+")")+"!!"] },
+              { dit: "Le volume du cylindre est "+(r*r*H)+" pi cm³.", lignes: ["V = {{"+pi(r*r*H,"cm³")+"}}"] } ] };
+          },
           gen: function(h){
             var r=h.rnd(1,6),H=h.rnd(2,10);
             return { q: "Quel est le volume d’un cylindre de rayon "+r+" cm et de hauteur "+H+" cm (valeur exacte) ?", choix:choixPi(pi(r*r*H,"cm³"),[2*r*H,r*H,r*r,r*r*H*2,(r*r+H)],"cm³"), r:pi(r*r*H,"cm³"),
                      correction: "Volume = π × r² × h = π × "+(r*r)+" × "+H+" = "+pi(r*r*H,"cm³")+"." };
           } },
         { nom: "Reconnaître un solide",
+          tuto: function(h){
+            var c=h.choix([["deux bases qui sont des disques superposables","cylindre"],["deux bases qui sont des polygones superposables et des faces latérales rectangulaires","prisme droit"],["6 faces carrées","cube"],["6 faces rectangulaires","pavé droit"]]);
+            var fig={"cylindre":figCylindre(null,null),"prisme droit":figPrisme(null,null,null),"cube":figPave(null,null,null,true),"pavé droit":figPave(null,null,null)};
+            return { titre: "Reconnaître un solide", r:c[1], etapes: [
+              { dit: "Quel solide a "+c[0]+" ? On revoit les solides.", lignes: ["Solide avec "+c[0]+" ?"] },
+              { dit: "Le pavé droit a 6 faces rectangulaires. Le cube a 6 faces carrées.", efface: true, svg: fig["pavé droit"], lignes: ["Pavé droit : 6 [[rectangles]]", "Cube : 6 [[carrés]]"] },
+              { dit: "Le prisme droit a deux bases polygones superposables, reliées par des rectangles.", svg: fig["prisme droit"], lignes: ["Prisme droit : 2 bases [[polygones]] + faces rectangulaires"] },
+              { dit: "Le cylindre a deux bases qui sont des disques. Il a une surface courbe.", svg: fig["cylindre"], lignes: ["Cylindre : 2 bases [[disques]]"] },
+              { dit: "Piège : un cube est un pavé particulier. Si toutes les faces sont carrées, on dit cube.", lignes: ["!!Faces toutes carrées → cube!!"] },
+              { dit: "Le solide qui a "+c[0]+" est le "+c[1]+".", svg: fig[c[1]], lignes: ["C’est le {{"+c[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["deux bases qui sont des disques superposables","cylindre"],["deux bases qui sont des polygones superposables et des faces latérales rectangulaires","prisme droit"],["6 faces carrées","cube"],["6 faces rectangulaires","pavé droit"]]);
             return { q: "Quel solide a "+c[0]+" ?", choix:["cylindre","prisme droit","cube","pavé droit","pyramide"], r:c[1],
@@ -191,12 +437,38 @@
 
       { groupe: "Volumes", nom: "Unités", image: "1 L = 1 dm³", types: [
         { nom: "Aires",
+          tuto: function(h){
+            var c=h.choix([["m²","dm²",100],["dm²","cm²",100],["cm²","mm²",100],["m²","cm²",10000]]),x=h.choix([1,2,3,5,0.5,1.5,7]);
+            var q='<svg class="fig" viewBox="0 0 260 130" role="img" aria-label="un carré de 1 dm de côté partagé en 100 petits carrés de 1 cm de côté">';
+            for(var k=0;k<=10;k++)q+=seg([20+k*10,10],[20+k*10,110],k%10?"#2c3760":"#e8ecff",false,k%10?1:2)+seg([20,10+k*10],[120,10+k*10],k%10?"#2c3760":"#e8ecff",false,k%10?1:2);
+            q+='<rect x="20" y="10" width="10" height="10" fill="'+JAUNE+'"/>'+txt(135,45,"1 dm² =",null,"start")+txt(135,70,"10 × 10",JAUNE,"start")+txt(135,95,"= 100 cm²",VERT,"start")+'</svg>';
+            var deux=c[2]===10000;
+            return { titre: "Convertir des aires", r:x*c[2], etapes: [
+              { dit: "On veut convertir "+nb(x)+" "+c[0]+" en "+c[1]+".", lignes: [nb(x)+" "+c[0]+" = ? "+c[1]] },
+              { dit: "1 dm = 10 cm. Donc un carré de 1 dm de côté contient 10 fois 10, soit 100 carrés de 1 cm².", svg: q, lignes: ["1 dm² = [[100 cm²]]"] },
+              { dit: "Les unités d’aire vont de 100 en 100 : m², dm², cm², mm².", lignes: ["m² → dm² → cm² → mm² : [[× 100]] à chaque fois"] },
+              { dit: deux?"De m² à cm², on descend de deux unités : fois 100, puis encore fois 100.":"De "+c[0]+" à "+c[1]+", on descend d’une unité : on multiplie par 100.", lignes: ["1 "+c[0]+" = "+(deux?"100 × 100 = ":"")+"[["+nb(c[2])+" "+c[1]+"]]"] },
+              { dit: "Piège : pour les aires, ce n’est pas fois 10 comme pour les longueurs !", lignes: ["!!~~× 10~~ : les aires vont de 100 en 100!!"] },
+              { dit: nb(x)+" fois "+nb(c[2])+" égale "+nb(x*c[2])+".", lignes: [nb(x)+" "+c[0]+" = "+nb(x)+" × "+nb(c[2])+" = {{"+nb(x*c[2])+" "+c[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["m²","dm²",100],["dm²","cm²",100],["cm²","mm²",100],["m²","cm²",10000]]),x=h.choix([1,2,3,5,0.5,1.5,7]);
             return { q: nb(x)+" "+c[0]+" = ? "+c[1], r:x*c[2], pieges:[x*Math.sqrt(c[2]),x*c[2]*10,x*c[2]/10],
                      correction: "1 "+c[0]+" = "+nb(c[2])+" "+c[1]+" (les unités d’aire vont de 100 en 100), donc "+nb(x)+" "+c[0]+" = "+nb(x*c[2])+" "+c[1]+"." };
           } },
         { nom: "Volumes et contenances",
+          tuto: function(h){
+            var c=h.choix([["dm³","L",1],["cm³","mL",1],["L","cm³",1000],["m³","L",1000],["dm³","cm³",1000],["L","mL",1000],["cL","mL",10]]),x=h.choix([1,2,3,5,0.5,1.5,0.25]);
+            var why={"dm³L":"1 dm³, c’est exactement 1 litre.","cm³mL":"1 cm³, c’est exactement 1 millilitre.","Lcm³":"1 L = 1 dm³, et 1 dm³ = 10 × 10 × 10 = 1 000 cm³.",
+              "m³L":"1 m³ = 1 000 dm³, et 1 dm³ = 1 L.","dm³cm³":"1 dm = 10 cm, donc 1 dm³ = 10 × 10 × 10 = 1 000 cm³.","LmL":"Milli veut dire millième : 1 L = 1 000 mL.","cLmL":"1 cL = 10 mL (1 L = 100 cL = 1 000 mL)."}[c[0]+c[1]];
+            return { titre: "Volumes et contenances", r:x*c[2], etapes: [
+              { dit: "On veut convertir "+nb(x)+" "+c[0]+" en "+c[1]+".", lignes: [nb(x)+" "+c[0]+" = ? "+c[1]] },
+              { dit: "Les liens à connaître : 1 litre, c’est 1 dm³. Et 1 millilitre, c’est 1 cm³.", svg: figPave("10","10","10",true), lignes: ["[[1 L = 1 dm³ = 1 000 cm³]]", "1 mL = 1 cm³"] },
+              { dit: "Les unités de volume vont de 1 000 en 1 000 : m³, dm³, cm³.", lignes: ["m³ → dm³ → cm³ : × 1 000"] },
+              { dit: why, lignes: ["1 "+c[0]+" = [["+nb(c[2])+" "+c[1]+"]]"] },
+              { dit: "Piège : pour les volumes, ce n’est pas fois 10, ni fois 100 !", lignes: ["!!1 dm³ = 1 000 cm³, pas 10 ni 100!!"] },
+              { dit: nb(x)+" fois "+nb(c[2])+" égale "+nb(x*c[2])+".", lignes: [nb(x)+" "+c[0]+" = {{"+nb(x*c[2])+" "+c[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["dm³","L",1],["cm³","mL",1],["L","cm³",1000],["m³","L",1000],["dm³","cm³",1000],["L","mL",1000],["cL","mL",10]]),x=h.choix([1,2,3,5,0.5,1.5,0.25]);
             return { q: nb(x)+" "+c[0]+" = ? "+c[1], r:x*c[2], pieges:[c[2]===1?x*1000:x*c[2]/10,c[2]===1?x/1000:x*c[2]*10,c[2]===1?x*10:x*100],

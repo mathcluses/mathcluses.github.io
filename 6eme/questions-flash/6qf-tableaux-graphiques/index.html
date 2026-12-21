@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/figures.js"></script>
 <script>
 (function(){
@@ -65,13 +66,16 @@
   }};
 
   // ---------- Graphique (courbe) ----------
-  var COURBE={ nom:"Lire un graphique", gen:function(h){
-    var heures=[8,10,12,14,16,18,20],t=[h.rnd(2,8)];for(var i=1;i<7;i++)t.push(Math.max(0,Math.min(24,t[i-1]+h.choix([-2,0,2,2,4,-4]))));
-    var W=8,H=5,k=H/24,els=[];
+  function dessinCourbe(t){
+    var heures=[8,10,12,14,16,18,20],W=8,H=5,k=H/24,els=[];
     for(var y=0;y<=24;y+=4)els.push({seg:[[0,H-y*k],[W,H-y*k]],cls:"fg-q"},{texte:[-.4,H-y*k+.12],t:y+"°",cls:"petit"});
     heures.forEach(function(x,i){var px=i*W/6;els.push({seg:[[px,0],[px,H]],cls:"fg-q"},{texte:[px,H+.45],t:x+" h",cls:"petit"})});
     els.push({ligne:t.map(function(v,i){return [i*W/6,H-v*k]}),cls:"fg-bleu"});t.forEach(function(v,i){els.push({point:[i*W/6,H-v*k]})});
-    var svg=FIG.dessin(W,H+.3,els,{px:36});
+    return FIG.dessin(W,H+.3,els,{px:36});
+  }
+  var COURBE={ nom:"Lire un graphique", gen:function(h){
+    var heures=[8,10,12,14,16,18,20],t=[h.rnd(2,8)];for(var i=1;i<7;i++)t.push(Math.max(0,Math.min(24,t[i-1]+h.choix([-2,0,2,2,4,-4]))));
+    var svg=dessinCourbe(t);
     if(h.choix([true,false])){var j=h.rnd(0,6);return {q:"Quelle température fait-il à "+heures[j]+" h (en °C) ?"+svg,r:t[j],pieges:[t[j]+2,t[j]-2,heures[j],t[(j+1)%7]],
       correction:"On part de "+heures[j]+" h sur l’axe horizontal, on monte jusqu’à la courbe, puis on lit sur l’axe vertical : "+t[j]+" °C."}}
     var mx=Math.max.apply(null,t),idx=t.indexOf(mx);
@@ -80,16 +84,149 @@
   }};
 
   // ---------- Diagramme circulaire (moitié, quart…) ----------
-  var CIRCULAIRE={ nom:"Diagramme circulaire", gen:function(h){
-    var parts=h.choix([[2,1,1],[1,1,2],[3,1],[1,1,1,1],[2,2]]),tot=parts.reduce(function(a,b){return a+b}),cl=["fg-plein","fg-plein2","fg-plein","fg-plein2"];
-    var C=[2,2],R=1.8,a=0,els=[],noms=["rouge","bleu","vert","jaune"],i=h.rnd(0,parts.length-1);
-    parts.forEach(function(p,k){var a1=a+p/tot*2*Math.PI,P0=[C[0]+R*Math.cos(a),C[1]+R*Math.sin(a)],P1=[C[0]+R*Math.cos(a1),C[1]+R*Math.sin(a1)];
+  function dessinDisque(parts,i){
+    var tot=parts.reduce(function(a,b){return a+b}),C=[2,2],R=1.8,a=0,els=[];
+    parts.forEach(function(p,k){var a1=a+p/tot*2*Math.PI;
       var pts=[C];for(var s=0;s<=12;s++){var t=a+(a1-a)*s/12;pts.push([C[0]+R*Math.cos(t),C[1]+R*Math.sin(t)])}
       els.push({tri:pts,cls:k===i?"plein2":"plein"});var m=(a+a1)/2;els.push({texte:[C[0]+R*.55*Math.cos(m),C[1]+R*.55*Math.sin(m)+.12],t:String.fromCharCode(65+k),cls:"cote"});a=a1});
+    return FIG.dessin(4,4,els,{px:34});
+  }
+  var CIRCULAIRE={ nom:"Diagramme circulaire", gen:function(h){
+    var parts=h.choix([[2,1,1],[1,1,2],[3,1],[1,1,1,1],[2,2]]),tot=parts.reduce(function(a,b){return a+b}),i=h.rnd(0,parts.length-1);
     var fr=parts[i]/tot,r=fr===.5?"la moitié":fr===.25?"le quart":fr===.75?"les trois quarts":"";
-    return {q:"Quelle part du disque représente le secteur "+String.fromCharCode(65+i)+" (en rose) ?"+FIG.dessin(4,4,els,{px:34}),choix:["la moitié","le quart","les trois quarts","le tiers"],r:r,
+    return {q:"Quelle part du disque représente le secteur "+String.fromCharCode(65+i)+" (en rose) ?"+dessinDisque(parts,i),choix:["la moitié","le quart","les trois quarts","le tiers"],r:r,
             correction:"Le secteur "+String.fromCharCode(65+i)+" occupe "+r+" du disque."};
   }};
+
+  // ---------- Tutos « vidéo » (commun/tuto-video.js) ----------
+  // tableau HTML de l'exemple : cellules mises en valeur par marque(i,j) → "" | "sur" | "rep"
+  function tabTuto(t,marque){
+    var m=function(x,k){return k==="sur"?"[["+x+"]]":k==="rep"?"{{"+x+"}}":x};
+    return '<table class="tab-donnees"><caption>'+t.T.titre+'</caption><tr><th></th>'+t.T.colonnes.map(function(c,j){return '<th>'+m(c,marque(-1,j))+'</th>'}).join("")+'</tr>'+
+      t.v.map(function(l,i){return '<tr><th>'+m(t.T.lignes[i],marque(i,-1))+'</th>'+l.map(function(x,j){return '<td>'+m(x,marque(i,j))+'</td>'}).join("")+'</tr>'}).join("")+'</table>';
+  }
+  function ajouteSvg(svg,extra){return svg.replace(/<\/svg>$/,extra+'</svg>')}
+  function f2(x){return Math.round(x*1000)/1000}
+  function trait(x1,y1,x2,y2,c,id){return '<line'+(id?' id="'+id+'"':'')+' x1="'+f2(x1)+'" y1="'+f2(y1)+'" x2="'+f2(x2)+'" y2="'+f2(y2)+'" stroke="'+c+'" stroke-width=".09" stroke-dasharray=".2 .14" stroke-linecap="round"/>'}
+  function sommesPartielles(l){var s=l[0],out=[];for(var k=1;k<l.length;k++){out.push(s+" + "+l[k]+" = "+(s+l[k]));s+=l[k]}return out}
+
+  LIRE_TABLEAU.tuto=function(h){
+    var t=tableau(h),i=h.rnd(0,t.T.lignes.length-1),j=h.rnd(0,t.T.colonnes.length-1),r=t.v[i][j],L=t.T.lignes[i],C=t.T.colonnes[j];
+    return { titre:"Lire un tableau à double entrée", r:r, etapes:[
+      { dit:"On cherche la valeur pour « "+C+" » en « "+L+" ».", lignes:[tabTuto(t,function(){return ""})] },
+      { dit:"D’abord, on repère la ligne « "+L+" ». Une ligne se lit de gauche à droite.", efface:true,
+        lignes:[tabTuto(t,function(a,b){return a===i?"sur":""}),"Ligne : [["+L+"]]"] },
+      { dit:"Puis on repère la colonne « "+C+" ». Une colonne se lit de haut en bas.", efface:true,
+        lignes:[tabTuto(t,function(a,b){return a===i&&b===j?"rep":b===j||a===i?"sur":""}),"Ligne : [["+L+"]] · Colonne : [["+C+"]]"] },
+      { dit:"La réponse est dans la case où la ligne et la colonne se croisent.", lignes:["Case au croisement : [["+r+"]]"] },
+      { dit:"Piège : ne prends pas la case voisine. Suis bien la ligne et la colonne avec le doigt.", lignes:["!!Croisement de la ligne ET de la colonne!!"] },
+      { dit:"Pour « "+C+" » en « "+L+" », il y a "+r+" "+t.T.unite+".", lignes:["« "+C+" » en « "+L+" » : {{"+r+" "+t.T.unite+"}}"] } ] };
+  };
+
+  TOTAL.tuto=function(h){
+    var t=tableau(h),parLigne=h.choix([true,false]),i=-1,j=-1,l,nom;
+    if(parLigne){i=h.rnd(0,t.T.lignes.length-1);l=t.v[i];nom=t.T.lignes[i]}
+    else{j=h.rnd(0,t.T.colonnes.length-1);l=t.v.map(function(x){return x[j]});nom=t.T.colonnes[j]}
+    var s=l.reduce(function(a,b){return a+b}),mot=parLigne?"ligne":"colonne";
+    var etapes=[
+      { dit:"On cherche combien il y a en tout pour « "+nom+" ».", lignes:[tabTuto(t,function(){return ""})] },
+      { dit:"« "+nom+" » est une "+mot+" du tableau. On prend TOUTES ses cases.", efface:true,
+        lignes:[tabTuto(t,function(a,b){return (parLigne?a===i:b===j)?"sur":""}),
+                "On additionne : "+l.map(function(x){return "[["+x+"]]"}).join(" + ")] },
+      { dit:"Astuce : on additionne pas à pas, deux nombres à la fois.", lignes:sommesPartielles(l) },
+      { dit:"Piège : en tout, c’est une addition. Ne prends pas juste la plus grande case, et n’en oublie aucune.",
+        lignes:["!!"+l.length+" cases → "+l.length+" nombres à additionner!!"] },
+      { dit:"En tout, pour « "+nom+" », il y a "+s+" "+t.T.unite+".", lignes:[l.join(" + ")+" = {{"+s+" "+t.T.unite+"}}"] } ];
+    return { titre:"Calculer un total dans un tableau", r:s, etapes:etapes };
+  };
+
+  // coordonnées du diagramme en barres (mêmes que barres())
+  function barreXY(B,i){var W=8,H=5,bw=W/B.noms.length,max=B.pas*10;return {x:i*bw+bw/2,x0:i*bw+.2,x1:i*bw+bw-.2,y:H-B.v[i]/max*H}}
+  LIRE_BARRES.tuto=function(h){
+    var B,cas=h.rnd(1,3),mx,k;
+    do{B=barres(h);mx=Math.max.apply(null,B.v);k=B.v.indexOf(mx)}while(cas===2&&B.v.filter(function(x){return x===mx}).length>1);
+    var ech={ dit:"D’abord l’échelle : sur l’axe vertical, une graduation vaut "+B.pas+(B.pas>1?". Une ligne sur deux est écrite.":"."),
+      lignes:["1 graduation = [["+B.pas+"]]"] };
+    function lecture(i,c,id){var p=barreXY(B,i);return trait(p.x,p.y,0,p.y,c,id)}
+    if(cas===1){
+      var i=h.rnd(0,4),p=barreXY(B,i);
+      return { titre:"Lire un diagramme en barres", r:B.v[i], etapes:[
+        { dit:"On cherche la valeur pour « "+B.noms[i]+" ».", svg:B.svg, lignes:["Valeur de « "+B.noms[i]+" » = ?"] },
+        ech,
+        { dit:"On part du haut de la barre « "+B.noms[i]+" » et on va tout droit vers l’axe vertical.", dureeAnime:2.5,
+          svg:ajouteSvg(B.svg,lecture(i,"#fbbf24","lec")),
+          anime:function(s,e){var l=s.querySelector("#lec");if(l)l.setAttribute("x2",f2(p.x*(1-e)))} },
+        { dit:"On lit le nombre sur l’axe, à cette hauteur : "+B.v[i]+".", lignes:["Hauteur de la barre : [["+B.v[i]+"]]"] },
+        { dit:B.pas>1?"Piège : on ne compte pas les lignes ! Chaque graduation vaut "+B.pas+", pas 1.":"Piège : on lit au niveau du haut de la barre, pas au milieu.",
+          lignes:[B.pas>1?"!!"+(B.v[i]/B.pas)+" graduations × "+B.pas+" = "+B.v[i]+"!!":"!!On lit en haut de la barre!!"] },
+        { dit:"La valeur pour « "+B.noms[i]+" » est "+B.v[i]+".", lignes:["« "+B.noms[i]+" » : {{"+B.v[i]+"}}"] } ] };
+    }
+    if(cas===2){
+      var q=barreXY(B,k),cadre='<rect x="'+f2(q.x0-.08)+'" y="'+f2(q.y-.08)+'" width="'+f2(q.x1-q.x0+.16)+'" height="'+f2(5-q.y+.08)+'" fill="none" stroke="#fbbf24" stroke-width=".1" rx=".05"/>';
+      return { titre:"Trouver la plus grande valeur", r:B.noms[k], etapes:[
+        { dit:"Quelle catégorie a la plus grande valeur ?", svg:B.svg, lignes:["Plus grande valeur : ?"] },
+        { dit:"La plus grande valeur, c’est la barre la plus haute.", lignes:["Plus grande valeur → barre la [[plus haute]]"] },
+        { dit:"Ici, la barre la plus haute est « "+B.noms[k]+" ».", svg:ajouteSvg(B.svg,cadre+lecture(k,"#fbbf24")), lignes:["Barre la plus haute : [["+B.noms[k]+"]] ("+mx+")"] },
+        { dit:"Piège : la question demande la catégorie. On répond par son nom, pas par le nombre.", lignes:["!!On répond « "+B.noms[k]+" », pas « "+mx+" »!!"] },
+        { dit:"La catégorie qui a la plus grande valeur est « "+B.noms[k]+" ».", lignes:["Réponse : {{"+B.noms[k]+"}}"] } ] };
+    }
+    var a=h.rnd(0,4),b;do{b=h.rnd(0,4)}while(b===a||B.v[a]===B.v[b]);
+    var g=B.v[a]>B.v[b]?a:b,pt=g===a?b:a,d=B.v[g]-B.v[pt];
+    return { titre:"Calculer un écart sur un diagramme", r:d, etapes:[
+      { dit:"On cherche l’écart entre « "+B.noms[a]+" » et « "+B.noms[b]+" ».", svg:B.svg, lignes:["Écart = ?"] },
+      ech,
+      { dit:"On lit les deux valeurs sur l’axe vertical.", svg:ajouteSvg(B.svg,lecture(a,"#fbbf24")+lecture(b,"#7fdca8")),
+        lignes:["« "+B.noms[a]+" » : [["+B.v[a]+"]]","« "+B.noms[b]+" » : [["+B.v[b]+"]]"] },
+      { dit:"L’écart, c’est une soustraction : la plus grande valeur moins la plus petite.", lignes:[B.v[g]+" − "+B.v[pt]+" = "+d] },
+      { dit:"Piège : on n’additionne pas les deux valeurs. On calcule la différence.", lignes:["!!~~"+B.v[a]+" + "+B.v[b]+"~~ → on soustrait!!"] },
+      { dit:"L’écart entre « "+B.noms[a]+" » et « "+B.noms[b]+" » est "+d+".", lignes:["Écart : {{"+d+"}}"] } ] };
+  };
+
+  COURBE.tuto=function(h){
+    var heures=[8,10,12,14,16,18,20],t,mx,idx,cas=h.choix(["lire","heure","max"]);
+    do{t=[h.rnd(2,8)];for(var i=1;i<7;i++)t.push(Math.max(0,Math.min(24,t[i-1]+h.choix([-2,0,2,2,4,-4]))));
+      mx=Math.max.apply(null,t);idx=t.indexOf(mx)}while(cas!=="lire"&&t.filter(function(v){return v===mx}).length>1);
+    var W=8,H=5,k=H/24,svg=dessinCourbe(t),X=function(j){return j*W/6},Y=function(v){return H-v*k};
+    if(cas==="lire"){
+      var j=h.rnd(0,6),up=trait(X(j),H,X(j),Y(t[j]),"#fbbf24","up"),gauche=trait(X(j),Y(t[j]),0,Y(t[j]),"#fbbf24","ga");
+      return { titre:"Lire une valeur sur un graphique", r:t[j], etapes:[
+        { dit:"Quelle température fait-il à "+heures[j]+" h ?", svg:svg, lignes:["Température à "+heures[j]+" h = ?"] },
+        { dit:"L’heure est sur l’axe horizontal. On part de "+heures[j]+" h et on monte jusqu’à la courbe.", svg:ajouteSvg(svg,up), dureeAnime:2,
+          anime:function(s,e){var l=s.querySelector("#up");if(l)l.setAttribute("y2",f2(H+(Y(t[j])-H)*e))} },
+        { dit:"Du point de la courbe, on va tout droit à gauche, jusqu’à l’axe vertical.", svg:ajouteSvg(svg,up+gauche), dureeAnime:2,
+          anime:function(s,e){var l=s.querySelector("#ga");if(l)l.setAttribute("x2",f2(X(j)*(1-e)))} },
+        { dit:"On lit la température sur l’axe vertical : "+t[j]+" °C.", lignes:["À "+heures[j]+" h → [["+t[j]+" °C]]"] },
+        { dit:"Piège : la réponse se lit sur l’axe vertical. Ne réponds pas l’heure !", lignes:["!!Axe horizontal : l’heure · Axe vertical : la température!!"] },
+        { dit:"À "+heures[j]+" h, il fait "+t[j]+" °C.", lignes:["Température à "+heures[j]+" h : {{"+t[j]+" °C}}"] } ] };
+    }
+    var rond='<circle cx="'+f2(X(idx))+'" cy="'+f2(Y(mx))+'" r=".28" fill="none" stroke="#fbbf24" stroke-width=".09"/>';
+    var bas=trait(X(idx),Y(mx),X(idx),H,"#7fdca8"),gau=trait(X(idx),Y(mx),0,Y(mx),"#fbbf24"),heure=cas==="heure";
+    return { titre:heure?"Trouver quand c’est le plus chaud":"Lire le maximum d’un graphique", r:heure?heures[idx]+" h":mx, etapes:[
+      { dit:heure?"À quelle heure fait-il le plus chaud ?":"Quelle est la température la plus haute de la journée ?", svg:svg,
+        lignes:[heure?"Heure la plus chaude = ?":"Température maximale = ?"] },
+      { dit:"Le plus chaud, c’est le point le plus haut de la courbe.", svg:ajouteSvg(svg,rond), lignes:["Plus chaud → point le [[plus haut]]"] },
+      heure?{ dit:"Sous ce point, on descend jusqu’à l’axe horizontal : on lit l’heure.", svg:ajouteSvg(svg,rond+bas), lignes:["On lit en bas : [["+heures[idx]+" h]]"] }
+           :{ dit:"De ce point, on va à gauche jusqu’à l’axe vertical : on lit la température.", svg:ajouteSvg(svg,rond+gau), lignes:["On lit à gauche : [["+mx+" °C]]"] },
+      { dit:heure?"Piège : la question demande une heure, pas une température.":"Piège : la question demande une température, pas une heure.",
+        lignes:[heure?"!!On répond "+heures[idx]+" h, pas "+mx+" °C!!":"!!On répond "+mx+" °C, pas "+heures[idx]+" h!!"] },
+      { dit:heure?"C’est à "+heures[idx]+" h qu’il fait le plus chaud : "+mx+" °C.":"La température la plus haute est "+mx+" °C, à "+heures[idx]+" h.",
+        lignes:[heure?"Le plus chaud : {{"+heures[idx]+" h}}":"Température maximale : {{"+mx+" °C}}"] } ] };
+  };
+
+  CIRCULAIRE.tuto=function(h){
+    var parts=h.choix([[2,1,1],[1,1,2],[3,1],[1,1,1,1],[2,2]]),i=h.rnd(0,parts.length-1),n=parts[i],nom=String.fromCharCode(65+i);
+    var svg=dessinDisque(parts,i),noms=["le quart","la moitié","les trois quarts"],r=noms[n-1];
+    var croix='<line x1=".1" y1="2" x2="3.9" y2="2" stroke="#fbbf24" stroke-width=".07" stroke-dasharray=".18 .12"/><line x1="2" y1=".1" x2="2" y2="3.9" stroke="#fbbf24" stroke-width=".07" stroke-dasharray=".18 .12"/>';
+    var conv=["1 quart → le quart","2 quarts → la moitié","3 quarts → les trois quarts"].map(function(s,k){return k===n-1?"[["+s+"]]":s});
+    return { titre:"Lire un diagramme circulaire", r:r, etapes:[
+      { dit:"Quelle part du disque représente le secteur "+nom+" (en rose) ?", svg:svg, lignes:["Secteur "+nom+" : quelle part ?"] },
+      { dit:"On coupe le disque en 4 parts égales : 4 quarts.", svg:ajouteSvg(svg,croix), lignes:["Disque entier = 4 quarts"] },
+      { dit:"On compte les quarts dans le secteur "+nom+" : il y en a "+n+".", lignes:["Secteur "+nom+" : [["+n+" quart"+(n>1?"s":"")+"]] sur 4"] },
+      { dit:"On traduit en mots.", lignes:conv },
+      { dit:parts.length===3?"Piège : 3 secteurs, ce ne sont pas des tiers ! Les secteurs n’ont pas la même taille.":"Piège : on compare le secteur au disque entier, pas aux autres secteurs.",
+        lignes:[parts.length===3?"!!3 secteurs pas égaux ≠ 3 tiers!!":"!!On compare au disque entier!!"] },
+      { dit:"Le secteur "+nom+" représente "+r+" du disque.", lignes:["Secteur "+nom+" : {{"+r+"}} du disque"] } ] };
+  };
 
   FLASH.chapitre({
     titre: "Tableaux et graphiques",

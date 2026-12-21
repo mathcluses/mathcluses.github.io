@@ -16,6 +16,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/figures.js"></script>
 <script src="../commun/geo.js"></script>
@@ -57,15 +58,72 @@
     return {q:"Quelle est la nature de ce triangle ? (Regarde les codages.)"+figure(P,n),choix:NATURES,r:n,
             correction:{quelconque:"Aucun codage : le triangle est quelconque.",isocèle:"Deux côtés de même longueur (même codage) : isocèle.",
               équilatéral:"Trois côtés de même longueur : équilatéral.",rectangle:"Un angle droit : rectangle.","rectangle isocèle":"Un angle droit et deux côtés égaux : rectangle isocèle."}[n]};
+  },
+  tuto:function(h){
+    var n=h.choix(NATURES),P=triangle(h,n),fig=figure(P,n);
+    var obs={quelconque:["Côtés codés égaux : [[aucun]]","Angle droit codé : [[aucun]]"],
+      isocèle:["Côtés codés égaux : [[[AC] et [BC]]]","Angle droit codé : aucun"],
+      équilatéral:["Côtés codés égaux : [[[AB], [BC] et [AC]]]","Angle droit codé : aucun"],
+      rectangle:["Côtés codés égaux : aucun","Angle droit codé : [[en A]]"],
+      "rectangle isocèle":["Côtés codés égaux : [[[AB] et [AC]]]","Angle droit codé : [[en A]]"]}[n];
+    var ditObs={quelconque:"Ici, il n’y a aucun codage : ni côtés égaux, ni angle droit.",
+      isocèle:"Ici, [AC] et [BC] portent le même trait : deux côtés égaux, pas d’angle droit.",
+      équilatéral:"Ici, les trois côtés portent le même trait : ils ont tous la même longueur.",
+      rectangle:"Ici, il y a un petit carré en A : un angle droit. Pas de côtés codés égaux.",
+      "rectangle isocèle":"Ici, un angle droit en A, et [AB] et [AC] ont le même trait."}[n];
+    var piege={quelconque:"!!Même s’il a l’air isocèle, sans codage on ne peut rien dire : il est quelconque.!!",
+      isocèle:"!!Deux côtés égaux suffisent : on ne regarde pas l’allure du triangle, seulement les codages.!!",
+      équilatéral:"!!Un équilatéral est aussi isocèle, mais on donne le nom le plus précis : équilatéral.!!",
+      rectangle:"!!Le triangle peut être tourné : l’angle droit n’est pas forcément en bas.!!",
+      "rectangle isocèle":"!!Angle droit ET deux côtés égaux : on dit les deux mots, « rectangle isocèle ».!!"}[n];
+    return {titre:"Nature d’un triangle avec les codages",r:n,etapes:[
+      {dit:"Pour trouver la nature d’un triangle, on lit ses codages.",svg:fig,lignes:["Quelle est la nature du triangle ABC ?"]},
+      {dit:"Mêmes petits traits : côtés de même longueur. Petit carré : angle droit.",lignes:["Petits traits identiques → [[côtés de même longueur]]","Petit carré → [[angle droit]]"]},
+      {dit:ditObs,lignes:obs},
+      {dit:"Attention au piège !",lignes:[piege]},
+      {dit:"Donc le triangle ABC est "+n+".",lignes:["ABC est {{"+n+"}}"]}]};
   }};
-  var NATURE_LONG={ nom:"Nature d’un triangle (longueurs)", gen:function(h){
-    var n=h.choix(["quelconque","isocèle","équilatéral","isocèle"]),a,b,c;
+  function longueurs(h,n){
+    var a,b,c;
     if(n==="équilatéral"){a=b=c=h.rnd(3,9)}
     if(n==="isocèle"){a=b=h.rnd(4,9);do{c=h.rnd(2,2*a-1)}while(c===a)}
     if(n==="quelconque"){do{a=h.rnd(3,9);b=h.rnd(3,9);c=h.rnd(Math.abs(a-b)+1,a+b-1)}while(a===b||b===c||a===c||a*a+b*b===c*c||a*a+c*c===b*b||b*b+c*c===a*a)}
+    return [a,b,c];
+  }
+  var NATURE_LONG={ nom:"Nature d’un triangle (longueurs)", gen:function(h){
+    var n=h.choix(["quelconque","isocèle","équilatéral","isocèle"]),l=longueurs(h,n),a=l[0],b=l[1],c=l[2];
     var L=h.melange([["AB",a],["AC",b],["BC",c]]);
     return {q:"Le triangle ABC a pour côtés "+L.map(function(x){return x[0]+" = "+x[1]+" cm"}).join(", ")+". Il est…",choix:["quelconque","isocèle","équilatéral"],r:n,
             correction:n==="équilatéral"?"Les 3 côtés ont la même longueur.":n==="isocèle"?"Deux côtés ont la même longueur.":"Les 3 côtés ont des longueurs différentes."};
+  },
+  tuto:function(h){
+    var n=h.choix(["quelconque","isocèle","équilatéral"]),l=longueurs(h,n),m=h.melange([0,1,2]),cm=function(x){return x+" cm"};
+    var lon={AB:l[m[0]],AC:l[m[1]],BC:l[m[2]]},ab=lon.AB,ac=lon.AC,bc=lon.BC;
+    // triangle à l'échelle : A(0,0), B(AB,0), C tel que AC et BC soient respectés
+    var px=(ac*ac-bc*bc+ab*ab)/(2*ab),py=Math.sqrt(Math.max(0,ac*ac-px*px)),Q=[[0,py],[ab,py],[px,0]];
+    var xs=Q.map(function(p){return p[0]}),mx=Math.min.apply(null,xs),W=Math.max.apply(null,xs)-mx,k=Math.min(4.5/W,3.2/Math.max(py,.5));
+    Q=Q.map(function(p){return [(p[0]-mx)*k+.25,p[1]*k]});
+    var G=[(Q[0][0]+Q[1][0]+Q[2][0])/3,(Q[0][1]+Q[1][1]+Q[2][1])/3],S={AB:[Q[0],Q[1]],AC:[Q[0],Q[2]],BC:[Q[1],Q[2]]};
+    function dessin(codes){
+      var els=[{poly:Q,plein:1}];
+      ["AB","AC","BC"].forEach(function(s){els.push({cote:S[s],t:cm(lon[s]),centre:G})});
+      ["A","B","C"].forEach(function(nm,i){var d=V.unit(V.sub(Q[i],G));els.push({texte:[Q[i][0]+d[0]*.42,Q[i][1]+d[1]*.42+.15],t:nm,cls:"nom"})});
+      (codes||[]).forEach(function(s){els.push({egal:S[s]})});
+      return FIG.dessin(5,Math.max(py*k,1.5),els,{px:34});
+    }
+    var egaux=[],cmp=[["AB","AC"],["AB","BC"],["AC","BC"]];
+    cmp.forEach(function(p){if(lon[p[0]]===lon[p[1]]){if(egaux.indexOf(p[0])<0)egaux.push(p[0]);if(egaux.indexOf(p[1])<0)egaux.push(p[1])}});
+    var lignesCmp=cmp.map(function(p){var e=lon[p[0]]===lon[p[1]];return p[0]+" et "+p[1]+" : "+cm(lon[p[0]])+(e?" [[=]] ":" ≠ ")+cm(lon[p[1]])});
+    var ditCmp=n==="équilatéral"?"Les trois côtés mesurent "+cm(ab)+" : ils sont tous égaux.":
+      n==="isocèle"?"Deux côtés ont la même longueur : "+egaux.join(" et ")+" mesurent "+cm(lon[egaux[0]])+".":
+      "Aucune longueur n’est répétée : les trois côtés sont différents.";
+    return {titre:"Nature d’un triangle avec les longueurs",r:n,etapes:[
+      {dit:"On connaît les trois côtés du triangle ABC. On les compare.",svg:dessin(),lignes:["AB = "+cm(ab)+", AC = "+cm(ac)+", BC = "+cm(bc)]},
+      {dit:"Trois côtés égaux : équilatéral. Deux côtés égaux : isocèle. Tous différents : quelconque.",lignes:["3 côtés égaux → équilatéral","2 côtés égaux → isocèle","tous différents → quelconque"]},
+      {dit:"On compare les côtés deux par deux.",efface:true,svg:dessin(),lignes:["AB = "+cm(ab)+", AC = "+cm(ac)+", BC = "+cm(bc)].concat(lignesCmp)},
+      {dit:ditCmp,svg:dessin(egaux),lignes:[egaux.length?"Côtés égaux : [["+egaux.join(", ")+"]]":"Côtés égaux : [[aucun]]"]},
+      {dit:"Il faut faire les trois comparaisons, sans en oublier une.",lignes:["!!Compare bien AB et AC, AB et BC, puis AC et BC.!!"]},
+      {dit:"Donc le triangle ABC est "+n+".",lignes:["ABC est {{"+n+"}}"]}]};
   }};
   var VOCAB={ nom:"Sommet principal, base, hypoténuse", gen:function(h){
     var noms=h.melange(["A","B","C"]);
@@ -78,12 +136,33 @@
     var R=triangle(h,"rectangle"),hyp="["+[noms[1],noms[2]].sort().join("")+"]";
     var segs2=["["+[noms[0],noms[1]].sort().join("")+"]",hyp,"["+[noms[0],noms[2]].sort().join("")+"]"].sort();
     return {q:"Ce triangle est rectangle. Quelle est son hypoténuse ?"+figure(R,"rectangle",noms),choix:segs2,r:hyp,correction:"L’hypoténuse est le côté opposé à l’angle droit (le plus long) : "+hyp+"."};
+  },
+  tuto:function(h){
+    var noms=h.melange(["A","B","C"]),seg=function(x,y){return "["+[x,y].sort().join("")+"]"},quoi=h.choix(["sommet","base","hyp"]);
+    if(quoi!=="hyp"){
+      var P=triangle(h,"isocèle"),fig=figure(P,"isocèle",noms),s=noms[2],c1=seg(noms[0],s),c2=seg(noms[1],s),b=seg(noms[0],noms[1]);
+      var et=[
+        {dit:"Ce triangle est isocèle : deux côtés portent le même codage.",svg:fig,lignes:["Côtés de même longueur : [["+c1+"]] et [["+c2+"]]"]},
+        {dit:"Le sommet principal est le sommet commun aux deux côtés égaux.",lignes:[c1+" et "+c2+" se rejoignent en [["+s+"]]","Sommet principal : "+(quoi==="sommet"?"?":s)]},
+        {dit:"La base est le côté opposé au sommet principal : le côté d’en face.",lignes:["Côté en face de "+s+" : [["+b+"]]"]},
+        {dit:"La base n’est pas forcément en bas : le triangle peut être tourné.",lignes:["!!On ne regarde pas la position, on regarde les codages.!!"]}];
+      et.push(quoi==="sommet"?{dit:"Le sommet principal est "+s+".",lignes:["Sommet principal : {{"+s+"}}"]}
+                             :{dit:"La base est le côté "+b+".",lignes:["Base : {{"+b+"}}"]});
+      return {titre:quoi==="sommet"?"Trouver le sommet principal":"Trouver la base d’un triangle isocèle",r:quoi==="sommet"?s:b,etapes:et};
+    }
+    var R=triangle(h,"rectangle"),hyp=seg(noms[1],noms[2]),d=noms[0];
+    return {titre:"Trouver l’hypoténuse",r:hyp,etapes:[
+      {dit:"Ce triangle est rectangle : le petit carré code l’angle droit.",svg:figure(R,"rectangle",noms),lignes:["Angle droit en [["+d+"]]"]},
+      {dit:"L’hypoténuse est le côté opposé à l’angle droit : le côté d’en face.",lignes:["On cherche le côté qui ne passe pas par "+d]},
+      {dit:"Les côtés "+seg(d,noms[1])+" et "+seg(d,noms[2])+" touchent l’angle droit : ce ne sont pas l’hypoténuse.",lignes:["~~"+seg(d,noms[1])+"~~   ~~"+seg(d,noms[2])+"~~"]},
+      {dit:"Astuce : l’hypoténuse est toujours le plus long côté du triangle rectangle.",lignes:["!!L’hypoténuse ne touche jamais le sommet de l’angle droit.!!"]},
+      {dit:"L’hypoténuse est le côté "+hyp+".",lignes:["Hypoténuse : {{"+hyp+"}}"]}]};
   }};
 
   // ---------- Construire (atelier) ----------
   function base(h,L){return {A:[5-L/2,5.4],B:[5+L/2,5.4]}}
   function lignesTri(A,B,C){return [[A,B],[B,C],[C,A]]}
-  var TROIS_COTES={ nom:"Construire : trois longueurs (compas)", gen:function(h){
+  var TROIS_COTES={ nom:"Construire : trois longueurs (compas)", tuto:"triangle-compas", gen:function(h){
     var c=h.rnd(40,60)/10,b,a,px,py;
     do{b=h.rnd(30,55)/10;a=h.rnd(30,55)/10;px=(b*b-a*a+c*c)/(2*c);py=Math.sqrt(Math.max(0,b*b-px*px))}while(b+a<=c+.8||Math.abs(a-b)>=c-.8||py<1.5||py>4.6);
     var S=base(h,c),C1=[S.A[0]+px,5.4-py],C2=[S.A[0]+px,5.4+py];
@@ -93,7 +172,7 @@
               verifier:function(e,G){return Math.min(G.point(e,C1,"C"),G.point(e,C2,"C"))},corrige:{points:{C:C1},segments:[[S.A,C1],[S.B,C1]]}}),
             correction:"C est à "+nb(b)+" cm de A (cercle de centre A) et à "+nb(a)+" cm de B (cercle de centre B)."};
   }};
-  var RECTANGLE={ nom:"Construire : triangle rectangle (équerre)", gen:function(h){
+  var RECTANGLE={ nom:"Construire : triangle rectangle (équerre)", tuto:"triangle-rectangle", gen:function(h){
     var c=h.rnd(40,60)/10,b=h.rnd(25,45)/10,S=base(h,c),C1=[S.A[0],5.4-b],C2=[S.A[0],5.4+b];
     return {q:"Construis le triangle ABC <b>rectangle en A</b> avec <b>AC = "+nb(b)+" cm</b> : place le point C.",r:"triangle construit",
             widget:GEO.tache({tuto:"triangle-rectangle",donnees:{points:{A:S.A,B:S.B},segments:[["A","B"]]},outils:["regle","equerre","point"],placer:["C"],
@@ -101,7 +180,7 @@
               verifier:function(e,G){return Math.min(G.point(e,C1,"C"),G.point(e,C2,"C"))},corrige:{points:{C:C1},segments:[[S.A,C1],[S.B,C1]]}}),
             correction:"L’angle droit en A : C est sur la perpendiculaire à (AB) en A, à "+nb(b)+" cm de A."};
   }};
-  var ANGLE={ nom:"Construire : avec un angle (rapporteur)", gen:function(h){
+  var ANGLE={ nom:"Construire : avec un angle (rapporteur)", tuto:"triangle-angle", gen:function(h){
     var c=h.rnd(40,60)/10,al=h.rnd(6,24)*5,b=h.rnd(25,40)/10,S=base(h,c),u=[1,0];
     var C1=V.add(S.A,V.mul(V.rot(u,-al),b)),C2=V.add(S.A,V.mul(V.rot(u,al),b));
     return {q:"Construis le triangle ABC avec <b>BAC = "+al+"°</b> et <b>AC = "+nb(b)+" cm</b> : place le point C.",r:"triangle construit",
@@ -110,7 +189,7 @@
               verifier:function(e,G){return Math.min(G.point(e,C1,"C"),G.point(e,C2,"C"))},corrige:{points:{C:C1},segments:[[S.A,C1],[S.B,C1]]}}),
             correction:"C est sur la demi-droite qui fait un angle de "+al+"° avec [AB], à "+nb(b)+" cm de A."};
   }};
-  var ISOCELE={ nom:"Construire : triangle isocèle (compas)", gen:function(h){
+  var ISOCELE={ nom:"Construire : triangle isocèle (compas)", tuto:"isocele", gen:function(h){
     var c=h.rnd(35,55)/10,x,py;do{x=h.rnd(30,50)/10;py=Math.sqrt(Math.max(0,x*x-c*c/4))}while(x<=c/2+.6||py>4.6);
     var B=[5-c/2,5.4],C=[5+c/2,5.4],A1=[5,5.4-py],A2=[5,5.4+py];
     return {q:"Construis le triangle ABC <b>isocèle en A</b> avec <b>AB = AC = "+nb(x)+" cm</b> : place le point A.",r:"triangle construit",

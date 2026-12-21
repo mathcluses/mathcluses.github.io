@@ -21,6 +21,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/nombres.js"></script>
 <script>
@@ -275,6 +276,218 @@
                large: true, choix: h.melange(choix), r: bonne,
                correction: (croissant?"Du plus petit au plus grand":"Du plus grand au plus petit")+" : "+bonne+"." };
     }
+  };
+
+
+  // ======================================================================
+  // ---------- Tutos « vidéo » (un par type, voir ../commun/tuto-video.js) ----------
+  var NOMS_CL=["unités","mille","millions","milliards"];
+  // classes de 3 chiffres (en partant de la droite) : [{c:"045", nom:"mille"}, …]
+  function classes(n){
+    var s=String(n),l=[];
+    for(var f=s.length;f>0;f-=3)l.unshift(s.slice(Math.max(0,f-3),f));
+    return l.map(function(c,i){return {c:c,nom:NOMS_CL[l.length-1-i]}});
+  }
+  function ligneClasses(cl,vise){
+    return cl.map(function(x){return (x.nom===vise?"[["+x.c+"]]":"<b>"+x.c+"</b>")+" <small>"+x.nom+"</small>"}).join(" &nbsp;|&nbsp; ");
+  }
+  // demi-droite pour le tuto (largeur réglée par le lecteur)
+  function figDroite(g,points){return N.droite(g.debut,g.g,g.nb,g.tous,points).replace(/ width="[\d.]+"/,"")}
+  function pieceRang(p){return {pos:["unités","dizaines","centaines"][p%3],cl:NOMS_CL[Math.floor(p/3)]}}
+
+  EN_LETTRES.tuto=function(h){
+    var n=entier(h,h.choix([4,5,6,7]),.3),txt=lettres(n),M=Math.floor(n/1e6),T=Math.floor(n/1000)%1000,R=n%1000,mor=[];
+    if(M)mor.push("[["+M+"]] "+(M>1?"millions":"million")+" → "+lettres(M*1e6));
+    if(T)mor.push("[["+T+"]] mille → "+lettres(T*1000));else if(M)mor.push("[[000]] mille → on ne dit rien");
+    if(R)mor.push("[["+R+"]] → "+lettres(R));
+    var pg=/cents|vingts/.test(txt)?"!!« cent » et « vingt » prennent un s s’ils sont multipliés et terminent le nombre.!!":
+      T?"!!« mille » est invariable : jamais de s.!!":"!!Les chiffres 0 ne se disent pas.!!";
+    return { titre: "Écrire un nombre en lettres", r: txt, etapes: [
+      { dit: "On veut écrire "+O.nb(n)+" en lettres.", lignes: [ec(n)] },
+      { dit: "On coupe le nombre en classes de 3 chiffres, en partant de la droite.", lignes: [ligneClasses(classes(n))] },
+      { dit: "On lit chaque classe comme un nombre de 1 à 999, suivi du nom de la classe.", lignes: mor },
+      { dit: "Attention à l’orthographe !", lignes: [pg] },
+      { dit: "On relie par des traits d’union, sauf autour de « million ».", lignes: [ec(n)+" = {{"+txt+"}}"] } ] };
+  };
+
+  EN_CHIFFRES.tuto=function(h){
+    var n=entier(h,h.choix([5,6,7]),.4),txt=lettres(n),cl=classes(n),zero=null;
+    var lg=cl.map(function(x,i){
+      var v=Number(x.c),mot=x.nom==="millions"?lettres(v*1e6):x.nom==="mille"?(v?lettres(v*1000):"pas de mille"):(v?lettres(v):"rien");
+      if(i>0&&x.c[0]==="0"&&v&&!zero)zero=[mot,x.c,v];
+      return mot+" → [["+x.c+"]]";
+    });
+    var pg=zero?"!!Chaque classe a 3 chiffres : « "+zero[0]+" » s’écrit "+zero[1]+", pas "+zero[2]+".!!":
+      "!!Sauf la première, chaque classe a toujours 3 chiffres.!!";
+    return { titre: "Écrire un nombre en chiffres", r: ec(n), etapes: [
+      { dit: "On veut écrire ce nombre en chiffres.", lignes: ["<b>"+txt+"</b>"] },
+      { dit: "Les mots « million » et « mille » séparent les classes.", lignes: [txt.replace(/(millions?|mille)/g,"[[$1]]")] },
+      { dit: "On écrit chaque classe avec 3 chiffres.", lignes: lg },
+      { dit: "Attention aux zéros !", lignes: [pg] },
+      { dit: "On met les classes côte à côte, avec un espace entre elles.", lignes: ["{{"+ec(n)+"}}"] } ] };
+  };
+
+  DECOMP_TROU.tuto=function(h){
+    var n=entier(h,h.rnd(4,5)),l=termes(n),t=h.choix(l),trou=t.p>0&&h.choix([true,false])?"p":"c";
+    var rep=trou==="p"?O.nb(Math.pow(10,t.p)):String(t.c);
+    var fin=l.map(function(x){
+      if(x!==t)return ecrireTerme(x);
+      if(x.p===0)return "{{"+x.c+"}}";
+      return trou==="c"?"{{"+x.c+"}} × "+O.nb(Math.pow(10,x.p)):x.c+" × {{"+O.nb(Math.pow(10,x.p))+"}}";
+    }).join(" + ");
+    var pg=String(n).indexOf("0")>0?"!!Les chiffres 0 n’apparaissent pas : 0 × 100 = 0.!!":"!!Les unités s’écrivent seules, sans « × 1 ».!!";
+    return { titre: "Compléter une décomposition", r: rep, etapes: [
+      { dit: "On veut compléter cette décomposition.", duree: 6, lignes: [ec(n)+" = "+l.map(function(x){return ecrireTerme(x,x===t?trou:null)}).join(" + ")] },
+      { dit: "Chaque chiffre est multiplié par la valeur de son rang : 1, 10, 100, 1 000…",
+        lignes: l.map(function(x){var e=x.c+" : chiffre des "+RANGS[x.p]+" → "+ecrireTerme(x);return x===t?"[["+e+"]]":e}) },
+      { dit: "Un piège à éviter.", lignes: [pg] },
+      { dit: "Le nombre qui manque est "+rep+".", lignes: [ec(n)+" = "+fin] } ] };
+  };
+
+  DECOMP_NOMBRE.tuto=function(h){
+    var n=entier(h,h.rnd(4,6),.4),tri=termes(n),l=h.melange(tri);
+    var pg=String(n).indexOf("0")>0?"!!Un rang absent de la somme : on écrit 0.!!":"!!L’ordre des termes ne compte pas : chaque chiffre va à son rang.!!";
+    return { titre: "Retrouver un nombre décomposé", r: ec(n), etapes: [
+      { dit: "On veut retrouver le nombre.", lignes: [l.map(function(x){return ecrireTerme(x)}).join(" + ")+" = ?"] },
+      { dit: "On range les termes, du plus grand rang au plus petit.", lignes: [tri.map(function(x){return ecrireTerme(x)}).join(" + ")] },
+      { dit: "On place chaque chiffre à son rang dans le tableau.", lignes: [tableau(n)] },
+      { dit: "Attention aux rangs vides !", lignes: [pg] },
+      { dit: "On lit le nombre : "+O.nb(n)+".", lignes: [tri.map(function(x){return ecrireTerme(x)}).join(" + ")+" = {{"+ec(n)+"}}"] } ] };
+  };
+
+  LIRE_TAB.tuto=function(h){
+    var n=entier(h,h.rnd(5,9),.3),cl=classes(n),zero=String(n).indexOf("0")>0;
+    return { titre: "Lire un nombre dans le tableau", r: ec(n), etapes: [
+      { dit: "Quel nombre est écrit dans ce tableau ?", duree: 6, lignes: [tableau(n)] },
+      { dit: "On lit classe par classe, de gauche à droite.", lignes: cl.map(function(x){return "Classe des "+x.nom+" : [["+x.c+"]]"}) },
+      { dit: "Les cases vides à gauche ne comptent pas.", lignes: ["Cases vides à gauche : on n’écrit rien.",zero?"!!Un 0 dans le tableau s’écrit : on ne le saute pas.!!":"!!On laisse un espace entre deux classes.!!"] },
+      { dit: "Le nombre est "+O.nb(n)+".", duree: 5, lignes: ["{{"+ec(n)+"}}"] } ] };
+  };
+
+  CLASSE.tuto=function(h){
+    var n=entier(h,h.rnd(7,9),.25),cl=classes(n),vise=h.choix(["millions","mille","unités"]);
+    var bonne=cl.filter(function(x){return x.nom===vise})[0].c;
+    return { titre: "Les chiffres d’une classe", r: bonne, etapes: [
+      { dit: "Quels sont les chiffres de la classe des "+vise+" dans "+O.nb(n)+" ?", lignes: [ec(n)] },
+      { dit: "On coupe en classes de 3 chiffres, en partant de la droite.", lignes: [ligneClasses(cl)] },
+      { dit: "De droite à gauche : unités, mille, millions.", lignes: [ligneClasses(cl,vise)] },
+      { dit: "On part bien de la droite !", lignes: ["!!La classe de gauche peut avoir moins de 3 chiffres.!!"] },
+      { dit: "Les chiffres de la classe des "+vise+" sont "+bonne+".", lignes: ["Classe des "+vise+" : {{"+bonne+"}}"] } ] };
+  };
+
+  RANG_COLORE.tuto=function(h){
+    var n=entier(h,h.rnd(5,9),.15),s=String(n),p=h.rnd(0,s.length-1),d=s[s.length-1-p],pr=pieceRang(p);
+    return { titre: "Trouver le rang d’un chiffre", r: RANGS[p], etapes: [
+      { dit: "Quel est le rang du chiffre coloré, le "+d+" ?", lignes: [ec(n,p)] },
+      { dit: "On coupe en classes de 3 chiffres, en partant de la droite.", lignes: [ligneClasses(classes(n),pr.cl)] },
+      { dit: "Le chiffre coloré est dans la classe des "+pr.cl+".", lignes: ["Classe des [["+pr.cl+"]]"] },
+      { dit: "Dans sa classe, de droite à gauche : unités, dizaines, centaines.", lignes: ["Dans sa classe : chiffre des [["+pr.pos+"]]"] },
+      { dit: "On compte toujours depuis la droite.", lignes: ["!!Jamais depuis la gauche : le nombre de chiffres change tout.!!"] },
+      { dit: "Le "+d+" est le chiffre des "+RANGS[p]+".", lignes: [ec(n,p)+" : chiffre des {{"+RANGS[p]+"}}"] } ] };
+  };
+
+  CHIFFRE_DU_RANG.tuto=function(h){
+    var nb=h.rnd(5,9),c=h.melange([0,1,2,3,4,5,6,7,8,9]);
+    if(c[0]===0)c.push(c.shift());
+    var s=c.slice(0,nb).join(""),n=Number(s),p=h.rnd(0,nb-1),d=s[s.length-1-p],pr=pieceRang(p);
+    return { titre: "Trouver le chiffre d’un rang", r: d, etapes: [
+      { dit: "Quel est le chiffre des "+RANGS[p]+" dans "+O.nb(n)+" ?", lignes: [ec(n)] },
+      { dit: "Les "+RANGS[p]+", ce sont les "+pr.pos+" de la classe des "+pr.cl+".", lignes: [RANGS[p]+" : [["+pr.pos+"]] de la classe des [["+pr.cl+"]]"] },
+      { dit: "On place le nombre dans le tableau de numération.", lignes: [tableau(n)] },
+      { dit: "On cherche un seul chiffre.", lignes: ["!!Le chiffre des centaines n’est pas le nombre de centaines.!!"] },
+      { dit: "Le chiffre des "+RANGS[p]+" est "+d+".", lignes: [ec(n,p)+" : chiffre des "+RANGS[p]+" = {{"+d+"}}"] } ] };
+  };
+
+  COMBIEN.tuto=function(h){
+    var n=entier(h,h.rnd(5,8),.2),s=String(n),p=h.choix([1,2,3,4,6].filter(function(r){return r<s.length-1}));
+    var u=Math.pow(10,p),combien=Math.floor(n/u),c=s[s.length-1-p],g="",dr="";
+    for(var i=0;i<s.length;i++){var r=s.length-1-i,x=s[i]+(r>0&&r%3===0?ESP:"");if(r>=p)g+=x;else dr+=x}
+    return { titre: "Nombre de "+EN_TOUT[p]+" en tout", r: combien, etapes: [
+      { dit: "Combien y a-t-il de "+EN_TOUT[p]+" en tout dans "+O.nb(n)+" ?", lignes: [ec(n,p)] },
+      { dit: "Le chiffre des "+RANGS[p]+" est "+c+". Ce n’est pas la réponse : on demande combien EN TOUT.", lignes: ["Chiffre des "+RANGS[p]+" : "+c+" → !!pas la réponse!!"] },
+      { dit: "On garde tous les chiffres jusqu’à celui des "+RANGS[p]+", on barre les autres.", lignes: ['<span class="nw">[['+g+']]~~'+dr+'~~</span>'] },
+      { dit: "Vérifions : "+O.nb(combien)+" fois "+O.nb(u)+", plus le reste.", lignes: [ec(n)+" = "+O.nb(combien)+" × "+O.nb(u)+" + "+O.nb(n%u)] },
+      { dit: "Il y a "+O.nb(combien)+" "+EN_TOUT[p]+" en tout.", lignes: ["{{"+O.nb(combien)+"}} "+EN_TOUT[p]+" en tout"] } ] };
+  };
+
+  LIRE_ABSCISSE.tuto=function(h){
+    var g=graduation(h),k=pointA(h,g),v=g.debut+k*g.g,m=k%g.tous,base=g.debut+(k-m)*g.g,ecart=g.tous*g.g;
+    return { titre: "Lire une abscisse", r: v, etapes: [
+      { dit: "Quelle est l’abscisse du point A ?", svg: figDroite(g,[{k:k,nom:"A"}]), lignes: ["A ( ? )"] },
+      { dit: "On prend deux nombres écrits voisins : "+O.nb(g.debut)+" et "+O.nb(g.debut+ecart)+".", lignes: ["De "+O.nb(g.debut)+" à "+O.nb(g.debut+ecart)+" : écart de "+O.nb(ecart)] },
+      { dit: "Entre les deux, il y a "+g.tous+" intervalles. Une graduation vaut "+O.nb(ecart)+" ÷ "+g.tous+".", lignes: [O.nb(ecart)+" ÷ "+g.tous+" = [["+O.nb(g.g)+"]]"] },
+      { dit: g.g===1?"On compte les intervalles, pas les traits.":"Ici, une graduation ne vaut pas 1 !",
+        lignes: [g.g===1?"!!On compte les intervalles, pas les traits.!!":"!!Une graduation vaut "+O.nb(g.g)+", pas 1.!!"] },
+      { dit: "A est "+qte(m,"graduations")+" après "+O.nb(base)+".", lignes: [O.nb(base)+" + "+m+" × "+O.nb(g.g)] },
+      { dit: "L’abscisse de A est "+O.nb(v)+".", lignes: [O.nb(base)+" + "+O.nb(m*g.g)+" = {{"+O.nb(v)+"}}"] } ] };
+  };
+
+  TROUVER_POINT.tuto=function(h){
+    var g=graduation(h),k=pointA(h,g),ks=[k];
+    if(k>1)ks.push(k-1);if(k<g.nb-1)ks.push(k+1);
+    while(ks.length<5){var x=h.rnd(0,g.nb);if(ks.indexOf(x)<0)ks.push(x)}
+    ks.sort(function(a,b){return a-b});
+    var L=["A","B","C","D","E","F"],v=g.debut+k*g.g,bonne=L[ks.indexOf(k)],m=k%g.tous,base=g.debut+(k-m)*g.g,ecart=g.tous*g.g;
+    return { titre: "Trouver le point d’une abscisse", r: bonne, etapes: [
+      { dit: "Quel point a pour abscisse "+O.nb(v)+" ?", svg: figDroite(g,ks.map(function(x,i){return {k:x,nom:L[i]}})), lignes: ["Abscisse : "+O.nb(v)] },
+      { dit: "D’abord, la valeur d’une graduation : "+O.nb(ecart)+" ÷ "+g.tous+".", lignes: ["De "+O.nb(g.debut)+" à "+O.nb(g.debut+ecart)+" : "+g.tous+" intervalles", O.nb(ecart)+" ÷ "+g.tous+" = [["+O.nb(g.g)+"]]"] },
+      { dit: "On écrit "+O.nb(v)+" à partir du nombre écrit juste avant : "+O.nb(base)+".", lignes: [O.nb(v)+" = "+O.nb(base)+" + "+m+" × "+O.nb(g.g)] },
+      { dit: "On part de "+O.nb(base)+" et on avance de "+qte(m,"graduations")+".", lignes: ["!!Les points voisins sont à une graduation près : on compte bien.!!"] },
+      { dit: "Le point d’abscisse "+O.nb(v)+" est le point "+bonne+".", lignes: ["C’est le point {{"+bonne+"}}"] } ] };
+  };
+
+  VALEUR_GRAD.tuto=function(h){
+    var g=graduation(h),ecart=g.tous*g.g;
+    return { titre: "Valeur d’une graduation", r: O.nb(g.g), etapes: [
+      { dit: "Combien vaut une graduation ?", svg: figDroite(g,[]), lignes: ["1 graduation = ?"] },
+      { dit: "On prend deux nombres écrits voisins : "+O.nb(g.debut)+" et "+O.nb(g.debut+ecart)+".", lignes: [O.nb(g.debut+ecart)+" − "+O.nb(g.debut)+" = [["+O.nb(ecart)+"]]"] },
+      { dit: "Entre eux, on compte les intervalles : il y en a "+g.tous+".", lignes: [g.tous+" intervalles"] },
+      { dit: "On compte les écarts, pas les traits.", lignes: ["!!"+(g.tous+1)+" traits, mais seulement "+g.tous+" intervalles.!!"] },
+      { dit: "On partage l’écart : "+O.nb(ecart)+" ÷ "+g.tous+" = "+O.nb(g.g)+".", lignes: [O.nb(ecart)+" ÷ "+g.tous+" = {{"+O.nb(g.g)+"}}"] } ] };
+  };
+
+  COMPARER.tuto=function(h){
+    var p=proches(h),a=p[0],b=p[1],sa=String(a),sb=String(b),sym=a<b?"&lt;":"&gt;",mot=a<b?"plus petit":"plus grand",E=[];
+    E.push({ dit: "On compare "+O.nb(a)+" et "+O.nb(b)+".", duree: 5, lignes: [O.nw(ec(a)+" … "+ec(b))] });
+    if(sa.length!==sb.length){
+      E.push({ dit: "On compte les chiffres de chaque nombre.", lignes: [ec(a)+" : "+qte(sa.length,"chiffres"),ec(b)+" : "+qte(sb.length,"chiffres")] });
+      E.push({ dit: "Le nombre qui a le plus de chiffres est le plus grand.", lignes: ["!!Le premier chiffre ne suffit pas : on compte d’abord les chiffres.!!"] });
+    }else{
+      var i=0;while(sa[i]===sb[i])i++;
+      var pos=sa.length-1-i,da=sa[i],db=sb[i];
+      E.push({ dit: "Même nombre de chiffres : on compare chiffre par chiffre, depuis la gauche.", lignes: [qte(sa.length,"chiffres")+" chacun"] });
+      E.push({ dit: "Le premier chiffre différent est au rang des "+RANGS[pos]+".", lignes: [O.nw(ec(a,pos)+" et "+ec(b,pos)),"[["+da+" "+(da<db?"&lt;":"&gt;")+" "+db+"]]"] });
+      E.push({ dit: "Les chiffres suivants ne comptent plus.", lignes: ["!!Seul le premier chiffre différent compte.!!"] });
+    }
+    E.push({ dit: O.nb(a)+" est "+mot+" que "+O.nb(b)+".", duree: 5, lignes: ["{{"+O.nw(ec(a)+" "+sym+" "+ec(b))+"}}"] });
+    return { titre: "Comparer deux entiers", r: sym, etapes: E };
+  };
+
+  EXTREME.tuto=function(h){
+    var l=famille(h,5),grand=h.choix([true,false]),r=grand?Math.max.apply(null,l):Math.min.apply(null,l);
+    var lg=function(x){return String(x).length},Lg=grand?Math.max.apply(null,l.map(lg)):Math.min.apply(null,l.map(lg));
+    var cand=l.filter(function(x){return lg(x)===Lg}).sort(function(a,b){return a-b}),mot=grand?"grand":"petit";
+    return { titre: "Le plus "+mot+" de plusieurs nombres", r: ec(r), etapes: [
+      { dit: "Quel est le plus "+mot+" de ces nombres ?", lignes: [l.map(function(x){return ec(x)}).join(" ; ")] },
+      { dit: "D’abord, on compte les chiffres. On garde ceux qui en ont le "+(grand?"plus":"moins")+".",
+        lignes: [l.map(function(x){return lg(x)===Lg?"[["+ec(x)+"]]":"~~"+ec(x)+"~~"}).join(" ; ")] },
+      cand.length>1?{ dit: "Entre eux, on compare chiffre par chiffre, en partant de la gauche.", lignes: [cand.map(function(x){return ec(x)}).join(" &lt; ")] }
+                   :{ dit: "Un seul a le "+(grand?"plus":"moins")+" de chiffres : c’est lui.", lignes: [ec(cand[0])] },
+      { dit: "Un piège à éviter.", lignes: ["!!On compte les chiffres avant de regarder le premier chiffre.!!"] },
+      { dit: "Le plus "+mot+" est "+O.nb(r)+".", lignes: ["Le plus "+mot+" : {{"+ec(r)+"}}"] } ] };
+  };
+
+  RANGER.tuto=function(h){
+    var l=famille(h,4),croissant=h.choix([true,false]),signe=croissant?" &lt; ":" &gt; ";
+    var tri=l.slice().sort(function(a,b){return croissant?a-b:b-a}),bonne=tri.map(function(v){return ec(v)}).join(signe);
+    var mot=croissant?"croissant":"décroissant";
+    return { titre: "Ranger dans l’ordre "+mot, r: bonne, etapes: [
+      { dit: "On range ces nombres dans l’ordre "+mot+".", lignes: [l.map(function(v){return ec(v)}).join(" ; ")] },
+      { dit: croissant?"Croissant : du plus petit au plus grand.":"Décroissant : du plus grand au plus petit.",
+        lignes: ["!!"+(croissant?"Croissant : du plus petit au plus grand, avec &lt;":"Décroissant : du plus grand au plus petit, avec &gt;")+"!!"] },
+      { dit: "On compte les chiffres de chaque nombre.", lignes: l.map(function(v){return ec(v)+" : "+qte(String(v).length,"chiffres")}) },
+      { dit: "À nombre de chiffres égal, on compare chiffre par chiffre depuis la gauche.", lignes: ["[["+tri.slice().sort(function(a,b){return a-b}).map(function(v){return ec(v)}).join(" &lt; ")+"]]"] },
+      { dit: "On écrit les nombres dans l’ordre "+mot+".", lignes: ["{{"+bonne+"}}"] } ] };
   };
 
   // ======================================================================

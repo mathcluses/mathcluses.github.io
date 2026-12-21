@@ -14,12 +14,46 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
   function nb(x){return O.nb(Math.round(x*1e6)/1e6)}
   function pi(k,u){return (k===1?"":nb(k))+"π "+u}
   function choixPi(bon,faux,u){var l=[bon];faux.forEach(function(k){var t=pi(k,u);if(k>0&&l.indexOf(t)<0&&l.length<6)l.push(t)});return l}
+
+  // ----- pour les TUTOS (commun/tuto-video.js) -----
+  var CT='#e8ecff',CJ='#fbbf24',CR='#f9a8d4';
+  function txt(x,y,t,c,a){return '<text x="'+x+'" y="'+y+'" fill="'+(c||CT)+'" font-size="15" font-weight="700" text-anchor="'+(a||"middle")+'">'+t+'</text>'}
+  function seg(x1,y1,x2,y2,c,cache){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(c||CT)+'" stroke-width="2"'+(cache?' stroke-dasharray="5 4"':'')+'/>'}
+  // pyramide à base carrée ou rectangulaire : étiquettes du côté avant (a), du côté de droite (b), de la hauteur (hh)
+  function svgPyramide(a,b,hh){
+    var s='<svg viewBox="0 0 260 170" role="img" aria-label="pyramide">';
+    s+='<polygon points="40,145 160,145 205,112 85,112" fill="#2c3760" opacity=".7"/>';
+    s+=seg(40,145,160,145)+seg(160,145,205,112)+seg(205,112,85,112,0,1)+seg(85,112,40,145,0,1);
+    s+=seg(122,18,40,145)+seg(122,18,160,145)+seg(122,18,205,112)+seg(122,18,85,112,0,1);
+    s+=seg(122,18,122,128,CJ,1)+'<circle cx="122" cy="128" r="3" fill="'+CJ+'"/>';
+    s+=txt(100,164,a)+(b?txt(200,138,b,CT,"start"):"")+txt(128,80,hh,CJ,"start");
+    return s+'</svg>';
+  }
+  function svgCone(r,hh){
+    var s='<svg viewBox="0 0 260 175" role="img" aria-label="cône">';
+    s+='<ellipse cx="120" cy="140" rx="75" ry="18" fill="#2c3760" opacity=".7"/>';
+    s+='<path d="M45 140 A75 18 0 0 1 195 140" fill="none" stroke="'+CT+'" stroke-width="2" stroke-dasharray="5 4"/>';
+    s+='<path d="M45 140 A75 18 0 0 0 195 140" fill="none" stroke="'+CT+'" stroke-width="2"/>';
+    s+=seg(120,18,45,140)+seg(120,18,195,140)+seg(120,18,120,140,CJ,1)+seg(120,140,195,140,CR);
+    s+='<circle cx="120" cy="140" r="3" fill="'+CJ+'"/>'+txt(158,134,r,CR)+txt(126,85,hh,CJ,"start");
+    return s+'</svg>';
+  }
+  // deux carrés : le second est l'image du premier par le rapport k
+  function svgAgrandir(k,t1,t2){
+    var s1=k>=1?34:100,s2=Math.min(130,s1*k),y=150,s='<svg viewBox="0 0 290 175" role="img" aria-label="agrandissement">';
+    s+='<rect x="15" y="'+(y-s1)+'" width="'+s1+'" height="'+s1+'" fill="#2c3760" stroke="'+CT+'" stroke-width="2"/>';
+    s+='<rect x="'+(40+s1+50)+'" y="'+(y-s2)+'" width="'+s2+'" height="'+s2+'" fill="#3b2c60" stroke="'+CJ+'" stroke-width="2"/>';
+    s+='<path d="M'+(25+s1)+' 60 Q'+(65+s1)+' 35 '+(85+s1)+' 60" fill="none" stroke="'+CR+'" stroke-width="2"/>'+txt(55+s1,30,"× "+nb(k),CR);
+    s+=txt(15+s1/2,y+20,t1)+txt(90+s1+s2/2,y+20,t2,CJ);
+    return s+'</svg>';
+  }
 
   FLASH.chapitre({
     niveau: "4e",
@@ -34,12 +68,36 @@
 
       { groupe: "Volumes", nom: "Pyramide et cône", image: "÷ 3", types: [
         { nom: "Volume d’une pyramide",
+          tuto: function(h){
+            var c=h.rnd(2,9),H=3*h.rnd(1,5),B=c*c,V=B*H/3;
+            return { titre: "Volume d’une pyramide", r:V, etapes: [
+              { dit: "Le volume d’une pyramide : aire de la base, fois la hauteur, divisé par 3.", svg: svgPyramide(c+" cm","",H+" cm"),
+                lignes: ["V = "+O.frac("aire de la base × hauteur",3)] },
+              { dit: "Exemple : la base est un carré de côté "+c+" cm, la hauteur mesure "+H+" cm.", lignes: ["Côté : "+c+" cm ; hauteur : "+H+" cm"] },
+              { dit: "On calcule d’abord l’aire de la base carrée : côté × côté.", lignes: ["Aire de la base : "+c+" × "+c+" = [["+B+" cm²]]"] },
+              { dit: "Piège : l’aire du carré, c’est côté × côté, pas côté × 4.", lignes: ["!!"+c+" × 4 = "+(4*c)+" est le périmètre, pas l’aire !!"] },
+              { dit: "On multiplie par la hauteur, puis on divise par 3.", lignes: ["V = "+O.frac(B+" × "+H,3)+" = "+O.frac(B*H,3)] },
+              { dit: "Le volume de la pyramide est "+nb(V)+" cm³.", lignes: ["V = {{"+nb(V)+" cm³}}"] } ] };
+          },
           gen: function(h){
             var c=h.rnd(2,9),H=3*h.rnd(1,5),B=c*c;
             return { q: "Une pyramide a pour base un carré de côté "+c+" cm et une hauteur de "+H+" cm. Quel est son volume (en cm³) ?", r:B*H/3, pieges:[B*H,B*H/2,c*H/3],
                      correction: "Volume = "+O.frac("aire de la base × hauteur",3)+" = "+O.frac(B+" × "+H,3)+" = "+(B*H/3)+" cm³." };
           } },
         { nom: "Pyramide à base rectangulaire",
+          tuto: function(h){
+            var L,l,H;
+            do{L=h.rnd(2,9);l=h.rnd(2,9);H=h.rnd(2,9)}while(L*l*H%3||L===l);
+            var B=L*l,V=B*H/3;
+            return { titre: "Pyramide à base rectangulaire", r:V, etapes: [
+              { dit: "Pour toute pyramide : volume = aire de la base × hauteur ÷ 3.", svg: svgPyramide(L+" cm",l+" cm",H+" cm"),
+                lignes: ["V = "+O.frac("aire de la base × hauteur",3)] },
+              { dit: "Ici, la base est un rectangle de "+L+" cm sur "+l+" cm. Son aire : longueur × largeur.", lignes: ["Aire de la base : "+L+" × "+l+" = [["+B+" cm²]]"] },
+              { dit: "On multiplie l’aire de la base par la hauteur : "+H+" cm.", lignes: [B+" × "+H+" = "+(B*H)] },
+              { dit: "Puis on divise par 3.", lignes: [(B*H)+" ÷ 3 = [["+nb(V)+"]]"] },
+              { dit: "Piège : sans le ÷ 3, on trouve le volume du pavé, 3 fois trop grand.", lignes: ["!!Pyramide : ne pas oublier ÷ 3 !!"] },
+              { dit: "Le volume de la pyramide est "+nb(V)+" cm³.", lignes: ["V = {{"+nb(V)+" cm³}}"] } ] };
+          },
           gen: function(h){
             var L=h.rnd(2,9),l=h.rnd(2,9),H=h.rnd(2,9);
             if(L*l*H%3)return this.gen(h);
@@ -47,18 +105,49 @@
                      correction: "Aire de la base : "+L+" × "+l+" = "+(L*l)+" cm². Volume : "+(L*l)+" × "+H+" ÷ 3 = "+(L*l*H/3)+" cm³." };
           } },
         { nom: "Volume d’un cône",
+          tuto: function(h){
+            var r=h.rnd(1,6),H=3*h.rnd(1,4),V=r*r*H/3;
+            return { titre: "Volume d’un cône", r:pi(V,"cm³"), etapes: [
+              { dit: "Un cône, c’est comme une pyramide : aire de la base × hauteur ÷ 3. Sa base est un disque.", svg: svgCone(r+" cm",H+" cm"),
+                lignes: ["V = "+O.frac("π × r² × h",3)] },
+              { dit: "Exemple : rayon "+r+" cm, hauteur "+H+" cm.", lignes: ["r = "+r+" cm ; h = "+H+" cm"] },
+              { dit: "L’aire du disque de base : π × r², donc π × "+r+" × "+r+".", lignes: ["Aire de la base : π × "+r+"² = [["+pi(r*r,"cm²")+"]]"] },
+              { dit: "Piège : r² veut dire r × r, pas r × 2.", lignes: ["!!"+r+"² = "+r+" × "+r+" = "+(r*r)+"!!"] },
+              { dit: "On multiplie par la hauteur, puis on divise par 3. On garde π dans la valeur exacte.", lignes: ["V = "+O.frac("π × "+(r*r)+" × "+H,3)+" = "+O.frac(r*r*H+"π",3)] },
+              { dit: "Le volume exact du cône est "+pi(V,"cm³")+".", lignes: ["V = {{"+pi(V,"cm³")+"}}"] } ] };
+          },
           gen: function(h){
             var r=h.rnd(1,6),H=3*h.rnd(1,4);
             return { q: "Quel est le volume d’un cône de rayon "+r+" cm et de hauteur "+H+" cm (valeur exacte) ?", choix:choixPi(pi(r*r*H/3,"cm³"),[r*r*H,2*r*H/3,r*H,r*r*H/2],"cm³"), r:pi(r*r*H/3,"cm³"),
                      correction: "Volume = "+O.frac("π × r² × h",3)+" = "+O.frac("π × "+(r*r)+" × "+H,3)+" = "+pi(r*r*H/3,"cm³")+"." };
           } },
         { nom: "Prisme ou pyramide ?",
+          tuto: function(h){
+            var c=h.choix([["pyramide","une base et un sommet, des faces latérales triangulaires","une"],["prisme droit","deux bases superposables, des faces latérales rectangulaires","un"],["cône","une base en forme de disque et un sommet","un"],["cylindre","deux bases qui sont des disques","un"]]);
+            return { titre: "Reconnaître un solide", r:c[0], etapes: [
+              { dit: "Quel solide a "+c[1]+" ?", lignes: ["Solide : "+c[1]+" → ?"] },
+              { dit: "Première question : combien de bases ? Deux bases : prisme ou cylindre.", lignes: ["[[2 bases]] : prisme droit, cylindre"] },
+              { dit: "Une seule base et un sommet : pyramide ou cône.", lignes: ["[[1 base + 1 sommet]] : pyramide, cône"] },
+              { dit: "Deuxième question : la base est-elle un disque ? Oui : cylindre ou cône. Non : prisme ou pyramide.", lignes: ["Base disque → cylindre, cône", "Base polygone → prisme, pyramide"] },
+              { dit: "Piège : la pyramide et le cône ont un sommet ; leur volume se divise par 3.", lignes: ["!!Avec un sommet : volume ÷ 3!!"] },
+              { dit: "Le solide décrit est "+c[2]+" "+c[0]+".", lignes: ["C’est "+c[2]+" {{"+c[0]+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["pyramide","une base et un sommet, ses faces latérales sont des triangles"],["prisme droit","deux bases superposables, ses faces latérales sont des rectangles"],["cône","une base qui est un disque et un sommet"],["cylindre","deux bases qui sont des disques"]]);
             return { q: "Quel solide a "+c[1]+" ?", choix:["pyramide","prisme droit","cône","cylindre"], r:c[0],
                      correction: "C’est un"+(c[0]==="pyramide"?"e ":" ")+c[0]+"."+(c[0]==="pyramide"||c[0]==="cône"?" Son volume : aire de la base × hauteur ÷ 3.":" Son volume : aire de la base × hauteur.") };
           } },
         { nom: "Pyramide et prisme de même base",
+          tuto: function(h){
+            var V=3*h.rnd(4,40);
+            return { titre: "Pyramide et prisme de même base", r:V/3, etapes: [
+              { dit: "Prisme : aire de la base × hauteur. Pyramide : la même chose, divisée par 3.", lignes: ["V<sub>prisme</sub> = B × h", "V<sub>pyramide</sub> = "+O.frac("B × h",3)] },
+              { dit: "Avec la même base et la même hauteur, la pyramide a un volume 3 fois plus petit.", lignes: ["V<sub>pyramide</sub> = [[V<sub>prisme</sub> ÷ 3]]"] },
+              { dit: "Exemple : le prisme a un volume de "+V+" cm³.", lignes: ["V<sub>prisme</sub> = "+V+" cm³"] },
+              { dit: "On divise par 3.", lignes: [V+" ÷ 3 = [["+(V/3)+"]]"] },
+              { dit: "Piège : on divise par 3, on ne multiplie pas par 3.", lignes: ["!!La pyramide est plus petite que le prisme !!"] },
+              { dit: "La pyramide a un volume de "+(V/3)+" cm³.", lignes: ["V<sub>pyramide</sub> = {{"+(V/3)+" cm³}}"] } ] };
+          },
           gen: function(h){
             var V=3*h.rnd(4,40);
             return { q: "Un prisme droit a un volume de "+V+" cm³. Une pyramide a la même base et la même hauteur. Quel est son volume (en cm³) ?", r:V/3, pieges:[V,V/2,V*3],
@@ -68,24 +157,66 @@
 
       { groupe: "Agrandir, réduire", nom: "Agrandissement et réduction", image: "× k", types: [
         { nom: "Longueurs",
+          tuto: function(h){
+            var k=h.choix([2,3,4,0.5,1.5,2.5]),L=h.rnd(2,12),R=L*k;
+            return { titre: "Agrandir, réduire : les longueurs", r:R, etapes: [
+              { dit: "Dans un agrandissement ou une réduction de rapport k, toutes les longueurs sont multipliées par k.", lignes: ["Nouvelle longueur = longueur × [[k]]"] },
+              { dit: "Si k est plus grand que 1, c’est un agrandissement. S’il est entre 0 et 1, c’est une réduction.", lignes: ["k > 1 : agrandissement ; 0 < k < 1 : réduction"] },
+              { dit: "Exemple : un côté de "+L+" cm, rapport "+nb(k)+". C’est "+(k>1?"un agrandissement":"une réduction")+".", svg: svgAgrandir(k,L+" cm","? cm"),
+                lignes: ["k = "+nb(k)+" → "+(k>1?"agrandissement":"réduction")] },
+              { dit: "On multiplie la longueur par "+nb(k)+".", lignes: [L+" × "+nb(k)+" = [["+nb(R)+"]]"] },
+              { dit: "Piège : on multiplie par k, on n’ajoute pas k.", lignes: ["!!"+L+" + "+nb(k)+" est faux !!"] },
+              { dit: "Le côté mesure maintenant "+nb(R)+" cm.", svg: svgAgrandir(k,L+" cm",nb(R)+" cm"), lignes: ["{{"+nb(R)+" cm}}"] } ] };
+          },
           gen: function(h){
             var k=h.choix([2,3,4,0.5,1.5]),L=h.rnd(2,12);
             return { q: "Une figure est "+(k>1?"agrandie":"réduite")+" à l’échelle "+nb(k)+". Un côté mesurait "+L+" cm. Combien mesure-t-il maintenant (en cm) ?", r:L*k, pieges:[L+k,L*k*k,L/k],
                      correction: "Les longueurs sont multipliées par "+nb(k)+" : "+L+" × "+nb(k)+" = "+nb(L*k)+" cm." };
           } },
         { nom: "Aires",
+          tuto: function(h){
+            var k=h.choix([2,3,5,0.5,10]),A=h.choix([3,5,6,10,15,24]),R=A*k*k;
+            return { titre: "Agrandir, réduire : les aires", r:R, etapes: [
+              { dit: "Dans un agrandissement de rapport k, les longueurs sont multipliées par k, et les aires par k².", lignes: ["Longueurs × k ; aires × [[k²]]"] },
+              { dit: "Pourquoi k² ? Une aire, c’est longueur × largeur : chacune est multipliée par k.", lignes: ["k × k = k²"] },
+              { dit: "Exemple : une figure de "+A+" cm², rapport "+nb(k)+".", svg: svgAgrandir(k,A+" cm²","? cm²"), lignes: ["k² = "+nb(k)+"² = "+nb(k)+" × "+nb(k)+" = [["+nb(k*k)+"]]"] },
+              { dit: "On multiplie l’aire par "+nb(k*k)+".", lignes: [A+" × "+nb(k*k)+" = [["+nb(R)+"]]"] },
+              { dit: "Piège : multiplier l’aire par k seulement. Ici on trouverait "+nb(A*k)+", c’est faux.", lignes: ["!!Aire × k², pas × k !!"] },
+              { dit: "La nouvelle aire est "+nb(R)+" cm².", svg: svgAgrandir(k,A+" cm²",nb(R)+" cm²"), lignes: ["{{"+nb(R)+" cm²}}"] } ] };
+          },
           gen: function(h){
             var k=h.choix([2,3,4,0.5,10]),A=h.choix([4,8,12,20,36,40]);
             return { q: "Une figure d’aire "+A+" cm² est "+(k>1?"agrandie":"réduite")+" à l’échelle "+nb(k)+". Quelle est sa nouvelle aire (en cm²) ?", r:A*k*k, pieges:[A*k,A*k*k*k,A+k],
                      correction: "Les aires sont multipliées par k² = "+nb(k)+"² = "+nb(k*k)+" : "+A+" × "+nb(k*k)+" = "+nb(A*k*k)+" cm²." };
           } },
         { nom: "Volumes",
+          tuto: function(h){
+            var k=h.choix([2,3,0.5,10]),V=h.choix([5,10,12,20,30,48]),R=V*k*k*k;
+            return { titre: "Agrandir, réduire : les volumes", r:R, etapes: [
+              { dit: "Dans un agrandissement de rapport k, les volumes sont multipliés par k³.", lignes: ["Volumes × [[k³]]"] },
+              { dit: "Pourquoi k³ ? Longueur, largeur et hauteur sont toutes les trois multipliées par k.", lignes: ["k × k × k = k³"] },
+              { dit: "Exemple : un solide de "+V+" cm³, rapport "+nb(k)+".", lignes: ["k³ = "+nb(k)+" × "+nb(k)+" × "+nb(k)+" = [["+nb(k*k*k)+"]]"] },
+              { dit: "On multiplie le volume par "+nb(k*k*k)+".", lignes: [V+" × "+nb(k*k*k)+" = [["+nb(R)+"]]"] },
+              { dit: "Piège : k³, ce n’est pas k × 3. Ici, "+nb(k)+"³ = "+nb(k*k*k)+" et non "+nb(3*k)+".", lignes: ["!!k³ = k × k × k ≠ 3 × k!!"] },
+              { dit: "Le nouveau volume est "+nb(R)+" cm³.", lignes: ["{{"+nb(R)+" cm³}}"] } ] };
+          },
           gen: function(h){
             var k=h.choix([2,3,0.5,10]),V=h.choix([8,16,24,40,80]);
             return { q: "Un solide de volume "+V+" cm³ est "+(k>1?"agrandi":"réduit")+" à l’échelle "+nb(k)+". Quel est son nouveau volume (en cm³) ?", r:V*k*k*k, pieges:[V*k,V*k*k,V*3*k],
                      correction: "Les volumes sont multipliés par k³ = "+nb(k)+"³ = "+nb(k*k*k)+" : "+V+" × "+nb(k*k*k)+" = "+nb(V*k*k*k)+" cm³." };
           } },
         { nom: "Ce qui change, ce qui reste",
+          tuto: function(h){
+            var c=h.choix([["les angles","ne changent pas"],["les longueurs","sont multipliées par k"],["les aires","sont multipliées par k²"],["les volumes","sont multipliés par k³"]]),k=h.choix([2,3]);
+            return { titre: "Ce qui change, ce qui reste", r:c[1], etapes: [
+              { dit: "Exemple : on agrandit un cube avec le rapport k = "+k+".", svg: svgAgrandir(k,"1 cm",k+" cm"), lignes: ["k = "+k] },
+              { dit: "Les angles ne changent pas : un angle droit reste un angle droit.", lignes: ["Angles : [[conservés]]"] },
+              { dit: "Les longueurs sont multipliées par k : l’arête passe de 1 cm à "+k+" cm.", lignes: ["Longueurs : [[× k]] (ici × "+k+")"] },
+              { dit: "Les aires sont multipliées par k² : une face passe de 1 cm² à "+(k*k)+" cm².", lignes: ["Aires : [[× k²]] (ici × "+(k*k)+")"] },
+              { dit: "Les volumes sont multipliés par k³ : le cube passe de 1 cm³ à "+(k*k*k)+" cm³.", lignes: ["Volumes : [[× k³]] (ici × "+(k*k*k)+")"] },
+              { dit: "Piège : les angles ne sont jamais multipliés par k.", lignes: ["!!Angles : on ne touche pas !!"] },
+              { dit: "Donc "+c[0]+" "+c[1]+".", lignes: [c[0].charAt(0).toUpperCase()+c[0].slice(1)+" {{"+c[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["les angles","ne changent pas"],["les longueurs","sont multipliées par k"],["les aires","sont multipliées par k²"],["les volumes","sont multipliés par k³"]]);
             var l=["ne changent pas","sont multipliées par k","sont multipliées par k²","sont multipliés par k³"];
@@ -96,6 +227,20 @@
 
       { groupe: "Agrandir, réduire", nom: "Unités de volume", image: "cm³ → L", types: [
         { nom: "Convertir",
+          tuto: function(h){
+            var c=h.choix([["m³","dm³",1000],["dm³","cm³",1000],["cm³","mm³",1000],["m³","L",1000],["L","cm³",1000],["cm³","L",0.001],["mL","cm³",1],["dm³","L",1]]),x=h.choix([2,4,6,0.5,0.2,3.5,1.2]);
+            if(c[2]===0.001)x=h.choix([500,2000,750,1500]);
+            var R=x*c[2];
+            var e=c[2]===1000?"On va vers une unité plus petite : on multiplie par 1 000.":c[2]<1?"On va vers une unité plus grande : on divise par 1 000.":"Ce sont deux noms pour la même quantité : le nombre ne change pas.";
+            return { titre: "Convertir des volumes", r:R, etapes: [
+              { dit: "Les unités de volume vont de 1 000 en 1 000 : 1 m³ = 1 000 dm³, 1 dm³ = 1 000 cm³…", lignes: ["m³ → dm³ → cm³ → mm³ : [[× 1 000]] à chaque fois"] },
+              { dit: "À retenir : 1 litre, c’est 1 dm³. Et 1 mL, c’est 1 cm³.", lignes: ["1 L = 1 dm³ = 1 000 cm³", "1 mL = 1 cm³"] },
+              { dit: "Exemple : convertir "+nb(x)+" "+c[0]+" en "+c[1]+".", lignes: [nb(x)+" "+c[0]+" = ? "+c[1]] },
+              { dit: "On cherche la correspondance : 1 "+c[0]+" = "+nb(c[2])+" "+c[1]+".", lignes: ["1 "+c[0]+" = [["+nb(c[2])+" "+c[1]+"]]"] },
+              { dit: e, lignes: [nb(x)+(c[2]===1000?" × 1 000":c[2]<1?" ÷ 1 000":" × 1")+" = [["+nb(R)+"]]"] },
+              { dit: "Piège : en volume, c’est 1 000, pas 10 ni 100 comme pour les longueurs ou les aires.", lignes: ["!!Volumes : de 1 000 en 1 000 !!"] },
+              { dit: "Donc "+nb(x)+" "+c[0]+" = "+nb(R)+" "+c[1]+".", lignes: [nb(x)+" "+c[0]+" = {{"+nb(R)+" "+c[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["m³","dm³",1000],["dm³","cm³",1000],["cm³","mm³",1000],["m³","L",1000],["L","cm³",1000],["cm³","L",0.001],["mL","cm³",1]]),x=h.choix([1,2,3,5,0.5,1.5,250]);
             if(x===250&&c[2]!==0.001)x=2.5;

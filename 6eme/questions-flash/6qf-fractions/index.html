@@ -27,6 +27,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script>
 (function(){
@@ -48,6 +49,319 @@
   }
   function avec(a,b){for(var c in b)a[c]=b[c];return a}
 
+  // ----- TUTOS VIDÉO (moteur ../commun/tuto-video.js) : un exemple tiré au hasard, expliqué pas à pas -----
+  // [[…]] surligné, ~~…~~ barré, {{…}} réponse en vert, !!…!! piège en orange
+  var NOMS={2:["demi","demis"],3:["tiers","tiers"],4:["quart","quarts"],5:"cinquième",6:"sixième",7:"septième",8:"huitième",9:"neuvième",
+    10:"dixième",11:"onzième",12:"douzième",13:"treizième",14:"quatorzième",15:"quinzième",16:"seizième",20:"vingtième",100:"centième",1000:"millième"};
+  // fraction « dite » (sous-titres) : dF(3,4) → « 3 quarts »
+  function dF(n,d){var x=NOMS[d];if(!x)return n+" sur "+d;if(typeof x==="string")x=[x,x+"s"];return n+" "+(n>1?x[1]:x[0])}
+  function dNb(x){return O.nb(x)}
+  // deux bandes de même longueur, partagées en a et en b parts, n parts coloriées dans chacune
+  function deuxBandes(a,b,n){
+    var L=300,H=30,s='<svg viewBox="0 0 330 90" width="100%" role="img" aria-label="deux bandes">';
+    [[a,8],[b,52]].forEach(function(p){
+      for(var i=0;i<p[0];i++)s+='<rect x="'+(15+i*L/p[0]).toFixed(2)+'" y="'+p[1]+'" width="'+(L/p[0]).toFixed(2)+'" height="'+H+'" fill="'+(i<n?"#10b981":"#fff")+'" stroke="#1b2a6b" stroke-width="1.5"/>';
+    });
+    return s+'</svg>';
+  }
+  function tirerK(h,n){var k;do{k=h.choix([h.rnd(1,n-1),h.rnd(n+1,3*n-1)])}while(k%n===0);return k}
+  // tuto « compter des parts » (bandes ou gâteaux, avec ou sans entier + fraction)
+  function tutoParts(h,quoi,n,k,mixte){
+    var fig=quoi==="bande"?h.bande(n,k):h.disque(n,k), un=quoi==="bande"?"bande":"gâteau", e=Math.floor(k/n), r=k%n;
+    var et=[
+      {dit:"Un"+(quoi==="bande"?"e "+un+" entière":" "+un+" entier")+" représente 1 unité. On regarde d’abord "+(quoi==="bande"?"une seule bande":"un seul gâteau")+".",
+       lignes:["Méthode : 1) parts d’"+(quoi==="bande"?"une bande":"un gâteau")+" → dénominateur ; 2) parts coloriées → numérateur."], svg:fig, efface:true, duree:5},
+      {dit:"Chaque "+un+" est partagé"+(quoi==="bande"?"e":"")+" en "+n+" parts égales. Une part vaut 1 "+(n>1?dF(1,n).slice(2):"")+".",
+       lignes:["1 "+un+" = "+n+" parts → 1 part = [["+F(1,n)+"]]"], duree:5},
+      {dit:"On compte les parts coloriées : il y en a "+k+".", lignes:[k+" parts de "+F(1,n)+" → "+F(k,n)], duree:4}
+    ];
+    if(k>n)et.push({dit:"Attention : le dénominateur est le nombre de parts d’"+(quoi==="bande"?"une seule bande, pas de toutes.":"un seul gâteau, pas de tous."),
+       lignes:["!!Le dénominateur reste "+n+", pas "+(Math.ceil(k/n)*n)+".!!"], duree:5});
+    else et.push({dit:"Attention : on ne compte pas les parts blanches au numérateur.",
+       lignes:["!!Pas "+F(n-k,n)+" (les parts blanches), ni "+F(n,k)+" (à l’envers).!!"], duree:5});
+    if(mixte){
+      et.push({dit:n+" parts font "+(quoi==="bande"?"1 bande entière":"1 gâteau entier")+". Ici : "+e+" entier"+(e>1?"s":"")+" et encore "+r+" part"+(r>1?"s":"")+".",
+        lignes:[F(k,n)+" = "+F(e*n,n)+" + "+F(r,n)+" = "+M(e,r,n)], duree:5});
+      et.push({dit:"On peut écrire la réponse des deux façons.", lignes:["{{"+F(k,n)+" = "+M(e,r,n)+"}}"], duree:4});
+    } else et.push({dit:"La fraction coloriée est "+dF(k,n)+".", lignes:["{{"+F(k,n)+"}}"], duree:4});
+    return et;
+  }
+  function tutoDroite(h,b,k,max,mixte){
+    var e=Math.floor(k/b), r=k%b;
+    var et=[
+      {dit:"On regarde l’unité : de 0 à 1. On compte les intervalles entre les graduations.", lignes:["Méthode : 1) la valeur d’une graduation ; 2) le nombre de graduations depuis 0."], svg:h.droite(b,k,max), efface:true, duree:5},
+      {dit:"L’unité est partagée en "+b+" intervalles égaux. Chaque graduation vaut 1 "+dF(1,b).slice(2)+".", lignes:["1 unité = "+b+" intervalles → 1 graduation = [["+F(1,b)+"]]"], duree:5},
+      {dit:"On compte les intervalles de 0 jusqu’à A : il y en a "+k+".", lignes:["De 0 à A : "+k+" intervalles de "+F(1,b)+" → "+F(k,b)], duree:5},
+      {dit:"Attention : on compte les intervalles, pas les petits traits. Et on part bien de 0.", lignes:["!!Le dénominateur, c’est le partage d’une unité ("+b+"), pas de toute la demi-droite ("+(max*b)+").!!"], duree:5}
+    ];
+    if(mixte){
+      et.push({dit:b+" intervalles font 1 unité. A est après "+e+", à "+r+" graduation"+(r>1?"s":"")+" de plus.", lignes:[F(k,b)+" = "+e+" + "+F(r,b)], duree:5});
+      et.push({dit:"L’abscisse de A s’écrit des deux façons.", lignes:["A({{"+F(k,b)+" = "+M(e,r,b)+"}})"], duree:4});
+    } else et.push({dit:"L’abscisse du point A est "+dF(k,b)+".", lignes:["A({{"+F(k,b)+"}})"], duree:4});
+    return et;
+  }
+  function comparer(gauche,vg,droite,vd){return gauche+" "+(vg<vd?"&lt;":vg>vd?"&gt;":"=")+" "+droite}
+  var T={
+    bandes:function(h){var n=h.rnd(2,8);return {titre:"Lire une fraction sur des bandes",etapes:tutoParts(h,"bande",n,tirerK(h,n),false)}},
+    gateaux:function(h){var n=h.choix([2,3,4,5,6,8]);return {titre:"Lire une fraction sur des gâteaux",etapes:tutoParts(h,"disque",n,tirerK(h,n),false)}},
+    droite:function(h){
+      var b=h.choix([2,3,4,5,6,8,10]),max=h.choix([1,2,3]),k;if(b>=8&&max>2)max=2;
+      do{k=h.rnd(1,max*b)}while(k%b===0);
+      return {titre:"Lire une abscisse sur une demi-droite graduée",etapes:tutoDroite(h,b,k,max,false)};
+    },
+    plusGateaux:function(h){var n=h.choix([2,3,4,6,8]),k=h.rnd(1,2)*n+h.rnd(1,n-1);return {titre:"Compter des parts sur plusieurs gâteaux",etapes:tutoParts(h,"disque",n,k,true)}},
+    plusBandes:function(h){var n=h.rnd(3,8),k=n+h.rnd(1,n-1);return {titre:"Compter des parts sur plusieurs bandes",etapes:tutoParts(h,"bande",n,k,true)}},
+    droitePlus:function(h){
+      var b=h.choix([2,3,4,5,6,8]),max=h.choix([2,3]),k;do{k=h.rnd(b+1,max*b)}while(k%b===0);
+      return {titre:"Abscisse plus grande que 1",etapes:tutoDroite(h,b,k,max,true)};
+    },
+    versMixte:function(h){
+      var n=h.rnd(2,9),e=h.rnd(1,4),r=h.rnd(1,n-1),k=e*n+r;
+      return {titre:"Fraction → entier + fraction",etapes:[
+        {dit:"On veut écrire "+dF(k,n)+" sous la forme : un entier + une fraction plus petite que 1.",lignes:[F(k,n)+" = … + "+F("…",n)],efface:true,duree:5},
+        {dit:"Rappel : "+n+" "+dF(2,n).slice(2)+" font 1 unité. On cherche combien de fois "+n+" dans "+k+".",lignes:["1 = "+F(n,n)+" ; table de "+n+" : "+[1,2,3,4,5].map(function(i){return i*n}).join(" ; ")],duree:5},
+        {dit:e+" × "+n+" = "+(e*n)+", et il reste "+k+" − "+(e*n)+" = "+r+".",lignes:[k+" = [["+e+" × "+n+"]] + "+r+" &nbsp;("+r+" &lt; "+n+")"],duree:5},
+        {dit:"Donc "+dF(k,n)+", c’est "+dF(e*n,n)+", soit "+e+", plus "+dF(r,n)+".",lignes:[F(k,n)+" = "+F(e*n,n)+" + "+F(r,n)],duree:5},
+        {dit:"Attention à ne pas inverser l’entier et le numérateur.",lignes:["!!Pas "+M(r,e,n)+"!!"],duree:4},
+        {dit:"Voilà la décomposition.",lignes:["{{"+F(k,n)+" = "+M(e,r,n)+"}}"],duree:4}]};
+    },
+    versFraction:function(h){
+      var n=h.rnd(2,9),e=h.rnd(1,4),r=h.rnd(1,n-1),k=e*n+r;
+      return {titre:"Entier + fraction → fraction",etapes:[
+        {dit:"On veut écrire "+e+" + "+dF(r,n)+" avec une seule fraction.",lignes:[M(e,r,n)+" = "+F("…",n)],efface:true,duree:4},
+        {dit:"1 unité, c’est "+dF(n,n)+". Donc "+e+" unité"+(e>1?"s":"")+", c’est "+e+" × "+n+" = "+(e*n)+" "+dF(2,n).slice(2)+".",lignes:[e+" = [["+F(e*n,n)+"]]"],duree:5},
+        {dit:"Même dénominateur : on ajoute les numérateurs.",lignes:[M(e,r,n)+" = "+F(e*n,n)+" + "+F(r,n)+" = "+F((e*n)+" + "+r,n)],duree:5},
+        {dit:"Piège : on n’ajoute pas l’entier directement au numérateur.",lignes:["!!~~"+F(e+r,n)+"~~ : "+e+" n’est pas "+F(e,n)+"!!"],duree:5},
+        {dit:(e*n)+" + "+r+" = "+k+".",lignes:["{{"+M(e,r,n)+" = "+F(k,n)+"}}"],duree:4}]};
+    },
+    usuelle:function(h){
+      var u=h.choix(USUELLES),faux=Number(u[0]+"."+u[1]);
+      return {titre:"Écriture décimale d’une fraction usuelle",etapes:[
+        {dit:"Une fraction, c’est un quotient : "+u[0]+" divisé par "+u[1]+".",lignes:[F(u[0],u[1])+" = "+u[0]+" ÷ "+u[1]],efface:true,duree:4},
+        {dit:"Les fractions usuelles sont à connaître par cœur.",lignes:["[["+F(1,2)+" = 0,5]] (la moitié) ; [["+F(1,4)+" = 0,25]] (la moitié de la moitié) ; [["+F(3,4)+" = 0,75]]","[["+F(1,10)+" = 0,1]] ; [["+F(1,100)+" = 0,01]] ; [["+F(1,1000)+" = 0,001]]"],duree:7},
+        {dit:"On calcule : "+u[0]+" ÷ "+u[1]+" = "+dNb(u[2])+".",lignes:[u[0]+" ÷ "+u[1]+" = "+h.nb(u[2])],duree:4},
+        {dit:"Piège : on ne colle pas le numérateur et le dénominateur avec une virgule.",lignes:["!!~~"+h.nb(faux)+"~~ n’est pas "+F(u[0],u[1])+"!!"],duree:5},
+        {dit:"Voilà l’écriture décimale.",lignes:["{{"+F(u[0],u[1])+" = "+h.nb(u[2])+"}}"],duree:4}]};
+    },
+    decVersFrac:function(h){
+      var u=h.choix(USUELLES);
+      return {titre:"Écrire un décimal sous forme de fraction",etapes:[
+        {dit:"On cherche le numérateur : "+dNb(u[2])+" = … sur "+u[1]+".",lignes:[h.nb(u[2])+" = "+F("…",u[1])],efface:true,duree:4},
+        {dit:"La fraction … sur "+u[1]+", c’est … divisé par "+u[1]+". Donc … = "+dNb(u[2])+" × "+u[1]+".",lignes:["… ÷ "+u[1]+" = "+h.nb(u[2])+" → … = "+h.nb(u[2])+" × "+u[1]+" = [["+u[0]+"]]"],duree:6},
+        {dit:"On vérifie : "+u[0]+" ÷ "+u[1]+" = "+dNb(u[2])+". C’est juste !",lignes:[u[0]+" ÷ "+u[1]+" = "+h.nb(u[2])+" ✓"],duree:4},
+        {dit:"Astuce : apprends les fractions usuelles dans les deux sens.",lignes:["!!0,5 = "+F(1,2)+" ; 0,25 = "+F(1,4)+" ; 0,75 = "+F(3,4)+" ; 1,5 = "+F(3,2)+"!!"],duree:5},
+        {dit:"Le numérateur est "+u[0]+".",lignes:["{{"+h.nb(u[2])+" = "+F(u[0],u[1])+"}}"],duree:4}]};
+    },
+    fracDecimale:function(h){
+      var d=h.choix([10,100,1000]),n;do{n=h.rnd(1,d*10-1)}while(n%10===0);
+      var nom={10:"dixièmes",100:"centièmes",1000:"millièmes"}[d],z=String(d).length-1,v=n/d;
+      return {titre:"Fraction décimale → écriture à virgule",etapes:[
+        {dit:"Une fraction décimale a pour dénominateur 10, 100 ou 1 000.",lignes:[F(n,d)+" : "+n+" "+nom],efface:true,duree:4},
+        {dit:"Diviser par "+dNb(d)+", c’est décaler les chiffres de "+z+" rang"+(z>1?"s":"")+" vers la droite.",lignes:[n+" ÷ "+h.nb(d)+" : [["+z+" rang"+(z>1?"s":"")+"]] après la virgule"],duree:5},
+        {dit:"Le dernier chiffre "+(n%10)+" doit arriver au rang des "+nom+".",lignes:["Le chiffre "+(n%10)+" est au rang des "+nom+"."],duree:5},
+        {dit:"Piège : s’il manque des chiffres, on complète par des zéros.",lignes:["!!"+F(7,100)+" = 0,07 et pas 0,7!!"],duree:5},
+        {dit:"On obtient "+dNb(v)+".",lignes:["{{"+F(n,d)+" = "+h.nb(v)+"}}"],duree:4}]};
+    },
+    sommeDec:function(h){
+      var e=h.rnd(0,20),a=h.rnd(1,9),b=h.choix([0,h.rnd(1,9)]),c=h.rnd(1,9);
+      var termes=[e?String(e):null,F(a,10),b?F(b,100):null,F(c,1000)].filter(Boolean),v=e+a/10+b/100+c/1000;
+      return {titre:"Somme de fractions décimales",etapes:[
+        {dit:"Chaque fraction décimale donne un chiffre à un rang précis.",lignes:[termes.join(" + ")+" = ?"],efface:true,duree:4},
+        {dit:"Les dixièmes au 1er rang après la virgule, les centièmes au 2e, les millièmes au 3e.",lignes:["unités : [["+e+"]] ; dixièmes : [["+a+"]] ; centièmes : [["+b+"]] ; millièmes : [["+c+"]]"],duree:6},
+        b?{dit:"On écrit les chiffres dans l’ordre des rangs.",lignes:["→ "+h.nb(v)],duree:4}
+         :{dit:"Il n’y a pas de centièmes : on met un 0 à ce rang.",lignes:["!!0 centième : on écrit 0 au 2e rang, sinon "+h.nb(e+a/10+c/100)+" serait faux.!!"],duree:5},
+        {dit:"Piège : ne pas mélanger les rangs. Les millièmes vont au 3e rang.",lignes:["!!"+F(c,1000)+" = "+h.nb(c/1000)+"!!"],duree:4},
+        {dit:"Le nombre est "+dNb(v)+".",lignes:["{{"+termes.join(" + ")+" = "+h.nb(v)+"}}"],duree:4}]};
+    },
+    entierPlusDec:function(h){
+      var e=h.rnd(1,99),d=h.choix([10,100,100,1000]),plus1=d<1000&&h.choix([true,false]),num;
+      do{num=plus1?h.rnd(d+1,10*d-1):h.rnd(1,d-1)}while(num%d===0);
+      var f=num/d,v=e+f,faux=Number(e+"."+num);
+      return {titre:"Entier + fraction décimale",etapes:[
+        {dit:"On transforme d’abord la fraction en écriture à virgule.",lignes:[e+" + "+F(num,d)+" = ?"],efface:true,duree:4},
+        {dit:num+" divisé par "+dNb(d)+" : on décale de "+(String(d).length-1)+" rang"+(d>10?"s":"")+". Cela fait "+dNb(f)+".",lignes:[F(num,d)+" = [["+h.nb(f)+"]]"],duree:5},
+        {dit:"Puis on ajoute l’entier.",lignes:[e+" + "+h.nb(f)+" = "+h.nb(v)],duree:4},
+        {dit:"Piège : on ne recopie pas le numérateur derrière la virgule.",lignes:[faux===v?"!!Attention au nombre de chiffres après la virgule.!!":"!!~~"+h.nb(faux)+"~~!!"],duree:5},
+        {dit:"Le résultat est "+dNb(v)+".",lignes:["{{"+e+" + "+F(num,d)+" = "+h.nb(v)+"}}"],duree:4}]};
+    },
+    completerDec:function(h){
+      var e=h.rnd(1,99),d=h.choix([10,100]),plus1=h.choix([true,false]),num;
+      do{num=plus1?h.rnd(d+1,5*d):h.rnd(1,d-1)}while(num%d===0);
+      var v=e+num/d,f=num/d;
+      return {titre:"Compléter une décomposition décimale",etapes:[
+        {dit:"Il manque le numérateur. On cherche ce qu’il faut ajouter à "+e+".",lignes:[h.nb(v)+" = "+e+" + "+F("…",d)],efface:true,duree:4},
+        {dit:"On soustrait : "+dNb(v)+" − "+e+" = "+dNb(f)+".",lignes:[h.nb(v)+" − "+e+" = [["+h.nb(f)+"]]"],duree:5},
+        {dit:"On écrit "+dNb(f)+" en "+(d===10?"dixièmes":"centièmes")+" : "+dNb(f)+" × "+d+" = "+num+".",lignes:[h.nb(f)+" = "+F(num,d)],duree:5},
+        {dit:plus1?"Attention : ici la fraction dépasse 1, car l’entier donné est plus petit.":"Attention : compte bien le nombre de chiffres après la virgule.",
+         lignes:[plus1?"!!"+F(num,d)+" &gt; 1 : ce n’est pas seulement les chiffres après la virgule.!!":"!!"+F(d,d)+" = 1 : le numérateur est plus petit que "+d+".!!"],duree:5},
+        {dit:"Le numérateur est "+num+".",lignes:["{{"+h.nb(v)+" = "+e+" + "+F(num,d)+"}}"],duree:4}]};
+    },
+    fracEntier:function(h){
+      var b=h.rnd(2,9),q=h.rnd(1,10),a=b*q;
+      return {titre:"Fraction égale à un nombre entier",etapes:[
+        {dit:"Une fraction, c’est une division : le numérateur divisé par le dénominateur.",lignes:[F(a,b)+" = "+a+" ÷ "+b],efface:true,duree:4},
+        {dit:"On cherche dans la table de "+b+" : combien de fois "+b+" dans "+a+" ?",lignes:["… × "+b+" = "+a],duree:4},
+        {dit:q+" × "+b+" = "+a+". La division tombe juste.",lignes:["[["+q+" × "+b+" = "+a+"]]"],duree:4},
+        {dit:"Piège : on divise, on ne soustrait pas.",lignes:["!!~~"+a+" − "+b+" = "+(a-b)+"~~!!"],duree:4},
+        {dit:"La fraction est égale à "+q+".",lignes:["{{"+F(a,b)+" = "+q+"}}"],duree:4}]};
+    },
+    quotient:function(h,sens){
+      var b=h.rnd(2,9),a;do{a=h.rnd(1,20)}while(a%b===0);
+      var trou=sens?b+" × … = "+a:"… × "+b+" = "+a, sol=sens?b+" × "+F(a,b)+" = "+a:F(a,b)+" × "+b+" = "+a;
+      var et=[
+        {dit:"On cherche le nombre qui, multiplié par "+b+", donne "+a+".",lignes:[trou],efface:true,duree:4},
+        {dit:a+" n’est pas dans la table de "+b+" : aucun nombre entier ne convient.",lignes:["Pas de nombre entier : "+a+" ÷ "+b+" ne tombe pas juste."],duree:5},
+        {dit:"Ce nombre, c’est le quotient de "+a+" par "+b+". On l’écrit "+a+" sur "+b+".",lignes:["Le quotient de "+a+" par "+b+" : [["+F(a,b)+"]]"],duree:5}];
+      if(!sens)et.push({dit:"Dans une multiplication, on peut changer l’ordre des facteurs.",lignes:["… × "+b+" = "+b+" × …"],duree:4});
+      et.push({dit:"Piège : le nombre donné ("+a+") va au numérateur, en haut.",lignes:["!!~~"+F(b,a)+"~~ : c’est à l’envers.!!"],duree:4});
+      et.push({dit:"On peut vérifier : "+b+" fois "+a+" sur "+b+" donne bien "+a+".",lignes:["{{"+sol+"}}"],duree:4});
+      return {titre:"Le quotient : "+(sens?"b × … = a":"… × b = a"),etapes:et};
+    },
+    bFoisQuotient:function(h){
+      var b=h.rnd(2,9),a=h.rnd(1,20),q=h.choix([b+" × "+F(a,b),F(a,b)+" × "+b]);
+      return {titre:"b × a/b",etapes:[
+        {dit:"Rappel : "+a+" sur "+b+", c’est le nombre qui, multiplié par "+b+", donne "+a+".",lignes:[b+" × [["+F(a,b)+"]] = "+a],efface:true,duree:5},
+        {dit:"On reconnaît ce calcul : on multiplie "+a+" sur "+b+" par "+b+".",lignes:[q+" = ?"],duree:4},
+        {dit:"Pas besoin de calculer : le résultat est le numérateur.",lignes:[q+" = "+F(b+" × "+a,b)+" = "+a],duree:5},
+        {dit:"Piège : ce n’est pas "+a+" × "+b+".",lignes:["!!~~"+(a*b)+"~~!!"],duree:4},
+        {dit:"Le résultat est "+a+".",lignes:["{{"+q+" = "+a+"}}"],duree:4}]};
+    },
+    quantite:function(h){
+      var d=h.rnd(3,10),n=h.rnd(2,d-1),part=h.rnd(2,12),total=d*part,u=h.choix(["œufs","billes","€","m","élèves","cm"]);
+      return {titre:"Prendre une fraction d’une quantité",etapes:[
+        {dit:"On partage "+total+" "+u+" en "+d+" parts égales, puis on en prend "+n+".",lignes:[F(n,d)+" de "+total+" "+u+" = ?"],svg:h.bande(d,n),efface:true,duree:5},
+        {dit:"Une part : "+total+" divisé par "+d+" = "+part+".",lignes:[F(1,d)+" de "+total+" = "+total+" ÷ "+d+" = [["+part+"]]"],duree:5},
+        {dit:"On prend "+n+" parts : "+n+" × "+part+" = "+(n*part)+".",lignes:[F(n,d)+" de "+total+" = "+n+" × "+part+" = "+(n*part)],duree:5},
+        {dit:"Piège : ne t’arrête pas à une seule part.",lignes:["!!"+part+" "+u+", c’est seulement "+F(1,d)+" de "+total+".!!"],duree:4},
+        {dit:"Le résultat est "+(n*part)+" "+u+".",lignes:["{{"+F(n,d)+" de "+total+" "+u+" = "+(n*part)+" "+u+"}}"],duree:4}]};
+    },
+    fracNombre:function(h){
+      var d=h.rnd(2,9),n=h.rnd(2,9),a;do{a=h.rnd(2,9)}while(a%d===0);
+      return {titre:"Fraction d’un nombre",etapes:[
+        {dit:"Prendre "+dF(n,d)+" de "+a+", c’est multiplier "+a+" par "+dF(n,d)+".",lignes:[F(n,d)+" de "+a+" = "+F(n,d)+" × "+a],efface:true,duree:5},
+        {dit:a+" ne se divise pas par "+d+" : le résultat sera une fraction.",lignes:[a+" ÷ "+d+" ne tombe pas juste."],duree:4},
+        {dit:"On multiplie seulement le numérateur : "+n+" × "+a+" = "+(n*a)+".",lignes:[F(n,d)+" × "+a+" = "+F(n+" × "+a,d)+" = [["+F(n*a,d)+"]]"],duree:5},
+        {dit:"Piège : le dénominateur ne change pas.",lignes:["!!~~"+F(n*a,d*a)+"~~ : on ne multiplie pas le dénominateur.!!"],duree:4},
+        {dit:"Le résultat est "+dF(n*a,d)+".",lignes:["{{"+F(n,d)+" de "+a+" = "+F(n*a,d)+"}}"],duree:4}]};
+    },
+    completerNum:function(h){
+      var b,a,k=h.rnd(2,9);do{b=h.rnd(2,9);a=h.rnd(1,9)}while(a===b);
+      return {titre:"Compléter le numérateur",etapes:[
+        {dit:"Règle : on peut multiplier le numérateur et le dénominateur par le même nombre.",lignes:[F(a,b)+" = "+F("…",k*b)],efface:true,duree:5},
+        {dit:"En bas : "+b+" × "+k+" = "+(k*b)+". Le nombre multiplicateur est "+k+".",lignes:["Dénominateur : "+b+" × [["+k+"]] = "+(k*b)],duree:5},
+        {dit:"En haut, on multiplie aussi par "+k+" : "+a+" × "+k+" = "+(k*a)+".",lignes:["Numérateur : "+a+" × [["+k+"]] = "+(k*a)],duree:5},
+        {dit:"Piège : on multiplie, on n’ajoute pas.",lignes:["!!~~"+a+" + "+(k*b-b)+" = "+(a+k*b-b)+"~~!!"],duree:4},
+        {dit:"Le numérateur est "+(k*a)+".",lignes:["{{"+F(a,b)+" = "+F(k*a,k*b)+"}}"],duree:4}]};
+    },
+    completerDen:function(h){
+      var b,a,k=h.rnd(2,9);do{b=h.rnd(2,9);a=h.rnd(1,9)}while(a===b);
+      return {titre:"Compléter le dénominateur",etapes:[
+        {dit:"Règle : on peut multiplier le numérateur et le dénominateur par le même nombre.",lignes:[F(a,b)+" = "+F(k*a,"…")],efface:true,duree:5},
+        {dit:"En haut : "+a+" × "+k+" = "+(k*a)+". Le nombre multiplicateur est "+k+".",lignes:["Numérateur : "+a+" × [["+k+"]] = "+(k*a)],duree:5},
+        {dit:"En bas, on multiplie aussi par "+k+" : "+b+" × "+k+" = "+(k*b)+".",lignes:["Dénominateur : "+b+" × [["+k+"]] = "+(k*b)],duree:5},
+        {dit:"Piège : on multiplie, on n’ajoute pas.",lignes:["!!~~"+b+" + "+(k*a-a)+" = "+(b+k*a-a)+"~~!!"],duree:4},
+        {dit:"Le dénominateur est "+(k*b)+".",lignes:["{{"+F(a,b)+" = "+F(k*a,k*b)+"}}"],duree:4}]};
+    },
+    simplifier:function(h){
+      var a,b;do{b=h.rnd(2,9);a=h.rnd(1,9)}while(h.pgcd(a,b)!==1);var k=h.rnd(2,9);
+      return {titre:"Simplifier une fraction",etapes:[
+        {dit:"Règle : on peut diviser le numérateur et le dénominateur par le même nombre.",lignes:[F(k*a,k*b)+" = "+F("…",b)],efface:true,duree:5},
+        {dit:"En bas : "+(k*b)+" divisé par "+k+" = "+b+". On divise donc par "+k+".",lignes:["Dénominateur : "+(k*b)+" ÷ [["+k+"]] = "+b],duree:5},
+        {dit:"En haut aussi : "+(k*a)+" divisé par "+k+" = "+a+".",lignes:["Numérateur : "+(k*a)+" ÷ [["+k+"]] = "+a],duree:5},
+        {dit:"Piège : on divise, on ne soustrait pas.",lignes:["!!~~"+(k*a)+" − "+(k*b-b)+"~~ : on ne retire pas le même nombre.!!"],duree:4},
+        {dit:"Le numérateur est "+a+".",lignes:["{{"+F(k*a,k*b)+" = "+F(a,b)+"}}"],duree:4}]};
+    },
+    fracEgale:function(h){
+      var a,b;do{b=h.rnd(2,9);a=h.rnd(1,9)}while(h.pgcd(a,b)!==1||a===b);var k=h.rnd(2,6);
+      return {titre:"Trouver une fraction égale",etapes:[
+        {dit:"Pour obtenir une fraction égale, on multiplie le haut et le bas par le même nombre.",lignes:[F(a,b)+" = "+F(a+" × …",b+" × …")],efface:true,duree:5},
+        {dit:"Par exemple, on multiplie par "+k+".",lignes:[F(a,b)+" = "+F(a+" × [["+k+"]]",b+" × [["+k+"]]")],duree:4},
+        {dit:a+" × "+k+" = "+(k*a)+" et "+b+" × "+k+" = "+(k*b)+".",lignes:[F(a,b)+" = "+F(k*a,k*b)],duree:4},
+        {dit:"Piège : ajouter le même nombre en haut et en bas ne marche pas.",lignes:["!!~~"+F(a+k,b+k)+"~~ n’est pas égale à "+F(a,b)+"!!"],duree:5},
+        {dit:"Les deux fractions sont égales.",lignes:["{{"+F(a,b)+" = "+F(k*a,k*b)+"}}"],duree:4}]};
+    },
+    compare1:function(h){
+      var d=h.rnd(2,10),n=h.choix([h.rnd(1,d-1),h.rnd(d+1,2*d-1)]);
+      return {titre:"Comparer une fraction à 1",etapes:[
+        {dit:"Rappel : 1 unité, c’est "+dF(d,d)+".",lignes:["1 = "+F(d,d)],svg:h.bande(d,n),efface:true,duree:5},
+        {dit:"On compare le numérateur "+n+" au dénominateur "+d+".",lignes:[n+" "+(n<d?"&lt;":"&gt;")+" "+d],duree:4},
+        {dit:n<d?"Le numérateur est plus petit : on n’a pas rempli une unité entière.":"Le numérateur est plus grand : on a dépassé une unité.",lignes:[n<d?"Moins de "+d+" parts sur "+d+" : moins que 1.":"Plus de "+d+" parts : plus que 1."],duree:5},
+        {dit:"Astuce : numérateur égal au dénominateur, la fraction vaut exactement 1.",lignes:["!!"+F(d,d)+" = 1!!"],duree:4},
+        {dit:"Voilà la comparaison.",lignes:["{{"+comparer(F(n,d),n/d,"1",1)+"}}"],duree:4}]};
+    },
+    memeDen:function(h){
+      var d=h.rnd(3,12),a=h.rnd(1,2*d),b;do{b=h.rnd(1,2*d)}while(b===a);
+      return {titre:"Comparer : même dénominateur",etapes:[
+        {dit:"Les deux fractions ont le même dénominateur : les parts ont la même taille.",lignes:[F(a,d)+" … "+F(b,d)],efface:true,duree:5},
+        {dit:"Il suffit de compter les parts : on compare les numérateurs "+a+" et "+b+".",lignes:[a+" "+(a<b?"&lt;":"&gt;")+" "+b],duree:5},
+        {dit:"Plus on a de parts, plus la fraction est grande.",lignes:["Le plus grand numérateur donne la plus grande fraction."],duree:4},
+        {dit:"Le signe est le même que pour les numérateurs.",lignes:["{{"+comparer(F(a,d),a/d,F(b,d),b/d)+"}}"],duree:4}]};
+    },
+    memeNum:function(h){
+      var n=h.rnd(1,9),a=h.rnd(2,12),b;do{b=h.rnd(2,12)}while(b===a);
+      var p=Math.min(a,b),g=Math.max(a,b);
+      return {titre:"Comparer : même numérateur",etapes:[
+        {dit:"Même numérateur : on prend le même nombre de parts, mais pas de la même taille.",lignes:[F(n,a)+" … "+F(n,b)],efface:true,duree:5},
+        {dit:"Une unité partagée en "+g+" donne des parts plus petites qu’en "+p+".",lignes:[F(1,g)+" &lt; "+F(1,p)],svg:deuxBandes(p,g,1),duree:6},
+        {dit:"Plus le dénominateur est grand, plus les parts sont petites.",lignes:["Dénominateur plus grand → fraction plus petite."],duree:5},
+        {dit:"Piège : ici, c’est le contraire des numérateurs !",lignes:["!!"+g+" &gt; "+p+" mais "+F(n,g)+" &lt; "+F(n,p)+"!!"],duree:5},
+        {dit:"Voilà la comparaison.",lignes:["{{"+comparer(F(n,a),n/a,F(n,b),n/b)+"}}"],duree:4}]};
+    },
+    encadrer:function(h){
+      var d=h.rnd(2,9),e=h.rnd(0,6),r=h.rnd(1,d-1),n=e*d+r;
+      return {titre:"Encadrer une fraction entre deux entiers",etapes:[
+        {dit:"On cherche combien d’unités entières il y a dans "+dF(n,d)+".",lignes:[F(n,d)+" est entre … et …"],efface:true,duree:4},
+        {dit:"Dans la table de "+d+", "+n+" est entre "+(e*d)+" et "+((e+1)*d)+".",lignes:[(e*d)+" ≤ "+n+" &lt; "+((e+1)*d)],duree:5},
+        {dit:"Donc "+dF(n,d)+" = "+e+" + "+dF(r,d)+".",lignes:[F(n,d)+" = "+F(e*d,d)+" + "+F(r,d)+" = [["+e+" + "+F(r,d)+"]]"],duree:5},
+        {dit:"Comme "+dF(r,d)+" est plus petit que 1, on est entre "+e+" et "+(e+1)+".",lignes:["!!"+F(r,d)+" &lt; 1 : on ne dépasse pas "+(e+1)+".!!"],duree:5},
+        {dit:"Voilà l’encadrement.",lignes:["{{"+e+" &lt; "+F(n,d)+" &lt; "+(e+1)+"}}"],duree:4}]};
+    },
+    quarts:function(h){
+      var c=h.choix([[[1,2],"+",[1,2]],[[1,4],"+",[1,4]],[1,"−",[1,4]],[[1,2],"+",[1,4]],[1,"−",[1,2]],[[3,4],"+",[1,4]],[[1,2],"−",[1,4]],[[3,4],"−",[1,4]]]);
+      var q=function(x){return typeof x==="number"?4*x:x[0]*4/x[1]},e=function(x){return typeof x==="number"?String(x):F(x[0],x[1])};
+      var qa=q(c[0]),qb=q(c[2]),qr=c[1]==="+"?qa+qb:qa-qb;
+      var nom={1:F(1,4),2:F(1,2),3:F(3,4),4:"1"}[qr];
+      return {titre:"Calculer avec ¼, ½, ¾ et 1",etapes:[
+        {dit:"Astuce : on compte tout en quarts. Une unité, c’est 4 quarts.",lignes:["1 = "+F(4,4)+" ; "+F(1,2)+" = "+F(2,4)+" ; "+F(3,4)+" = 3 quarts"],svg:h.bande(4,4),efface:true,duree:5},
+        {dit:"On écrit chaque nombre en quarts.",lignes:[e(c[0])+" "+c[1]+" "+e(c[2])+" = "+F(qa,4)+" "+c[1]+" "+F(qb,4)],duree:5},
+        {dit:qa+" "+c[1]+" "+qb+" = "+qr+". Cela fait "+qr+" quart"+(qr>1?"s":"")+".",lignes:["= [["+F(qr,4)+"]]"],svg:h.bande(4,qr),duree:5},
+        {dit:"Piège : on n’ajoute pas les dénominateurs.",lignes:["!!"+F(1,4)+" + "+F(1,4)+" = "+F(2,4)+" = "+F(1,2)+", pas ~~"+F(2,8)+"~~!!"],duree:5},
+        {dit:"On simplifie si possible.",lignes:["{{"+e(c[0])+" "+c[1]+" "+e(c[2])+" = "+nom+"}}"],duree:4}]};
+    },
+    memeDenCalc:function(h){
+      var d=h.rnd(2,12),a=h.rnd(1,2*d),b,plus=h.choix([true,false]);do{b=h.rnd(1,2*d)}while(b===a);
+      if(!plus&&b>a){var t=a;a=b;b=t}
+      var n=plus?a+b:a-b,s=plus?" + ":" − ";
+      return {titre:(plus?"Additionner":"Soustraire")+" : même dénominateur",etapes:[
+        {dit:"Les parts ont la même taille : on compte les parts.",lignes:[F(a,d)+s+F(b,d)+" = ?"],efface:true,duree:4},
+        {dit:"On "+(plus?"ajoute":"soustrait")+" les numérateurs : "+a+s+b+" = "+n+".",lignes:[F(a,d)+s+F(b,d)+" = "+F(a+s+b,d)],duree:5},
+        {dit:"Le dénominateur ne change pas : "+d+".",lignes:["= [["+F(n,d)+"]]"],duree:4},
+        {dit:"Piège : on "+(plus?"n’additionne":"ne soustrait")+" pas les dénominateurs.",lignes:[plus?"!!~~"+F(n,2*d)+"~~!!":"!!Le dénominateur reste "+d+" : on ne fait pas "+d+" − "+d+".!!"],duree:4},
+        {dit:"Le résultat est "+dF(n,d)+".",lignes:["{{"+F(a,d)+s+F(b,d)+" = "+F(n,d)+"}}"],duree:4}]};
+    },
+    multiplesCalc:function(h){
+      var b=h.rnd(2,5),k=h.rnd(2,4),a=h.rnd(1,2*b),c=h.rnd(1,2*k*b),plus=h.choix([true,false]);
+      var A=a*k,n=plus?A+c:A-c;if(n<=0){plus=true;n=A+c}
+      var s=plus?" + ":" − ",D=k*b;
+      return {titre:(plus?"Additionner":"Soustraire")+" : dénominateurs multiples",etapes:[
+        {dit:"Les dénominateurs sont différents : on ne peut pas "+(plus?"ajouter":"soustraire")+" tout de suite.",lignes:[F(a,b)+s+F(c,D)+" = ?"],efface:true,duree:5},
+        {dit:D+" est un multiple de "+b+" : "+b+" × "+k+" = "+D+". On met tout en "+dF(2,D).slice(2)+".",lignes:[F(a,b)+" = "+F(a+" × "+k,b+" × "+k)+" = [["+F(A,D)+"]]"],duree:6},
+        {dit:"Maintenant, même dénominateur : on "+(plus?"ajoute":"soustrait")+" les numérateurs.",lignes:[F(A,D)+s+F(c,D)+" = "+F(A+s+c,D)+" = "+F(n,D)],duree:5},
+        {dit:"Piège : on "+(plus?"n’ajoute":"ne soustrait")+" ni les numérateurs ni les dénominateurs directement.",lignes:["!!~~"+F(plus?a+c:Math.abs(a-c)||a+c,b+D)+"~~!!"],duree:5},
+        {dit:"Le résultat est "+dF(n,D)+".",lignes:["{{"+F(a,b)+s+F(c,D)+" = "+F(n,D)+"}}"],duree:4}]};
+    },
+    multEntier:function(h){
+      var d=h.rnd(2,9),a=h.rnd(1,9),n=h.rnd(2,4);
+      var somme=[];for(var i=0;i<n;i++)somme.push(F(a,d));
+      return {titre:"Multiplier une fraction par un entier",etapes:[
+        {dit:n+" fois "+dF(a,d)+", c’est "+dF(a,d)+" ajouté"+(a>1?"s":"")+" "+n+" fois.",lignes:[n+" × "+F(a,d)+" = "+somme.join(" + ")],efface:true,duree:5},
+        {dit:"Même dénominateur : on ajoute les numérateurs. Cela revient à multiplier le numérateur par "+n+".",lignes:[n+" × "+F(a,d)+" = "+F(n+" × "+a,d)],duree:6},
+        {dit:n+" × "+a+" = "+(n*a)+". Le dénominateur reste "+d+".",lignes:["= [["+F(n*a,d)+"]]"],duree:4},
+        {dit:"Piège : on ne multiplie pas le dénominateur.",lignes:["!!~~"+F(n*a,n*d)+"~~ : c’est égal à "+F(a,d)+".!!"],duree:5},
+        {dit:"Le résultat est "+dF(n*a,d)+".",lignes:["{{"+n+" × "+F(a,d)+" = "+F(n*a,d)+"}}"],duree:4}]};
+    }
+  };
+
   FLASH.chapitre({
     titre: "Fractions",
     image: O.disque(4,3),
@@ -65,6 +379,7 @@
         // Une fois sur deux environ, la fraction dépasse 1 (plusieurs bandes / gâteaux, demi-droite jusqu’à 4).
         {
           nom: "Fraction de bandes",
+          tuto: T.bandes,
           gen: function(h){
             var n=h.rnd(2,8), k;
             do{k=h.choix([h.rnd(1,n-1),h.rnd(n+1,3*n-1)])}while(k%n===0);
@@ -76,6 +391,7 @@
         },
         {
           nom: "Fraction de gâteaux",
+          tuto: T.gateaux,
           gen: function(h){
             var n=h.choix([2,3,4,5,6,8]), k;
             do{k=h.choix([h.rnd(1,n-1),h.rnd(n+1,3*n-1)])}while(k%n===0);
@@ -87,6 +403,7 @@
         },
         {
           nom: "Demi-droite graduée",
+          tuto: T.droite,
           gen: function(h){
             var b=h.choix([2,3,4,5,6,8,10]), max=h.choix([1,2,3,4]), k;
             if(b>=8&&max>2)max=2;                    // graduations encore lisibles sur téléphone
@@ -101,6 +418,7 @@
       { nom: "Composer et décomposer des fractions", image: O.disque(4,7), types: [
         {
           nom: "Plusieurs gâteaux",
+          tuto: T.plusGateaux,
           gen: function(h){
             var n=h.choix([2,3,4,6,8]), e=h.rnd(1,2), r=h.rnd(1,n-1), k=e*n+r;
             return avec({ q: "Chaque gâteau est partagé en "+n+" parts égales. Combien de gâteaux sont coloriés ?"+h.disque(n,k),
@@ -110,6 +428,7 @@
         },
         {
           nom: "Plusieurs bandes",
+          tuto: T.plusBandes,
           gen: function(h){
             var n=h.rnd(3,8), e=1, r=h.rnd(1,n-1), k=e*n+r;
             return avec({ q: "Chaque bande est partagée en "+n+" parts égales. Combien de bandes sont coloriées ?"+h.bande(n,k),
@@ -119,6 +438,7 @@
         },
         {
           nom: "Demi-droite graduée (au-delà de 1)",
+          tuto: T.droitePlus,
           gen: function(h){
             var b=h.choix([2,3,4,5,6,8]), max=h.choix([2,3]), k;
             do{k=h.rnd(b+1,max*b)}while(k%b===0);
@@ -129,6 +449,7 @@
         },
         {
           nom: "Fraction → entier + fraction",
+          tuto: T.versMixte,
           gen: function(h){
             var n=h.rnd(2,9), e=h.rnd(1,4), r=h.rnd(1,n-1), k=e*n+r;
             return { q: F(k,n)+" = ?", mixte: [e,r,n], pieges: [[r,e,n],[e+1,r,n],[e,n-r,n]],
@@ -137,6 +458,7 @@
         },
         {
           nom: "Entier + fraction → fraction",
+          tuto: T.versFraction,
           gen: function(h){
             var n=h.rnd(2,9), e=h.rnd(1,4), r=h.rnd(1,n-1), k=e*n+r;
             return { q: M(e,r,n)+" = ?", fraction: [k,n], pieges: [[e+r,n],[e*r,n],[r,n+e]],
@@ -149,6 +471,7 @@
       { nom: "Fractions et nombres décimaux", image: F(1,4)+" = 0,25", types: [
         {
           nom: "Écriture décimale des fractions usuelles",
+          tuto: T.usuelle,
           gen: function(h){
             var u=h.choix(USUELLES);
             return { q: F(u[0],u[1])+" = ?", r: u[2], pieges: [Number(u[0]+"."+u[1]), u[1]/u[0]],
@@ -157,6 +480,7 @@
         },
         {
           nom: "Écrire un décimal sous forme de fraction",
+          tuto: T.decVersFrac,
           gen: function(h){
             var u=h.choix(USUELLES);
             return { q: h.nb(u[2])+" = "+F("…",u[1]), r: u[0],
@@ -165,6 +489,7 @@
         },
         {
           nom: "Fractions décimales → écriture à virgule",
+          tuto: T.fracDecimale,
           gen: function(h){
             var d=h.choix([10,100,1000]), n;
             do{n=h.rnd(1,d*10-1)}while(n%10===0);
@@ -174,6 +499,7 @@
         },
         {
           nom: "Somme de fractions décimales → écriture à virgule",
+          tuto: T.sommeDec,
           gen: function(h){
             var e=h.rnd(0,20), a=h.rnd(1,9), b=h.choix([0,h.rnd(1,9)]), c=h.rnd(1,9);
             var termes=[e?String(e):null, F(a,10), b?F(b,100):null, F(c,1000)].filter(Boolean);
@@ -185,6 +511,7 @@
         // Décompositions « entier + fraction décimale », la fraction pouvant dépasser 1 : 81 + 53/100, 81 + 53/10, 73 + 720/100
         {
           nom: "Entier + fraction décimale → écriture à virgule",
+          tuto: T.entierPlusDec,
           gen: function(h){
             var e=h.rnd(1,99), d=h.choix([10,100,100,1000]), plus1=d<1000&&h.choix([true,false]), num;
             do{num=plus1?h.rnd(d+1,10*d-1):h.rnd(1,d-1)}while(num%d===0);
@@ -196,6 +523,7 @@
         },
         {
           nom: "Compléter une décomposition décimale",
+          tuto: T.completerDec,
           gen: function(h){
             var e=h.rnd(1,99), d=h.choix([10,100]), plus1=h.choix([true,false]), num;
             do{num=plus1?h.rnd(d+1,5*d):h.rnd(1,d-1)}while(num%d===0);
@@ -207,6 +535,7 @@
         },
         {
           nom: "Fraction égale à un nombre entier",
+          tuto: T.fracEntier,
           gen: function(h){
             var b=h.rnd(2,9), q=h.rnd(1,10);
             return { q: F(b*q,b)+" = ?", r: q, pieges: [b*q-b],
@@ -219,6 +548,7 @@
       { nom: "Le quotient : égalités à trous", image: "3 × … = 2", types: [
         {
           nom: "b × … = a",
+          tuto: function(h){return T.quotient(h,true)},
           gen: function(h){
             var b=h.rnd(2,9), a;
             do{a=h.rnd(1,20)}while(a%b===0);        // seule l’écriture fractionnaire convient
@@ -228,6 +558,7 @@
         },
         {
           nom: "… × b = a",
+          tuto: function(h){return T.quotient(h,false)},
           gen: function(h){
             var b=h.rnd(2,9), a;
             do{a=h.rnd(1,20)}while(a%b===0);
@@ -237,6 +568,7 @@
         },
         {
           nom: "b × a/b = ?",
+          tuto: T.bFoisQuotient,
           gen: function(h){
             var b=h.rnd(2,9), a=h.rnd(1,20), q=h.choix([b+" × "+F(a,b), F(a,b)+" × "+b]);
             return { q: q+" = ?", r: a, pieges: [a*b, b],
@@ -249,6 +581,7 @@
       { nom: "Fraction d’une quantité", image: F(2,3)+" de 12", types: [
         {
           nom: "Fraction d’une quantité",
+          tuto: T.quantite,
           gen: function(h){
             var d=h.rnd(2,10), n=h.rnd(1,d-1), part=h.rnd(2,12), total=d*part;
             var u=h.choix(["œufs","billes","€","m","élèves","cm"]);
@@ -258,6 +591,7 @@
         },
         {
           nom: "Fraction d’un nombre (résultat en fraction)",
+          tuto: T.fracNombre,
           gen: function(h){
             var d=h.rnd(2,9), n=h.rnd(2,9), a;
             do{a=h.rnd(2,9)}while(a%d===0);
@@ -271,6 +605,7 @@
       { nom: "Égalités de fractions", image: F(1,2)+" = "+F(2,4), types: [
         {
           nom: "Compléter le numérateur",
+          tuto: T.completerNum,
           gen: function(h){
             var b=h.rnd(2,9), a=h.rnd(1,9), k=h.rnd(2,9);
             return { q: F(a,b)+" = "+F("…",k*b), r: k*a, pieges: [a+k*b-b, k*b],
@@ -279,6 +614,7 @@
         },
         {
           nom: "Compléter le dénominateur",
+          tuto: T.completerDen,
           gen: function(h){
             var b=h.rnd(2,9), a=h.rnd(1,9), k=h.rnd(2,9);
             return { q: F(a,b)+" = "+F(k*a,"…"), r: k*b, pieges: [b+k*a-a, k*a],
@@ -287,6 +623,7 @@
         },
         {
           nom: "Simplifier",
+          tuto: T.simplifier,
           gen: function(h){
             var a,b;
             do{b=h.rnd(2,9);a=h.rnd(1,9)}while(h.pgcd(a,b)!==1);
@@ -297,6 +634,7 @@
         },
         {
           nom: "Trouver la fraction égale",
+          tuto: T.fracEgale,
           gen: function(h){
             var a,b;
             do{b=h.rnd(2,9);a=h.rnd(1,9)}while(h.pgcd(a,b)!==1||a===b);
@@ -312,6 +650,7 @@
       { nom: "Comparer et encadrer", image: F(3,5)+" &lt; "+F(4,5), types: [
         {
           nom: "Comparer une fraction à 1",
+          tuto: T.compare1,
           gen: function(h){
             var d=h.rnd(2,12), n=h.choix([h.rnd(1,d-1),d,h.rnd(d+1,2*d)]);
             return compare(h,F(n,d),n/d,"1",1,
@@ -322,6 +661,7 @@
         },
         {
           nom: "Même dénominateur",
+          tuto: T.memeDen,
           gen: function(h){
             var d=h.rnd(3,15), a=h.rnd(1,2*d), b;
             do{b=h.rnd(1,2*d)}while(b===a);
@@ -330,6 +670,7 @@
         },
         {
           nom: "Même numérateur",
+          tuto: T.memeNum,
           gen: function(h){
             var n=h.rnd(1,9), a=h.rnd(2,12), b;
             do{b=h.rnd(2,12)}while(b===a);
@@ -338,6 +679,7 @@
         },
         {
           nom: "Encadrer entre deux entiers",
+          tuto: T.encadrer,
           gen: function(h){
             var d=h.rnd(2,9), e=h.rnd(0,6), r=h.rnd(1,d-1), n=e*d+r;
             var choix=[0,1,2,3,4,5,6,7].map(function(x){return "entre "+x+" et "+(x+1)});
@@ -351,6 +693,7 @@
       { nom: "Calculer avec des fractions", image: F(1,4)+" + "+F(2,4), types: [
         {
           nom: "Relations entre ¼, ½, ¾ et 1",
+          tuto: T.quarts,
           gen: function(h){
             var c=h.choix([[[1,2],"+",[1,2],1],[[1,4],"+",[1,4],.5],[1,"−",[1,4],.75],[[1,2],"+",[1,4],.75],
                            [1,"−",[1,2],.5],[[3,4],"+",[1,4],1],[[1,2],"−",[1,4],.25],[[3,4],"−",[1,4],.5]]);
@@ -362,6 +705,7 @@
         },
         {
           nom: "Additionner, soustraire (même dénominateur)",
+          tuto: T.memeDenCalc,
           gen: function(h){
             var d=h.rnd(2,12), a=h.rnd(1,2*d), b, plus=h.choix([true,false]);
             do{b=h.rnd(1,2*d)}while(b===a);
@@ -374,6 +718,7 @@
         },
         {
           nom: "Additionner, soustraire (dénominateurs multiples)",
+          tuto: T.multiplesCalc,
           gen: function(h){
             var b=h.rnd(2,5), k=h.rnd(2,4), a=h.rnd(1,2*b), c=h.rnd(1,2*k*b), plus=h.choix([true,false]);
             var A=a*k, n=plus?A+c:A-c;
@@ -386,6 +731,7 @@
         },
         {
           nom: "Multiplier une fraction par un entier",
+          tuto: T.multEntier,
           gen: function(h){
             var d=h.rnd(2,9), a=h.rnd(1,9), n=h.rnd(2,9);
             var q=h.choix([n+" × "+F(a,d), F(a,d)+" × "+n]);

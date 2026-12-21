@@ -22,6 +22,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/nombres.js"></script>
 <script>
@@ -171,6 +172,346 @@
     }
   };
 
+  // ---------- TUTOS VIDÉO (moteur ../commun/tuto-video.js) : un exemple tiré avec h, expliqué pas à pas ----------
+  // [[…]] surligné, ~~…~~ barré, {{…}} réponse en vert, !!…!! piège en orange
+  function ec(e,d,p){return ecrire(e,d,p)}                     // dans les lignes (HTML, chiffre visé coloré)
+  function ecT(e,d){return ecrire(e,d).replace(/<[^>]+>/g,"")}
+  // décale la virgule de z rangs (z > 0 : × 10^z ; z < 0 : ÷ 10^−z), chiffre par chiffre, sans arrondi
+  function decaler(e,d,z){
+    var s=e+d,p=e.length+z;
+    while(p>s.length)s+="0";
+    while(p<1){s="0"+s;p++}
+    return {e:s.slice(0,p).replace(/^0+(?=\d)/,""),d:s.slice(p).replace(/0+$/,"")};
+  }
+  function nbZ(m){return String(m).length-1}
+  // a, b écrits chiffre par chiffre, a × m = b (fois) ou a ÷ m = b
+  function avantApresTxt(h){
+    var n=nombre(h,h.rnd(1,2),h.rnd(1,2)),m=h.choix([10,100,1000]),fois=h.choix([true,false]),z=nbZ(m),g=decaler(n.e,n.d,z);
+    var A=fois?n:{e:g.e,d:g.d},B=fois?{e:g.e,d:g.d}:n;
+    return {m:m,z:z,fois:fois,A:A,B:B,a:ecT(A.e,A.d),b:ecT(B.e,B.d),va:val(A.e,A.d),vb:val(B.e,B.d)};
+  }
+  // rang du premier chiffre (non nul) d'un nombre écrit e,d
+  function rangTete(e,d){if(e!=="0")return e.length-1;for(var i=0;i<d.length;i++)if(d[i]!=="0")return -(i+1);return 0}
+  function chiffreRang(e,d,p){return p>=0?e[e.length-1-p]:d[-p-1]}
+  function tutoFacteur(h,operation){
+    var x=avantApresTxt(h),pA=rangTete(x.A.e,x.A.d),c=chiffreRang(x.A.e,x.A.d,pA),pB=pA+(x.fois?x.z:-x.z),op=(x.fois?"× ":"÷ ")+O.nb(x.m);
+    var et=[{dit:operation?"Quelle opération transforme "+x.a+" en "+x.b+" ?":"Par quoi faut-il "+(x.fois?"multiplier ":"diviser ")+x.a+" pour obtenir "+x.b+" ?",
+             lignes:[O.nw(x.a+(operation?" → ":(x.fois?" × … = ":" ÷ … = "))+x.b)],efface:true,duree:4}];
+    if(operation)et.push({dit:"Le nombre devient plus "+(x.fois?"grand : on multiplie.":"petit : on divise."),
+                          lignes:[x.a+(x.fois?" &lt; ":" &gt; ")+x.b+" → [["+(x.fois?"×":"÷")+"]]"],duree:4});
+    et.push({dit:"On suit un chiffre, par exemple le "+c+". Il était au rang des "+RANGS[pA]+".",
+             lignes:["Dans "+ec(x.A.e,x.A.d,pA)+" : "+c+" = chiffre des [["+RANGS[pA]+"]]"],duree:5});
+    et.push({dit:"Dans "+x.b+", ce "+c+" est devenu le chiffre des "+RANGS[pB]+".",
+             lignes:["Dans "+ec(x.B.e,x.B.d,pB)+" : "+c+" = chiffre des [["+RANGS[pB]+"]]"],duree:5});
+    et.push({dit:"Il s’est décalé de "+rangs(x.m)+" vers la "+(x.fois?"gauche":"droite")+" : c’est "+(x.fois?"× ":"÷ ")+O.nb(x.m)+".",
+             lignes:[rangs(x.m)+" → "+O.nb(x.m)],duree:5});
+    et.push({dit:"Attention : on compte les rangs, pas les zéros visibles.",lignes:["!!On compte les rangs du décalage, pas les zéros affichés.!!"],duree:4});
+    et.push({dit:"Voilà la réponse.",lignes:[operation?"{{"+op+"}}":O.nw(x.a+(x.fois?" × ":" ÷ ")+"{{"+O.nb(x.m)+"}} = "+x.b)],duree:4});
+    return {titre:operation?"Choisir l’opération (× ou ÷ par 10, 100, 1 000)":"Trouver le facteur",r:operation?op:O.nb(x.m),etapes:et};
+  }
+  function tutoMultDiv(h,fois,parDec){
+    var z,n,m,k,f;
+    if(fois&&!parDec){n=nombre(h,h.rnd(1,2),h.rnd(1,3));m=h.choix([10,100,1000]);z=nbZ(m)}
+    else{k=h.rnd(1,3);m=PUISS[k];z=k;n=nombre(h,h.rnd(1,3),h.rnd(0,3-k))}
+    f=O.nb(1/m);
+    var r=decaler(n.e,n.d,fois&&!parDec?z:-z),x=ecT(n.e,n.d),y=ecT(r.e,r.d),sym=parDec?"× "+f:(fois?"× ":"÷ ")+O.nb(m);
+    var et=[{dit:"On veut calculer "+x+" "+sym+".",lignes:[O.nw(x+" "+sym+" = ?")],efface:true,duree:3}];
+    if(parDec)et.push({dit:"Multiplier par "+f+", c’est prendre des "+DEC[k]+" : c’est diviser par "+O.nb(m)+".",
+                       lignes:["× "+f+" = [[÷ "+O.nb(m)+"]]"],duree:5});
+    var avance=fois&&!parDec;
+    et.push({dit:avance?"× "+O.nb(m)+" : chaque chiffre avance de "+rangs(m)+" vers la gauche.":"÷ "+O.nb(m)+" : chaque chiffre recule de "+rangs(m)+" vers la droite.",
+             lignes:[tableau(n.e,n.d)],duree:5});
+    et.push({dit:"La virgule reste en place, après les unités. On lit le nouveau nombre.",
+             lignes:["↓ "+sym,tableau(r.e,r.d)],duree:5});
+    var piege;
+    if(avance)piege=n.d?"!!Pas "+x+"0 : on n’ajoute pas un zéro à la fin d’un décimal !!":"!!"+z+" zéro"+(z>1?"s":"")+" pour "+O.nb(m)+" : "+rangs(m)+".!!";
+    else{
+      var v=decaler(n.e,n.d,z);
+      piege=r.e==="0"?"!!On complète avec des zéros si besoin : 0 unité, donc "+y+".!!":"!!Le nombre devient plus petit : ce n’est pas "+ecT(v.e,v.d)+".!!";
+      if(parDec&&r.e!=="0")piege="!!× "+f+" rend le nombre plus petit : ce n’est pas "+ecT(v.e,v.d)+".!!";
+    }
+    et.push({dit:avance?"Attention : avec une virgule, on ne colle pas de zéro à la fin.":"Attention : le résultat est plus petit que "+x+".",lignes:[piege],duree:5});
+    et.push({dit:"Donc "+x+" "+sym+" = "+y+".",lignes:[O.nw(x+" "+sym+" = {{"+y+"}}")],duree:4});
+    return {titre:parDec?"Multiplier par 0,1 ; 0,01 ; 0,001":fois?"Multiplier par 10, 100, 1 000":"Diviser par 10, 100, 1 000",r:val(r.e,r.d),etapes:et};
+  }
+  var TUTOS={
+    lireTab:function(h){
+      var n=nombre(h,h.rnd(1,4),h.rnd(1,3)),u=n.e[n.e.length-1];
+      return {titre:"Lire un nombre dans le tableau",r:n.v,etapes:[
+        {dit:"Quel nombre est écrit dans ce tableau de numération ?",lignes:[tableau(n.e,n.d)],efface:true,duree:4},
+        {dit:"On repère le chiffre des unités : c’est "+u+". La virgule se place juste après.",lignes:["Chiffre des unités : [["+u+"]] → puis la virgule"],duree:5},
+        {dit:"Avant la virgule : la partie entière. Après : la partie décimale.",lignes:["Partie entière : [["+ecT(n.e,"")+"]] ; partie décimale : [["+n.d+"]]"],duree:5},
+        {dit:"Attention : sans la virgule, on lirait un tout autre nombre.",lignes:["!!Pas "+O.nb(Number(n.e+n.d))+" : on n’oublie pas la virgule.!!"],duree:4},
+        {dit:"Le nombre du tableau est "+ecT(n.e,n.d)+".",lignes:["{{"+ecrire(n.e,n.d)+"}}"],duree:4}]};
+    },
+    partieEnt:function(h){
+      var n=nombre(h,h.rnd(1,4),h.rnd(1,3)),E=ecT(n.e,"");
+      return {titre:"Partie entière d’un nombre décimal",r:Number(n.e),etapes:[
+        {dit:"Quelle est la partie entière de "+ecT(n.e,n.d)+" ?",lignes:[ecrire(n.e,n.d)],efface:true,duree:3},
+        {dit:"La partie entière, c’est ce qui est écrit avant la virgule.",lignes:["[["+E+"]],"+n.d],duree:4},
+        {dit:"On recopie juste les chiffres avant la virgule : "+E+".",lignes:[ecT(n.e,n.d)+" = "+E+" + "+ecT("0",n.d)],duree:4},
+        {dit:"Attention : on n’arrondit pas, et on ne prend pas les chiffres après la virgule.",lignes:["!!Pas "+O.nb(Number(n.e)+1)+" (pas d’arrondi), pas "+O.nb(Number(n.d))+".!!"],duree:5},
+        {dit:"La partie entière de "+ecT(n.e,n.d)+" est "+E+".",lignes:["Partie entière : {{"+E+"}}"],duree:4}]};
+    },
+    partieDec:function(h){
+      var n=nombre(h,h.rnd(1,4),h.rnd(1,3)),D=ecT("0",n.d);
+      return {titre:"Partie décimale d’un nombre décimal",r:val("0",n.d),etapes:[
+        {dit:"Quelle est la partie décimale de "+ecT(n.e,n.d)+" ?",lignes:[ecrire(n.e,n.d)],efface:true,duree:3},
+        {dit:"La partie décimale, c’est ce qui est écrit après la virgule.",lignes:[ecT(n.e,"")+",[["+n.d+"]]"],duree:4},
+        {dit:"On l’écrit comme un nombre : zéro, virgule, puis ces chiffres.",lignes:[ecT(n.e,n.d)+" = "+ecT(n.e,"")+" + [["+D+"]]"],duree:5},
+        {dit:"Attention : la partie décimale est plus petite que 1.",lignes:["!!Pas "+O.nb(Number(n.d))+" : on écrit "+D+".!!"],duree:4},
+        {dit:"La partie décimale de "+ecT(n.e,n.d)+" est "+D+".",lignes:["Partie décimale : {{"+D+"}}"],duree:4}]};
+    },
+    lireDec:function(h){
+      var ne=h.rnd(1,99),k=h.rnd(2,3),nz=h.rnd(1,k-1),d="00".slice(0,nz)+nombre(h,0,k-nz).d,nd=Number(d),x=ecT(String(ne),d);
+      var faux=ecT("0",String(nd));
+      return {titre:"Lire un nombre décimal",r:qte(ne,"unités")+" et "+qte(nd,DEC[k]),etapes:[
+        {dit:"Comment se lit "+x+" ?",lignes:[ecrire(String(ne),d)],efface:true,duree:3},
+        {dit:"Avant la virgule, on lit les unités : "+qte(ne,"unités")+".",lignes:["[["+ne+"]],"+d+" → "+qte(ne,"unités")],duree:4},
+        {dit:"Après la virgule, on compte les chiffres : "+k+", donc on parle de "+DEC[k]+".",lignes:[ne+",[["+d+"]] → "+k+" chiffres → "+DEC[k]],duree:5},
+        {dit:"Rappel : 1 chiffre → dixièmes ; 2 chiffres → centièmes ; 3 chiffres → millièmes.",lignes:["0,1 = 1 dixième ; 0,01 = 1 centième ; 0,001 = 1 millième"],duree:5},
+        {dit:"Attention : c’est le nombre de chiffres après la virgule qui donne le mot.",lignes:["!!"+faux+" = "+qte(nd,DEC[String(nd).length])+", mais 0,"+d+" = "+qte(nd,DEC[k])+".!!"],duree:5},
+        {dit:"Donc "+x+" se lit : "+qte(ne,"unités")+" et "+qte(nd,DEC[k])+".",lignes:["{{"+qte(ne,"unités")+" et "+qte(nd,DEC[k])+"}}"],duree:4}]};
+    },
+    ecrireCh:function(h){
+      var e=String(h.rnd(0,99)),k=h.rnd(2,3),d,nd;
+      do{d=nombre(h,0,k).d}while(d[0]!=="0"&&h.rnd(0,2));            // souvent un zéro à compléter
+      nd=Number(d);
+      var y=ecT(e,d),z=k-String(nd).length,mal=ecT(e,String(nd));
+      return {titre:"Écrire un décimal en chiffres",r:val(e,d),etapes:[
+        {dit:"On écrit en chiffres : "+qte(Number(e),"unités")+" et "+qte(nd,DEC[k])+".",lignes:[O.nw(qte(Number(e),"unités"))+" et "+O.nw(qte(nd,DEC[k]))],efface:true,duree:4},
+        {dit:"On écrit d’abord les unités, puis la virgule.",lignes:["[["+e+"]],…"],duree:3},
+        {dit:"Des "+DEC[k]+" : il faut "+k+" chiffres après la virgule. Le dernier est au rang des "+DEC[k]+".",lignes:[e+",[["+"_ ".repeat(k).trim()+"]]  ("+k+" chiffres)"],duree:5},
+        {dit:z?"Le nombre "+nd+" n’a que "+String(nd).length+" chiffre"+(String(nd).length>1?"s":"")+" : on complète avec des zéros devant.":"On écrit "+nd+" à la place des "+k+" chiffres.",
+         lignes:[e+",[["+d+"]]"],duree:5},
+        {dit:"Attention à la place des chiffres.",lignes:[z?"!!Pas "+mal+" : ce serait "+qte(nd,DEC[String(nd).length])+".!!":"!!Le dernier chiffre doit être au rang des "+DEC[k]+".!!"],duree:4},
+        {dit:"Le nombre s’écrit "+y+".",lignes:["{{"+ecrire(e,d)+"}}"],duree:4}]};
+    },
+    depasse:function(h){
+      var k=h.rnd(1,3),P=PUISS[k],n,e=h.choix([0,h.rnd(1,20)]);
+      do{n=h.choix([h.rnd(P+1,3*P-1),h.rnd(2,9)*P/h.choix([1,2]),h.rnd(2,30)*10])}while(n<=P||n%1);
+      var v=e+n/P,x=qte(n,DEC[k]),w=O.nb(n/P);
+      var et=[
+        {dit:"On écrit en chiffres : "+(e?qte(e,"unités")+" et ":"")+x+".",lignes:[(e?O.nw(qte(e,"unités"))+" et ":"")+O.nw(x)],efface:true,duree:4},
+        {dit:"Rappel : "+O.nb(P)+" "+DEC[k]+" font 1 unité.",lignes:["[["+O.nb(P)+" "+DEC[k]+" = 1 unité]]"],duree:4},
+        {dit:"Pour convertir en unités, on divise par "+O.nb(P)+".",lignes:[O.nb(n)+" ÷ "+O.nb(P)+" = "+w,x+" = [["+w+"]]"],duree:5},
+        {dit:"Attention : ce n’est pas un nombre plus petit que 1, il y a plus de "+O.nb(P)+" "+DEC[k]+".",lignes:["!!Pas "+O.nb(n/(P*10))+" : "+x+", c’est plus que 1 unité.!!"],duree:5}];
+      if(e)et.push({dit:"On ajoute les "+qte(e,"unités")+".",lignes:[e+" + "+w+" = "+O.nb(v)],duree:4});
+      et.push({dit:"Le nombre s’écrit "+O.nb(v)+".",lignes:["{{"+O.nb(v)+"}}"],duree:3});
+      return {titre:"Plus de 10 dixièmes, 100 centièmes…",r:v,etapes:et};
+    },
+    rangColore:function(h){
+      var n=nombre(h,h.rnd(2,6),h.rnd(1,3)),p=h.rnd(-n.d.length,n.e.length-1),c=chiffreRang(n.e,n.d,p);
+      var gauche=["unités","dizaines","centaines","unités de mille"].slice(0,Math.min(4,n.e.length)).join(", ");
+      return {titre:"Trouver le rang d’un chiffre",r:RANGS[p],etapes:[
+        {dit:"Quel est le rang du chiffre coloré ?",lignes:[ecrire(n.e,n.d,p)],efface:true,duree:3},
+        {dit:"Méthode : on part de la virgule. Juste avant, ce sont les unités.",lignes:[tableau(n.e,n.d)],duree:5},
+        {dit:"Vers la gauche : unités, dizaines, centaines, puis la classe des mille.",lignes:["← "+gauche],duree:5},
+        {dit:"Vers la droite, après la virgule : dixièmes, centièmes, millièmes.",lignes:["→ dixièmes, centièmes, millièmes"],duree:5},
+        {dit:"Attention : après la virgule, on dit dixièmes, pas dizaines.",lignes:["!!Dizaines (avant la virgule) ≠ dixièmes (après la virgule)!!"],duree:4},
+        {dit:"Le "+c+" coloré est le chiffre des "+RANGS[p]+".",lignes:[ec(n.e,n.d,p)+" : chiffre des {{"+RANGS[p]+"}}"],duree:4}]};
+    },
+    chiffreRang:function(h){
+      var n=nombre(h,h.rnd(3,6),h.rnd(1,3)),p=h.choix([h.rnd(-n.d.length,-1),h.rnd(0,n.e.length-1)]),c=chiffreRang(n.e,n.d,p);
+      var miroir=p!==0&&Math.abs(p)<=3&&(p>0?-p>=-n.d.length:-p<n.e.length)?chiffreRang(n.e,n.d,-p):null;
+      return {titre:"Trouver le chiffre d’un rang",r:c,etapes:[
+        {dit:"Dans "+ecT(n.e,n.d)+", quel est le chiffre des "+RANGS[p]+" ?",lignes:[ecrire(n.e,n.d)],efface:true,duree:4},
+        {dit:"On place le nombre dans le tableau. La virgule est juste après les unités.",lignes:[tableau(n.e,n.d)],duree:5},
+        {dit:"On cherche la colonne des "+RANGS[p]+(p<0?", après la virgule.":", avant la virgule."),lignes:["Colonne des [["+RANGS[p]+"]] → "+c],duree:5},
+        {dit:"Attention à ne pas confondre dizaines et dixièmes, centaines et centièmes.",
+         lignes:[miroir!=null?"!!Le chiffre des "+RANGS[-p]+" est "+miroir+" : ce n’est pas le même rang.!!":"!!Dizaines ≠ dixièmes ; centaines ≠ centièmes!!"],duree:5},
+        {dit:"Le chiffre des "+RANGS[p]+" est "+c+".",lignes:[ec(n.e,n.d,p)+" : {{"+c+"}}"],duree:4}]};
+    },
+    combien:function(h){
+      var n,p,tout,coupe,combien,c;
+      do{
+        n=nombre(h,h.rnd(2,4),h.rnd(1,3));p=h.choix([-1,-2,1,2].filter(function(r){return r<0?-r<=n.d.length:r<n.e.length}));
+        tout=n.e+n.d;coupe=n.e.length-p;combien=Number(tout.slice(0,coupe));c=Number(tout[coupe-1]);
+      }while(combien===c);
+      var x=ecT(n.e,n.d),vaut=p>0?combien*Math.pow(10,p):combien/Math.pow(10,-p),reste=arrondi(n.v-vaut);
+      // le nombre avec les chiffres gardés surlignés
+      var avant=coupe<=n.e.length?"[["+n.e.slice(0,coupe)+"]]"+n.e.slice(coupe)+","+n.d:"[["+n.e+","+n.d.slice(0,coupe-n.e.length)+"]]"+n.d.slice(coupe-n.e.length);
+      return {titre:"Nombre de "+RANGS[p]+" en tout",r:combien,etapes:[
+        {dit:"Combien y a-t-il de "+RANGS[p]+" en tout dans "+x+" ?",lignes:[ecrire(n.e,n.d)],efface:true,duree:4},
+        {dit:"Le chiffre des "+RANGS[p]+" est "+c+". Mais on demande combien en TOUT.",lignes:[ec(n.e,n.d,p)+" : chiffre des "+RANGS[p]+" = "+c],duree:5},
+        {dit:"Méthode : on garde tous les chiffres jusqu’à celui des "+RANGS[p]+".",lignes:[avant],duree:5},
+        {dit:"Ces chiffres forment le nombre "+O.nb(combien)+".",lignes:[qte(combien,RANGS[p])+" = "+O.nb(vaut)+(reste?" ; il reste "+O.nb(reste)+", moins de 1 "+RANGS[p].replace(/s$/,""):"")],duree:5},
+        {dit:"Attention : la réponse n’est pas seulement le chiffre des "+RANGS[p]+".",lignes:["!!Pas "+c+" : ça, c’est le chiffre des "+RANGS[p]+".!!"],duree:4},
+        {dit:"Il y a "+O.nb(combien)+" "+RANGS[p]+" en tout dans "+x+".",lignes:["{{"+O.nb(combien)+" "+RANGS[p]+"}}"],duree:4}]};
+    },
+    sansZeros:function(h){
+      var a=ch(h,true),b=ch(h,true),c=ch(h,true);
+      var I=h.choix(["0",a+"0",a+"0"+b,a+b]),D=h.choix(["0"+c,c+"0"+b,b+c]);
+      var zg=h.rnd(1,2),zd=h.rnd(1,2),zG="00".slice(0,zg)+(I==="0"?"0":""),zD="00".slice(0,zd);
+      var montre=zG+I+","+D+zD,bonne=I+","+D;
+      var dedans=I!=="0"&&I.indexOf("0")>=0?"le 0 de "+I:D.indexOf("0")>=0?"le 0 de ,"+D:"";
+      return {titre:"Enlever les zéros inutiles",r:bonne,etapes:[
+        {dit:"On écrit ce nombre sans les zéros inutiles.",lignes:["<b>"+montre+"</b>"],efface:true,duree:3},
+        {dit:"Les zéros au début de la partie entière ne servent à rien : on les enlève.",lignes:["~~"+zG+"~~"+I+","+D+zD],duree:5},
+        {dit:"Les zéros à la fin de la partie décimale non plus : on les enlève.",lignes:["~~"+zG+"~~"+I+","+D+"~~"+zD+"~~"],duree:5},
+        {dit:"Attention : un zéro placé entre deux chiffres, ou juste avant la virgule, reste.",
+         lignes:[dedans?"!!On garde "+dedans+" : il compte !!":I==="0"?"!!On garde le 0 des unités : "+bonne+", pas ,"+D+".!!":"!!Seuls les zéros du début et de la fin s’enlèvent.!!"],duree:5},
+        {dit:"Le nombre sans zéros inutiles est "+bonne+".",lignes:[montre+" = {{"+bonne+"}}"],duree:4}]};
+    },
+    egal:function(h){
+      var a=ch(h,true),b=ch(h,true),I=h.choix([a,a+"0",String(h.rnd(11,99))]),D=h.choix(["0"+b,b+"0"+a,b]);
+      var x=I+","+D,egal=h.choix([x+"0",x+"00","0"+x]),faux=I+",0"+D;
+      return {titre:"Reconnaître des nombres égaux",r:egal,etapes:[
+        {dit:"Quel nombre est égal à "+x+" ?",lignes:["<b>"+x+"</b>"],efface:true,duree:3},
+        {dit:"Ajouter des zéros à la fin de la partie décimale ne change pas le nombre.",lignes:[x+" = "+x+"[[0]] = "+x+"[[00]]"],duree:5},
+        {dit:"Ajouter un zéro au début de la partie entière non plus.",lignes:[x+" = [[0]]"+x],duree:4},
+        {dit:"Attention : un zéro ajouté entre deux chiffres change le nombre.",lignes:["!!"+faux+" ≠ "+x+" ; "+I+"0,"+D+" ≠ "+x+"!!"],duree:5},
+        {dit:"Donc "+egal+" est égal à "+x+".",lignes:["{{"+egal+" = "+x+"}}"],duree:4}]};
+    },
+    entFrac:function(h){
+      var n=nombre(h,h.rnd(1,2),h.rnd(1,3)),k=n.d.length,num=Number(n.d),P=PUISS[k],x=ecT(n.e,n.d),E=ecT(n.e,"");
+      return {titre:"Entier + fraction décimale",r:F(num,P),etapes:[
+        {dit:"On complète : "+x+" = "+E+" + … avec une fraction décimale.",lignes:[O.nw(x+" = "+E+" + …")],efface:true,duree:4},
+        {dit:"On isole la partie décimale : "+ecT("0",n.d)+".",lignes:[x+" = "+E+" + [["+ecT("0",n.d)+"]]"],duree:4},
+        {dit:k+" chiffre"+(k>1?"s":"")+" après la virgule : ce sont des "+DEC[k]+". "+ecT("0",n.d)+" = "+qte(num,DEC[k])+".",lignes:[ecT("0",n.d)+" = "+qte(num,DEC[k])+" = "+F(num,O.nb(P))],duree:6},
+        {dit:"Attention : le dénominateur dépend du nombre de chiffres après la virgule.",lignes:["!!"+k+" chiffre"+(k>1?"s":"")+" → dénominateur "+O.nb(P)+", pas "+O.nb(k===1?100:10)+".!!"],duree:5},
+        {dit:"Voilà la décomposition.",lignes:[O.nw(x+" = "+E+" + {{"+F(num,O.nb(P))+"}}")],duree:4}]};
+    },
+    unitesCent:function(h){
+      var n=nombre(h,h.rnd(1,2),h.rnd(2,3)),k=n.d.length,P=PUISS[k],x=ecT(n.e,n.d),tout=h.choix([true,false]);
+      var r=tout?Number(n.e+n.d):Number(n.d),E=Number(n.e);
+      if(tout)return {titre:"Combien de "+DEC[k]+" en tout ?",r:r,etapes:[
+        {dit:"On complète : "+x+" = … "+DEC[k]+".",lignes:[O.nw(x+" = … "+DEC[k])],efface:true,duree:3},
+        {dit:"1 unité = "+O.nb(P)+" "+DEC[k]+". Donc "+qte(E,"unités")+" = "+O.nb(E*P)+" "+DEC[k]+".",lignes:[qte(E,"unités")+" = [["+O.nb(E*P)+" "+DEC[k]+"]]"],duree:5},
+        {dit:"On ajoute les "+qte(Number(n.d),DEC[k])+" de la partie décimale.",lignes:[O.nb(E*P)+" + "+O.nb(Number(n.d))+" = "+O.nb(r)],duree:5},
+        {dit:"Plus vite : on écrit "+x+" comme une fraction sur "+O.nb(P)+".",lignes:[x+" = "+F(O.nb(r),O.nb(P))],duree:4},
+        {dit:"Attention : on n’oublie pas les unités !",lignes:["!!Pas "+O.nb(Number(n.d))+" : les "+qte(E,"unités")+" comptent aussi.!!"],duree:4},
+        {dit:"Donc "+x+" = "+O.nb(r)+" "+DEC[k]+".",lignes:[O.nw(x+" = {{"+O.nb(r)+"}} "+DEC[k])],duree:4}]};
+      return {titre:"Unités et "+DEC[k],r:r,etapes:[
+        {dit:"On complète : "+x+" = "+qte(E,"unités")+" et … "+DEC[k]+".",lignes:[O.nw(x+" = "+qte(E,"unités")+" et … "+DEC[k])],efface:true,duree:4},
+        {dit:"Les unités sont avant la virgule : "+E+". Elles sont déjà écrites.",lignes:["[["+E+"]],"+n.d],duree:4},
+        {dit:"Il reste la partie décimale : "+ecT("0",n.d)+", avec "+k+" chiffres, donc des "+DEC[k]+".",lignes:[ecT("0",n.d)+" = "+F(O.nb(r),O.nb(P))+" = "+qte(r,DEC[k])],duree:5},
+        {dit:"Attention : les unités sont déjà comptées à part.",lignes:["!!Pas "+O.nb(Number(n.e+n.d))+" : ça, ce serait tout le nombre en "+DEC[k]+".!!"],duree:5},
+        {dit:"Donc "+x+" = "+qte(E,"unités")+" et "+qte(r,DEC[k])+".",lignes:[O.nw(x+" = "+qte(E,"unités")+" et {{"+O.nb(r)+"}} "+DEC[k])],duree:4}]};
+    },
+    decomp:function(h){
+      var n=nombre(h,h.rnd(2,3),h.rnd(2,3)),termes=[];
+      for(var i=0;i<n.e.length;i++)termes.push([Number(n.e[i]),n.e.length-1-i]);
+      for(var j=0;j<n.d.length;j++)termes.push([Number(n.d[j]),-(j+1)]);
+      termes=termes.filter(function(t){return t[0]>0});
+      var cache=h.choix(termes),c=cache[0],p=cache[1],x=ecT(n.e,n.d);
+      var ecrits=termes.map(function(t){return t===cache?"[[…]]":terme(t[0],t[1])}).join(" + ");
+      return {titre:"Compléter une décomposition",r:terme(c,p),etapes:[
+        {dit:"On complète la décomposition de "+x+".",lignes:[x+" = "+ecrits],efface:true,duree:5},
+        {dit:"Chaque terme est la valeur d’un chiffre, selon son rang.",lignes:["chiffre × sa valeur de rang"],duree:4},
+        {dit:"Le chiffre qui manque est le "+c+" : c’est le chiffre des "+RANGS[p]+".",lignes:[ec(n.e,n.d,p)+" : "+c+" "+RANGS[p]],duree:5},
+        {dit:p>=0?c+" "+RANGS[p]+", c’est "+c+" × "+O.nb(Math.pow(10,p))+" = "+O.nb(c*Math.pow(10,p))+".":c+" "+RANGS[p]+", c’est "+c+" sur "+O.nb(Math.pow(10,-p))+".",
+         lignes:[qte(c,RANGS[p])+" = [["+terme(c,p)+"]]"],duree:5},
+        {dit:"Attention : après la virgule, dixièmes → sur 10, centièmes → sur 100, millièmes → sur 1 000.",
+         lignes:["!!0,1 = "+F(1,10)+" ; 0,01 = "+F(1,100)+" ; 0,001 = "+F(1,O.nb(1000))+"!!"],duree:5},
+        {dit:"Le terme manquant est donc celui-ci.",lignes:[x+" = "+termes.map(function(t){return t===cache?"{{"+terme(t[0],t[1])+"}}":terme(t[0],t[1])}).join(" + ")],duree:5}]};
+    },
+    versFrac:function(h){
+      var n=nombre(h,h.rnd(0,2),h.rnd(1,3)),k=n.d.length,den=PUISS[k],x=ecT(n.e,n.d),y=decaler(n.e,n.d,k),num=ecT(y.e,y.d);
+      return {titre:"Nombre décimal → fraction décimale",r:Number(y.e),etapes:[
+        {dit:"On écrit "+x+" sous la forme d’une fraction sur "+O.nb(den)+".",lignes:[O.nw(x+" = ")+F("…",O.nb(den))],efface:true,duree:4},
+        {dit:x+" a "+k+" chiffre"+(k>1?"s":"")+" après la virgule : ce sont des "+DEC[k]+".",lignes:[ecT(n.e,"")+",[["+n.d+"]] → "+DEC[k]],duree:4},
+        {dit:"Pour trouver le numérateur, on multiplie par "+O.nb(den)+".",lignes:[O.nw(x+" × "+O.nb(den)+" = [["+num+"]]")],duree:5},
+        {dit:"Attention : × "+O.nb(den)+" décale de "+rangs(den)+", pas plus, pas moins.",lignes:["!!"+F(O.nb(Number(y.e)*10),O.nb(den))+" serait 10 fois trop grand.!!"],duree:5},
+        {dit:"Donc "+x+" = "+num+" sur "+O.nb(den)+".",lignes:[O.nw(x+" = ")+"{{"+F(num,O.nb(den))+"}}"],duree:4}]};
+    },
+    versDec:function(h){
+      var den=h.choix([10,100,1000]),num,z=nbZ(den);
+      do{num=h.choix([h.rnd(1,den-1),h.rnd(1,den*20)])}while(num%10===0);
+      var r=decaler(String(num),"",-z),y=ecT(r.e,r.d);
+      return {titre:"Fraction décimale → nombre décimal",r:val(r.e,r.d),etapes:[
+        {dit:"On écrit cette fraction décimale sous forme de nombre décimal.",lignes:[F(O.nb(num),O.nb(den))+" = ?"],efface:true,duree:4},
+        {dit:"Une fraction, c’est une division : "+O.nb(num)+" ÷ "+O.nb(den)+".",lignes:[F(O.nb(num),O.nb(den))+" = "+O.nb(num)+" ÷ "+O.nb(den)],duree:4},
+        {dit:"÷ "+O.nb(den)+" : chaque chiffre recule de "+rangs(den)+" vers la droite.",lignes:[tableau(String(num),""),"↓ ÷ "+O.nb(den),tableau(r.e,r.d)],duree:6},
+        {dit:"Attention : s’il manque des chiffres, on complète avec des zéros.",lignes:[r.e==="0"?"!!Il y a 0 unité : on écrit "+y+".!!":"!!Sur "+O.nb(den)+" → des "+DEC[z]+" : "+z+" chiffre"+(z>1?"s":"")+" après la virgule.!!"],duree:5},
+        {dit:"Donc la fraction vaut "+y+".",lignes:[F(O.nb(num),O.nb(den))+" = {{"+y+"}}"],duree:4}]};
+    },
+    mult:function(h){return tutoMultDiv(h,true,false)},
+    div:function(h){return tutoMultDiv(h,false,false)},
+    foisDec:function(h){return tutoMultDiv(h,true,true)},
+    facteur:function(h){return tutoFacteur(h,false)},
+    operation:function(h){return tutoFacteur(h,true)},
+    abscisse:function(h){
+      var g=graduation(h),k;
+      do{k=h.rnd(1,g.nb-1)}while(k%g.tous===0);
+      var v=arrondi(g.debut+k*g.pas),fin=arrondi(g.debut+g.tous*g.pas),base=g.debut+Math.floor(k/g.tous)*g.tous*g.pas,kk=k%g.tous;
+      base=arrondi(base);
+      return {titre:"Lire une abscisse sur une demi-droite graduée",r:v,etapes:[
+        {dit:"Quelle est l’abscisse du point A ?",svg:droite(g.debut,g.pas,g.nb,g.tous,[{k:k,nom:"A"}]),efface:true,duree:3},
+        {dit:"On regarde deux nombres écrits : "+O.nb(g.debut)+" et "+O.nb(fin)+". Entre eux, il y a "+g.tous+" intervalles.",lignes:["De "+O.nb(g.debut)+" à "+O.nb(fin)+" : "+g.tous+" intervalles"],duree:6},
+        {dit:g.explique,lignes:["1 graduation = [["+O.nb(g.pas)+"]]"],duree:5},
+        {dit:"On part du nombre écrit juste avant A : "+O.nb(base)+". On compte "+kk+" graduation"+(kk>1?"s":"")+".",lignes:[O.nb(base)+" + "+kk+" × "+O.nb(g.pas)+" = "+O.nb(v)],duree:6},
+        {dit:"Attention : on compte les intervalles, pas les traits. Et une graduation ne vaut pas toujours 0,1.",lignes:["!!Pas "+O.nb(arrondi(base+kk*g.pas/10))+" ni "+O.nb(arrondi(base+kk*g.pas*10))+" : on vérifie la valeur d’une graduation.!!"],duree:6},
+        {dit:"L’abscisse du point A est "+O.nb(v)+".",lignes:["A({{"+O.nb(v)+"}})"],duree:4}]};
+    },
+    point:function(h){
+      var g=graduation(h),ks=[],k;
+      do{k=h.rnd(1,g.nb-1)}while(k%g.tous===0);
+      ks.push(k);if(k>1)ks.push(k-1);if(k<g.nb-1)ks.push(k+1);
+      while(ks.length<5){var x=h.rnd(0,g.nb);if(ks.indexOf(x)<0)ks.push(x)}
+      ks.sort(function(a,b){return a-b});
+      var L=["A","B","C","D","E"],v=arrondi(g.debut+k*g.pas),bonne=L[ks.indexOf(k)],base=arrondi(g.debut+Math.floor(k/g.tous)*g.tous*g.pas),kk=k%g.tous;
+      var ecart=arrondi(v-base);
+      return {titre:"Placer un nombre sur une demi-droite graduée",r:bonne,etapes:[
+        {dit:"Quel point a pour abscisse "+O.nb(v)+" ?",lignes:["Abscisse : <b>"+O.nb(v)+"</b>"],svg:droite(g.debut,g.pas,g.nb,g.tous,ks.map(function(x,i){return {k:x,nom:L[i]}})),efface:true,duree:4},
+        {dit:"D’abord, la valeur d’une graduation. "+g.explique,lignes:["1 graduation = [["+O.nb(g.pas)+"]]"],duree:6},
+        {dit:"On part du nombre écrit juste avant : "+O.nb(base)+". Il faut ajouter "+O.nb(ecart)+".",lignes:[O.nb(v)+" − "+O.nb(base)+" = "+O.nb(ecart)],duree:5},
+        {dit:O.nb(ecart)+", c’est "+kk+" graduation"+(kk>1?"s":"")+" de "+O.nb(g.pas)+".",lignes:[O.nb(ecart)+" = "+kk+" × "+O.nb(g.pas)+" → [["+kk+" graduation"+(kk>1?"s":"")+"]] après "+O.nb(base)],duree:5},
+        {dit:"Attention aux points voisins : une graduation de trop ou de moins, et c’est faux.",lignes:["!!On compte les intervalles depuis "+O.nb(base)+", pas les traits.!!"],duree:5},
+        {dit:"Le point d’abscisse "+O.nb(v)+" est le point "+bonne+".",lignes:["{{"+bonne+"("+O.nb(v)+")}}"],duree:4}]};
+    },
+    comparer:function(h){
+      var e=String(h.rnd(0,30)),x=h.rnd(2,9),y=h.rnd(1,x-1),z=ch(h,true),a,b,cas=h.rnd(1,3);
+      if(cas===1){a=e+","+x;b=e+","+y+z}
+      else if(cas===2){a=e+","+x;b=e+",0"+x}
+      else{var e2=Number(e)+h.rnd(1,9);a=e2+","+y;b=e+","+x+z}
+      if(h.choix([true,false])){var t=a;a=b;b=t}
+      var va=valeur(a),vb=valeur(b),s=va<vb?"&lt;":"&gt;",mot=va<vb?"plus petit que":"plus grand que";
+      var pa=a.split(","),pb=b.split(","),L=Math.max(pa[1].length,pb[1].length),pad=function(p){return p[0]+","+p[1]+"0".repeat(L-p[1].length)};
+      var memeE=pa[0]===pb[0],court=pa[1].length<pb[1].length?a:b,long=court===a?b:a;
+      var et=[{dit:"On compare "+a+" et "+b+".",lignes:[O.nw(a+" … "+b)],efface:true,duree:3},
+              {dit:"On compare d’abord les parties entières : "+pa[0]+" et "+pb[0]+".",lignes:["[["+pa[0]+"]],"+pa[1]+" et [["+pb[0]+"]],"+pb[1]],duree:4}];
+      if(memeE){
+        et.push({dit:"Elles sont égales. On ajoute des zéros inutiles pour avoir autant de chiffres après la virgule.",lignes:[pad(pa)+" et "+pad(pb)],duree:6});
+        et.push({dit:"On compare chiffre par chiffre : d’abord les dixièmes.",lignes:["dixièmes : [["+pa[1][0]+"]] et [["+pb[1][0]+"]]"],duree:4});
+        et.push({dit:"Attention : avoir plus de chiffres après la virgule ne rend pas un nombre plus grand.",lignes:["!!"+long+" a plus de chiffres, mais ce n’est pas une raison.!!"],duree:5});
+      }else{
+        et.push({dit:"Elles sont différentes : cela suffit pour comparer.",lignes:[pa[0]+(Number(pa[0])<Number(pb[0])?" &lt; ":" &gt; ")+pb[0]],duree:4});
+        et.push({dit:"Attention : les chiffres après la virgule ne comptent plus ici.",lignes:["!!Même si "+(valeur(a)<valeur(b)?a:b)+" a de grands chiffres après la virgule.!!"],duree:5});
+      }
+      et.push({dit:"Donc "+a+" est "+mot+" "+b+".",lignes:[O.nw(a+" {{"+s+"}} "+b)],duree:4});
+      return {titre:"Comparer deux nombres décimaux",r:s,etapes:et};
+    },
+    plusGrand:function(h){
+      var e=String(h.rnd(0,20)),a=ch(h,true),b;
+      do{b=ch(h,true)}while(b===a);
+      var decs=h.melange([a,b,a+b,b+a,"0"+a,"0"+b,a+"0"+b,b+"0"+a]).slice(0,5);
+      var nbs=decs.map(function(d){return e+","+d}),grand=h.choix([true,false]);
+      var pads=decs.map(function(d){return d+"000".slice(d.length)});
+      var r=nbs.slice().sort(function(x,y){return grand?valeur(y)-valeur(x):valeur(x)-valeur(y)})[0];
+      var i=nbs.indexOf(r),lePlusLong=nbs.filter(function(x){return x.length===Math.max.apply(null,nbs.map(function(y){return y.length}))})[0];
+      return {titre:"Trouver le plus "+(grand?"grand":"petit")+" nombre",r:r,etapes:[
+        {dit:"Quel est le plus "+(grand?"grand":"petit")+" de ces nombres ?",lignes:[nbs.join(" ; ")],efface:true,duree:4},
+        {dit:"Ils ont tous la même partie entière : "+e+". On compare les parties décimales.",lignes:["Partie entière : [["+e+"]] pour tous"],duree:5},
+        {dit:"On ajoute des zéros inutiles : tous ont 3 chiffres après la virgule.",lignes:[pads.map(function(p,j){return j===i?"[["+e+","+p+"]]":e+","+p}).join(" ; ")],duree:6},
+        {dit:"On compare comme des entiers : "+pads.map(Number).join(", ")+" millièmes.",lignes:["Le plus "+(grand?"grand":"petit")+" : "+Number(pads[i])+" millièmes"],duree:6},
+        {dit:"Attention : le nombre le plus long n’est pas forcément le plus grand.",lignes:["!!"+lePlusLong+" a le plus de chiffres : ça ne suffit pas.!!"],duree:4},
+        {dit:"Le plus "+(grand?"grand":"petit")+" est "+r+".",lignes:["{{"+r+"}}"],duree:4}]};
+    },
+    intercaler:function(h){
+      var e=h.rnd(0,20),t=h.rnd(0,8),d=h.rnd(1,9),bas=arrondi(e+t/10),haut=arrondi(bas+.1),bonne=e+","+t+d;
+      return {titre:"Intercaler un nombre décimal",r:bonne,etapes:[
+        {dit:"On cherche un nombre compris entre "+O.nb(bas)+" et "+O.nb(haut)+".",lignes:[O.nb(bas)+" &lt; … &lt; "+O.nb(haut)],efface:true,duree:4},
+        {dit:"Entre les deux, on ne voit pas de place. On ajoute un zéro inutile à chacun.",lignes:[O.nb(bas)+" = [["+e+","+t+"0]] ; "+O.nb(haut)+" = [["+e+","+(t+1)+"0]]"],duree:6},
+        {dit:"Entre "+t+"0 et "+(t+1)+"0 centièmes, il y a "+t+"1, "+t+"2, … , "+t+"9 centièmes.",lignes:[e+","+t+"1 ; "+e+","+t+"2 ; … ; "+e+","+t+"9"],duree:6},
+        {dit:"Attention à ne pas dépasser "+O.nb(haut)+".",lignes:["!!"+e+","+(t+1)+d+" &gt; "+O.nb(haut)+" : trop grand !!"],duree:4},
+        {dit:"Par exemple, "+bonne+" est compris entre les deux.",lignes:[O.nw(O.nb(bas)+" &lt; {{"+bonne+"}} &lt; "+O.nb(haut))],duree:4}]};
+    }
+  };
+  LIRE_TAB.tuto=TUTOS.lireTab;PARTIE_ENT.tuto=TUTOS.partieEnt;PARTIE_DEC.tuto=TUTOS.partieDec;LIRE_DEC.tuto=TUTOS.lireDec;
+  ECRIRE.tuto=TUTOS.ecrireCh;DEPASSE.tuto=TUTOS.depasse;
+  MULT.tuto=TUTOS.mult;DIV.tuto=TUTOS.div;FACTEUR.tuto=TUTOS.facteur;OPERATION.tuto=TUTOS.operation;FOIS_DEC.tuto=TUTOS.foisDec;
+
   // ======================================================================
   FLASH.chapitre({
     titre: "Nombres décimaux",
@@ -203,6 +544,7 @@
       { groupe: "Lire et écrire", nom: "Rang d’un chiffre", nb: 15, image: '<span class="ill-dec">4<span class="chiffre-vise">7</span>,2</span>', types: [
         {
           nom: "Rang du chiffre coloré",
+          tuto: TUTOS.rangColore,
           gen: function(h){
             var n=nombre(h,h.rnd(3,12),h.rnd(0,3)),hauts=n.e.length-1,bas=-n.d.length;
             // valeur d'un rang pour propositions() : r + 10 (positive, et différente pour chaque rang)
@@ -217,6 +559,7 @@
         },
         {
           nom: "Chiffre d’un rang donné",
+          tuto: TUTOS.chiffreRang,
           gen: function(h){
             // chiffres tous différents : une seule bonne réponse possible
             var nEnt=h.rnd(3,9),nDec=h.rnd(0,Math.min(3,9-nEnt)),c=h.melange([0,1,2,3,4,5,6,7,8,9]);
@@ -233,6 +576,7 @@
         },
         {
           nom: "Nombre de dixièmes, de centaines…",
+          tuto: TUTOS.combien,
           gen: function(h){
             var n=nombre(h,h.rnd(1,4),h.rnd(1,3)),p=h.choix([-1,-2,1,2].filter(function(r){return r<0?-r<=n.d.length:r<n.e.length}).concat([-1]));
             var tout=n.e+n.d,coupe=n.e.length-p,combien=Number(tout.slice(0,coupe)),chiffre=Number(tout[coupe-1]);
@@ -247,6 +591,7 @@
       { groupe: "Lire et écrire", nom: "Zéros inutiles", image: '<span class="ill-dec"><s>0</s>5,3<s>0</s></span>', types: [
         {
           nom: "Écrire sans les zéros inutiles",
+          tuto: TUTOS.sansZeros,
           gen: function(h){
             var a=ch(h,true),b=ch(h,true),c=ch(h,true);
             var I=h.choix(["0",a,a+"0",a+"0"+b,a+b]),D=h.choix([c,"0"+c,c+"0"+b,b+c]);
@@ -261,6 +606,7 @@
         },
         {
           nom: "Quel nombre est égal ?",
+          tuto: TUTOS.egal,
           gen: function(h){
             var a=ch(h,true),b=ch(h,true),I=h.choix([a,a+"0",String(h.rnd(11,99))]),D=h.choix(["0"+b,b+"0"+a,b]);
             var x=I+","+D,egal=h.choix([x+"0",x+"00","0"+x]);
@@ -277,6 +623,7 @@
       { groupe: "Lire et écrire", nom: "Différentes écritures", nb: 15, image: F(152,100)+"<span>=1,52</span>", types: [
         {
           nom: "Entier + fraction décimale",
+          tuto: TUTOS.entFrac,
           gen: function(h){
             var n=nombre(h,h.rnd(1,2),h.rnd(1,3)),k=n.d.length,num=Number(n.d),e=n.e,ve=Number(e);
             var f=function(a,b){return [F(a,b),ve+a/b]};
@@ -288,6 +635,7 @@
         },
         {
           nom: "Unités et centièmes",
+          tuto: TUTOS.unitesCent,
           gen: function(h){
             var n=nombre(h,h.rnd(1,2),h.rnd(1,3)),k=n.d.length,tout=h.choix([true,false]);
             var x=ecrire(n.e,n.d),r=tout?Number(n.e+n.d):Number(n.d);
@@ -300,6 +648,7 @@
         },
         {
           nom: "Compléter une décomposition",
+          tuto: TUTOS.decomp,
           gen: function(h){
             var n=nombre(h,h.rnd(2,3),h.rnd(2,3)),termes=[];
             for(var i=0;i<n.e.length;i++)termes.push([Number(n.e[i]),n.e.length-1-i]);
@@ -316,6 +665,7 @@
         },
         {
           nom: "Décimal → fraction décimale",
+          tuto: TUTOS.versFrac,
           gen: function(h){
             var n=nombre(h,h.rnd(0,2),h.rnd(1,3)),k=n.d.length,den=PUISS[Math.min(3,k+h.choix([0,0,1]))];
             var num=Math.round(n.v*den);
@@ -325,6 +675,7 @@
         },
         {
           nom: "Fraction décimale → nombre décimal",
+          tuto: TUTOS.versDec,
           gen: function(h){
             var den=h.choix([10,100,1000]),num;
             do{num=h.rnd(1,den*20)}while(num%10===0);
@@ -343,6 +694,7 @@
       { groupe: "Repérer et comparer", nom: "Demi-droite graduée", image: droite(2,.1,10,10,[{k:3,nom:"A"}]), types: [
         {
           nom: "Lire une abscisse",
+          tuto: TUTOS.abscisse,
           gen: function(h){
             var g=graduation(h),k;
             do{k=h.rnd(1,g.nb-1)}while(k%g.tous===0);
@@ -355,6 +707,7 @@
         },
         {
           nom: "Trouver le point",
+          tuto: TUTOS.point,
           gen: function(h){
             var g=graduation(h),ks=[],k;
             do{k=h.rnd(1,g.nb-1)}while(k%g.tous===0);
@@ -373,6 +726,7 @@
       { groupe: "Repérer et comparer", nom: "Comparer des décimaux", image: '<span class="ill-dec">3,5 &gt; 3,45</span>', types: [
         {
           nom: "Comparer deux nombres",
+          tuto: TUTOS.comparer,
           gen: function(h){
             var e=String(h.rnd(0,30)),x=h.rnd(2,9),y=h.rnd(1,x-1),z=ch(h,true),a,b,expl;
             switch(h.rnd(1,4)){
@@ -388,6 +742,7 @@
         },
         {
           nom: "Le plus grand, le plus petit",
+          tuto: TUTOS.plusGrand,
           gen: function(h){
             var e=String(h.rnd(0,20)),a=ch(h,true),b;
             do{b=ch(h,true)}while(b===a);
@@ -400,6 +755,7 @@
         },
         {
           nom: "Intercaler un nombre",
+          tuto: TUTOS.intercaler,
           gen: function(h){
             var e=h.rnd(0,20),t=h.rnd(0,8),d=h.rnd(1,9),bas=e+t/10,haut=arrondi(bas+.1);
             var bonne=e+","+t+d,s=function(x){return O.nb(arrondi(x))};

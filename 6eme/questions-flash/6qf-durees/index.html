@@ -17,6 +17,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils, nb=O.nb, Q="&nbsp;?";
@@ -31,8 +32,39 @@
     return {choix:O.melange(l.slice(0,6)).map(ecrire),r:ecrire(bonne)};
   }
 
+
+  // ---------- Figures des tutos ----------
+  // horloge : aiguilles pour m minutes après minuit (petite, lisible sur téléphone)
+  function svgHorloge(m){
+    var a=(m%60)*6*Math.PI/180,b=((m/60)%12)*30*Math.PI/180,t="";
+    for(var i=0;i<12;i++){var c=i*30*Math.PI/180;t+='<line x1="'+(50+36*Math.sin(c)).toFixed(1)+'" y1="'+(50-36*Math.cos(c)).toFixed(1)+'" x2="'+(50+41*Math.sin(c)).toFixed(1)+'" y2="'+(50-41*Math.cos(c)).toFixed(1)+'" stroke="#334" stroke-width="'+(i%3?1.5:3)+'"/>'}
+    return '<svg viewBox="0 0 100 100" style="max-width:130px"><circle cx="50" cy="50" r="45" fill="#fff" stroke="#334" stroke-width="3"/>'+t+
+      '<line x1="50" y1="50" x2="'+(50+22*Math.sin(b)).toFixed(1)+'" y2="'+(50-22*Math.cos(b)).toFixed(1)+'" stroke="#334" stroke-width="5" stroke-linecap="round"/>'+
+      '<line x1="50" y1="50" x2="'+(50+33*Math.sin(a)).toFixed(1)+'" y2="'+(50-33*Math.cos(a)).toFixed(1)+'" stroke="#d33" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#334"/></svg>';
+  }
+  // frise du temps : points [{t:"9 h 45",x:…}] et bonds [{de:x1,a:x2,t:"15 min"}] (x entre 0 et 300)
+  function svgFrise(points,bonds){
+    var g='<svg viewBox="0 0 320 90"><line x1="10" y1="60" x2="310" y2="60" stroke="#334" stroke-width="2"/>';
+    bonds.forEach(function(b,i){var c=["#1a7f37","#c25e00","#2456a6"][i%3],m=(b.de+b.a)/2+10;
+      g+='<path d="M'+(b.de+10)+' 56 Q'+m+' 18 '+(b.a+10)+' 56" fill="none" stroke="'+c+'" stroke-width="2.5"/><text x="'+m+'" y="30" text-anchor="middle" font-size="14" fill="'+c+'" font-weight="bold">'+b.t+'</text>'});
+    points.forEach(function(p){g+='<circle cx="'+(p.x+10)+'" cy="60" r="4" fill="#334"/><text x="'+(p.x+10)+'" y="82" text-anchor="middle" font-size="14" fill="#334">'+p.t+'</text>'});
+    return g+'</svg>';
+  }
+
   // ---------- Convertir en minutes ou en secondes ----------
-  var EN_MIN={ nom:"Convertir en minutes, en secondes", gen:function(h){
+  var EN_MIN={ nom:"Convertir en minutes, en secondes",
+  tuto:function(h){
+    var sec=h.rnd(0,1),u=sec?"min":"h",v=sec?"s":"min",a=h.rnd(1,4),b=5*h.rnd(1,11),A=a*60;
+    return {titre:"Convertir "+(sec?"des minutes en secondes":"des heures en minutes"),etapes:[
+      {dit:"On rappelle les deux égalités à connaître par cœur.",lignes:["1 h = [[60 min]]","1 min = [[60 s]]"],svg:svgHorloge(60+15),duree:4},
+      {dit:"Exemple : on veut convertir "+a+" "+u+" "+b+" "+v+" en "+(sec?"secondes":"minutes")+".",lignes:[a+" "+u+" "+b+" "+v+" = … "+v+" ?"],efface:true,duree:4},
+      {dit:"D’abord les "+(sec?"minutes":"heures")+" : chaque "+(sec?"minute":"heure")+" vaut 60 "+v+", on multiplie par 60.",lignes:[a+" "+u+" = "+a+" × 60 "+v+" = [["+A+" "+v+"]]"],duree:5},
+      {dit:"Ensuite, on ajoute les "+b+" "+(sec?"secondes":"minutes")+" qui restent.",lignes:[A+" + "+b+" = "+(A+b)],duree:4},
+      {dit:"Attention au piège : dans 1 "+u+", il y a 60 "+v+", pas 100 !",lignes:["!!"+a+" "+u+" "+b+" "+v+" ≠ "+(a*100+b)+" "+v+"!!"],duree:4},
+      {dit:"Donc "+a+" "+u+" "+b+" "+v+" = "+(A+b)+" "+v+".",lignes:[a+" "+u+" "+b+" "+v+" = {{"+(A+b)+" "+v+"}}"],duree:4}
+    ]};
+  },
+  gen:function(h){
     switch(h.rnd(1,5)){
       case 1: var a=h.rnd(1,4),b=5*h.rnd(1,11);
         return {q:a+" h "+b+" min = … min"+Q,r:a*60+b,pieges:[a*100+b,a+b,a*60,a*60+b+10],
@@ -49,7 +81,20 @@
   }};
 
   // ---------- Convertir en heures et minutes ----------
-  var EN_H_MIN={ nom:"Convertir en heures et minutes", gen:function(h){
+  var EN_H_MIN={ nom:"Convertir en heures et minutes",
+  tuto:function(h){
+    var a=h.rnd(1,4),b=5*h.rnd(1,11),N=a*60+b,dc=h.choix([[1.5,90],[2.5,150],[0.5,30]]),fois=[];
+    for(var i=1;i<=a+1;i++)fois.push(i+" h = "+(i*60)+" min"+(i===a?" ✓":i>a?" (trop)":""));
+    return {titre:"Convertir des minutes en heures et minutes",etapes:[
+      {dit:"Exemple : combien d’heures et de minutes dans "+N+" min ?",lignes:[N+" min = … h … min ?"],duree:4},
+      {dit:"On cherche combien de fois 60 min tiennent dans "+N+" min.",lignes:fois.map(function(l,i){return i===a-1?"[["+l+"]]":l}),duree:6},
+      {dit:a+" h = "+(a*60)+" min. On calcule ce qui reste.",lignes:[N+" − "+(a*60)+" = [["+b+" min]]"],duree:4},
+      {dit:"Le reste doit être plus petit que 60 min. Ici "+b+" < 60 : c’est bon.",lignes:[N+" min = "+a+" h + "+b+" min"],duree:4},
+      {dit:"Piège : une durée à virgule. "+nb(dc[0])+" h, ce n’est pas "+nb(dc[0]).replace(",5"," h 50")+" min !",lignes:["!!0,5 h = la moitié de 60 min = 30 min!!","!!"+nb(dc[0])+" h = "+duree(dc[1])+"!!"],duree:6},
+      {dit:"Réponse : "+N+" min = "+duree(N)+".",lignes:[N+" min = {{"+duree(N)+"}}"],duree:4}
+    ]};
+  },
+  gen:function(h){
     if(h.rnd(0,2)===0){   // écriture décimale d'une durée : 1,5 h = 1 h 30 min (et pas 1 h 50 min)
       var c=h.choix([[0.5,30],[1.5,90],[2.5,150],[0.25,15],[1.25,75],[0.75,45],[2.75,165],[3.5,210]]),ent=Math.floor(c[0]),dec=Math.round((c[0]-ent)*100);
       var p=propositions(h,c[1],[ent*60+dec,ent*60+dec/10,ent*60+dec+5,c[1]+60,c[1]-60,ent*60+(dec===50?20:dec===25?20:40)],duree);
@@ -65,7 +110,30 @@
   }};
 
   // ---------- Jours, semaines, heures ----------
-  var JOURS={ nom:"Jours, semaines, heures", gen:function(h){
+  var JOURS={ nom:"Jours, semaines, heures",
+  tuto:function(h){
+    if(h.rnd(0,1)){
+      var s=h.rnd(2,6),j=h.rnd(1,6),js=j+" jour"+(j>1?"s":"");
+      return {titre:"Semaines et jours",etapes:[
+        {dit:"On rappelle : une semaine, c’est 7 jours. Un jour, c’est 24 heures.",lignes:["1 semaine = [[7 jours]]","1 jour = [[24 h]]"],duree:4},
+        {dit:"Exemple : "+s+" semaines et "+js+", combien de jours ?",lignes:[s+" semaines et "+js+" = … jours ?"],efface:true,duree:4},
+        {dit:"Les semaines d’abord : on multiplie par 7.",lignes:[s+" × 7 = [["+(7*s)+" jours]]"],duree:4},
+        {dit:"Puis on ajoute les jours en plus.",lignes:[(7*s)+" + "+j+" = "+(7*s+j)],duree:4},
+        {dit:"Piège : on ne multiplie pas par 10, et on n’oublie pas les jours en plus.",lignes:["!!"+s+" semaines ≠ "+(10*s)+" jours!!"],duree:4},
+        {dit:"Donc "+s+" semaines et "+js+" = "+(7*s+j)+" jours.",lignes:["{{"+(7*s+j)+" jours}}"],duree:4}
+      ]};
+    }
+    var k=h.rnd(2,4),hh=h.choix([2,4,6,8,10]);
+    return {titre:"Jours et heures",etapes:[
+      {dit:"On rappelle : un jour, c’est 24 heures (et pas 12 ni 10).",lignes:["1 jour = [[24 h]]"],duree:4},
+      {dit:"Exemple : "+k+" jours et "+hh+" h, combien d’heures ?",lignes:[k+" jours et "+hh+" h = … h ?"],duree:4},
+      {dit:"Les jours d’abord : on multiplie par 24.",lignes:[k+" × 24 = [["+(24*k)+" h]]"],duree:4},
+      {dit:"Puis on ajoute les heures en plus.",lignes:[(24*k)+" + "+hh+" = "+(24*k+hh)],duree:4},
+      {dit:"Piège : un jour n’a pas 12 h. Il a 24 h, jour et nuit compris.",lignes:["!!"+k+" jours ≠ "+(12*k)+" h!!"],duree:4},
+      {dit:"Donc "+k+" jours et "+hh+" h = "+(24*k+hh)+" h.",lignes:["{{"+(24*k+hh)+" h}}"],duree:4}
+    ]};
+  },
+  gen:function(h){
     switch(h.rnd(1,4)){
       case 1: var s=h.rnd(2,6),j=h.rnd(1,6);
         return {q:s+" semaines et "+j+" jour"+(j>1?"s":"")+" = … jours"+Q,r:7*s+j,pieges:[10*s+j,s+j,7*s,7*(s+j)],correction:"1 semaine = 7 jours : "+s+" × 7 = "+(7*s)+" jours, plus "+j+" : "+(7*s+j)+" jours."};
@@ -79,7 +147,21 @@
   }};
 
   // ---------- Horaire d'arrivée ----------
-  var ARRIVEE={ nom:"Horaire d’arrivée", gen:function(h){
+  var ARRIVEE={ nom:"Horaire d’arrivée",
+  tuto:function(h){
+    var dh,dm,dep,d,arr,sm;
+    do{dh=h.rnd(8,16);dm=5*h.rnd(7,11);dep=dh*60+dm;d=h.rnd(1,2)*60+5*h.rnd(3,8);arr=dep+d;sm=dm+d%60}while(sm<60);
+    var pile=(dh+1)*60;
+    return {titre:"Calculer un horaire d’arrivée",etapes:[
+      {dit:"Exemple : un bus part à "+horaire(dep)+". Le trajet dure "+duree(d)+". À quelle heure arrive-t-il ?",lignes:[horaire(dep)+" + "+duree(d)+" = … ?"],svg:svgHorloge(dep),duree:5},
+      {dit:"On ajoute les heures aux heures et les minutes aux minutes.",lignes:["heures : "+dh+" + "+Math.floor(d/60)+" = [["+(dh+Math.floor(d/60))+" h]]","minutes : "+dm+" + "+(d%60)+" = [["+sm+" min]]"],duree:5},
+      {dit:sm+" min, c’est plus que 60 min ! Il y a 1 h cachée dedans.",lignes:[sm+" min = 1 h "+(sm-60)+" min"],duree:4},
+      {dit:"On ajoute donc cette heure en plus.",lignes:[(dh+Math.floor(d/60))+" h + 1 h "+(sm-60)+" min = "+horaire(arr)],svg:svgFrise([{t:horaire(dep),x:0},{t:horaire(pile),x:90},{t:horaire(arr),x:300}],[{de:0,a:90,t:duree(pile-dep)},{de:90,a:300,t:duree(arr-pile)}]),duree:6},
+      {dit:"Piège : ne pas écrire "+(dh+Math.floor(d/60))+" h "+sm+" ! Les minutes vont de 0 à 59.",lignes:["!!~~"+(dh+Math.floor(d/60))+" h "+sm+"~~!!"],duree:4},
+      {dit:"Le bus arrive à "+horaire(arr)+".",lignes:["Arrivée : {{"+horaire(arr)+"}}"],svg:svgHorloge(arr),duree:4}
+    ]};
+  },
+  gen:function(h){
     var dep=h.rnd(7,17)*60+5*h.rnd(0,11),d=h.choix([h.rnd(1,2)*60,0])+5*h.rnd(3,11),arr=dep+d,retenue=(dep%60)+(d%60)>=60;
     var ctx=h.choix([["Un train part à "+horaire(dep)+". Le trajet dure "+duree(d)+". À quelle heure arrive-t-il"+Q],
                      ["Un film commence à "+horaire(dep)+" et dure "+duree(d)+". À quelle heure se termine-t-il"+Q],
@@ -92,7 +174,23 @@
   }};
 
   // ---------- Durée entre deux horaires ----------
-  var ENTRE={ nom:"Durée entre deux horaires", gen:function(h){
+  var ENTRE={ nom:"Durée entre deux horaires",
+  tuto:function(h){
+    var dh,dm,dep,d,arr,am;
+    do{dh=h.rnd(8,15);dm=5*h.rnd(7,11);dep=dh*60+dm;d=h.rnd(1,2)*60+5*h.rnd(1,8);arr=dep+d;am=arr%60}while(!(am<dm&&am>0));
+    var p1=dep+60-dm,ent=Math.floor(arr/60)*60,j1=p1-dep,j2=ent-p1,j3=arr-ent,bonds=[{de:0,a:80,t:j1+" min"}],pts=[{t:horaire(dep),x:0},{t:horaire(p1),x:80}];
+    if(j2>0){bonds.push({de:80,a:210,t:duree(j2)});pts.push({t:horaire(ent),x:210})}
+    bonds.push({de:j2>0?210:80,a:300,t:j3+" min"});pts.push({t:horaire(arr),x:300});
+    return {titre:"Calculer une durée entre deux horaires",etapes:[
+      {dit:"Exemple : un cours commence à "+horaire(dep)+" et finit à "+horaire(arr)+". Combien de temps dure-t-il ?",lignes:["De "+horaire(dep)+" à "+horaire(arr)+" : … ?"],duree:5},
+      {dit:"Méthode : on avance par bonds sur une frise. D’abord jusqu’à l’heure pile.",lignes:["De "+horaire(dep)+" à "+horaire(p1)+" : [["+j1+" min]]"],svg:svgFrise(pts.slice(0,2),bonds.slice(0,1)),duree:5},
+      {dit:j2>0?"Puis on avance d’heure en heure, et enfin jusqu’à "+horaire(arr)+".":"Puis on avance jusqu’à "+horaire(arr)+".",lignes:(j2>0?["De "+horaire(p1)+" à "+horaire(ent)+" : [["+duree(j2)+"]]"]:[]).concat(["De "+horaire(ent)+" à "+horaire(arr)+" : [["+j3+" min]]"]),svg:svgFrise(pts,bonds),duree:6},
+      {dit:"On additionne tous les bonds.",lignes:[[j1+" min"].concat(j2>0?[duree(j2)]:[]).concat([j3+" min"]).join(" + ")+" = "+duree(d)],duree:5},
+      {dit:"Piège : on ne fait pas "+dm+" − "+am+" ! On ne soustrait pas les minutes du départ à celles de l’arrivée.",lignes:["!!~~"+dm+" − "+am+" = "+(dm-am)+" min~~!!"],duree:5},
+      {dit:"Le cours dure "+duree(d)+".",lignes:["Durée : {{"+duree(d)+"}}"],duree:4}
+    ]};
+  },
+  gen:function(h){
     var dep=h.rnd(7,16)*60+5*h.rnd(0,11),d=h.rnd(0,2)*60+5*h.rnd(2,11),arr=dep+d,dm=dep%60,am=arr%60;
     if(!(d>=20))return this.gen(h);
     var f=[d+60,d-60,d+10,d-10];

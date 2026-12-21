@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/figures.js"></script>
 <script src="../commun/geo.js"></script>
@@ -76,7 +77,7 @@
   function base(L){return {A:[5-L/2,5.6],B:[5+L/2,5.6]}}
   // C et D au-dessus de [AB] (ou en dessous : les deux sont acceptés, mais du même côté)
   function verifierCD(C1,D1,C2,D2){return function(e,G){return Math.min(Math.max(G.point(e,C1,"C"),G.point(e,D1,"D")),Math.max(G.point(e,C2,"C"),G.point(e,D2,"D")))}}
-  var RECT={ nom:"Construire un rectangle", gen:function(h){
+  var RECT={ nom:"Construire un rectangle", tuto:"rectangle", gen:function(h){
     var L=h.rnd(40,65)/10,l=h.rnd(20,40)/10,S=base(L),C1=[S.B[0],5.6-l],D1=[S.A[0],5.6-l],C2=[S.B[0],5.6+l],D2=[S.A[0],5.6+l];
     return {q:"Construis le rectangle ABCD avec <b>BC = "+nb(l)+" cm</b> : place les points C et D.",r:"rectangle construit",
             widget:GEO.tache({tuto:"rectangle",donnees:{points:{A:S.A,B:S.B},segments:[["A","B"]]},outils:["regle","equerre","point"],placer:["C","D"],
@@ -84,7 +85,7 @@
               verifier:verifierCD(C1,D1,C2,D2),corrige:{points:{C:C1,D:D1},segments:[[S.B,C1],[C1,D1],[D1,S.A]]}}),
             correction:"Un rectangle a 4 angles droits : C sur la perpendiculaire en B, D sur la perpendiculaire en A, à "+nb(l)+" cm."};
   }};
-  var CARRE={ nom:"Construire un carré", gen:function(h){
+  var CARRE={ nom:"Construire un carré", tuto:"carre", gen:function(h){
     var L=h.rnd(30,45)/10,S=base(L),C1=[S.B[0],5.6-L],D1=[S.A[0],5.6-L],C2=[S.B[0],5.6+L],D2=[S.A[0],5.6+L];
     return {q:"Construis le carré ABCD de côté [AB] : place les points C et D.",r:"carré construit",
             widget:GEO.tache({compas:{mode:"arcs",vers:[C1,D1,C2,D2]},tuto:"carre",donnees:{points:{A:S.A,B:S.B},segments:[["A","B"]]},outils:["regle","equerre","compas","point"],placer:["C","D"],
@@ -92,7 +93,7 @@
               verifier:verifierCD(C1,D1,C2,D2),corrige:{points:{C:C1,D:D1},segments:[[S.B,C1],[C1,D1],[D1,S.A]]}}),
             correction:"Un carré : 4 angles droits et 4 côtés de "+nb(L)+" cm."};
   }};
-  var LOSANGE={ nom:"Construire un losange", gen:function(h){
+  var LOSANGE={ nom:"Construire un losange", tuto:"losange-cotes", gen:function(h){
     var d=h.rnd(40,60)/10,c,hh;do{c=h.rnd(30,45)/10;hh=Math.sqrt(Math.max(0,c*c-d*d/4))}while(c<=d/2+.5||hh>2.6);
     var A=[5-d/2,3.8],C=[5+d/2,3.8],B=[5,3.8+hh],D=[5,3.8-hh];
     return {q:"Construis le losange ABCD de diagonale [AC] et de côté <b>"+nb(c)+" cm</b> : place les points B et D.",r:"losange construit",
@@ -103,7 +104,7 @@
             correction:"B et D sont à "+nb(c)+" cm de A et de C : ce sont les deux intersections des arcs."};
   }};
   // losange par ses diagonales : [AC] donnée, [BD] perpendiculaire en son milieu O, de longueur e
-  var LOSANGE_DIAG={ nom:"Construire un losange (diagonales)", gen:function(h){
+  var LOSANGE_DIAG={ nom:"Construire un losange (diagonales)", tuto:"losange-diagonales", gen:function(h){
     var d=h.rnd(8,12)/2,e;do{e=h.rnd(4,10)/2}while(Math.abs(e-d)<1);   // diagonales différentes (sinon c'est un carré)
     var A=[5-d/2,3.8],C=[5+d/2,3.8],O=[5,3.8],B=[5,3.8+e/2],D=[5,3.8-e/2];
     return {q:"Construis le losange ABCD de diagonales <b>AC = "+nb(d)+" cm</b> et <b>BD = "+nb(e)+" cm</b> : place O (milieu de [AC]), puis B et D.",r:"losange construit",
@@ -113,6 +114,91 @@
               corrige:{points:{O:O,B:B,D:D},segments:[[A,B],[B,C],[C,D],[D,A],[B,D]]}}),
             correction:"Les diagonales d’un losange sont perpendiculaires et ont le même milieu : B et D à "+nb(e/2)+" cm de O."};
   }};
+
+  // ---------- Tutos « vidéo » (commun/tuto-video.js) ----------
+  var ARTICLE={"quadrilatère quelconque":"un quadrilatère quelconque",rectangle:"un rectangle",losange:"un losange","carré":"un carré"};
+  NATURE_FIG.tuto=function(h){
+    var n=h.choix(NATURES),svg=figure(quad(h,n),n),ad=(n==="rectangle"||n==="carré"),ce=(n==="losange"||n==="carré");
+    var fin={"quadrilatère quelconque":"Aucun codage : c’est un quadrilatère quelconque.",rectangle:"4 angles droits : c’est un rectangle.",
+             losange:"4 côtés de même longueur : c’est un losange.","carré":"4 angles droits et 4 côtés égaux : c’est un carré."}[n];
+    return {titre:"Reconnaître un quadrilatère codé",r:n,etapes:[
+      {dit:"Quelle est la nature de ce quadrilatère ? On lit les codages.",svg:svg,lignes:["Méthode : on lit les [[codages]]."]},
+      {dit:"Rappel : 4 angles droits, c’est un rectangle. 4 côtés égaux, c’est un losange. Les deux, c’est un carré.",
+       lignes:["4 angles droits → rectangle","4 côtés égaux → losange","les deux → carré"]},
+      {dit:ad?"Je vois un petit carré à chaque sommet : 4 angles droits.":"Aucun petit carré aux sommets : pas d’angle droit codé.",
+       lignes:["Angles droits codés : [["+(ad?"4":"aucun")+"]]"]},
+      {dit:ce?"Les 4 côtés portent le même trait : ils ont la même longueur.":(n==="rectangle"?"Seuls les côtés opposés ont le même codage.":"Aucun trait sur les côtés : pas de longueurs égales codées."),
+       lignes:["Côtés de même longueur : [["+(ce?"les 4":(n==="rectangle"?"seulement les côtés opposés":"aucun codage"))+"]]"]},
+      {dit:n==="carré"?"Un carré est aussi un rectangle et un losange. On donne le nom le plus précis.":"Attention : on ne se fie pas à l’œil, seuls les codages comptent.",
+       lignes:[n==="carré"?"!!On donne le nom le plus précis : carré.!!":"!!On ne mesure pas « à l’œil » : on lit les codages.!!"]},
+      {dit:fin,lignes:["C’est {{"+ARTICLE[n]+"}}."]}
+    ]};
+  };
+  var EXPL_PHRASE=[
+    ["[[4 angles droits]]","Un quadrilatère qui a 4 angles droits : c’est la définition du rectangle."],
+    ["[[4 côtés de même longueur]]","4 côtés de même longueur : c’est la définition du losange."],
+    ["[[4 angles droits]] et [[4 côtés égaux]]","Les deux à la fois : rectangle ET losange. C’est un carré."],
+    ["diagonales [[perpendiculaires]], [[même milieu]]","Diagonales perpendiculaires qui se coupent en leur milieu : c’est un losange."],
+    ["diagonales [[même longueur]], [[même milieu]]","Diagonales de même longueur qui se coupent en leur milieu : c’est un rectangle."],
+    ["[[rectangle]] + [[4 côtés égaux]]","Un rectangle avec 4 côtés égaux est aussi un losange : c’est un carré."],
+    ["[[losange]] + [[un angle droit]]","Un losange qui a un angle droit a ses 4 angles droits : c’est un carré."]];
+  NATURE_PHRASE.tuto=function(h){
+    var i=h.rnd(0,PHRASES.length-1),p=PHRASES[i],e=EXPL_PHRASE[i];
+    return {titre:"Reconnaître un quadrilatère d’après une phrase",r:p[1],etapes:[
+      {dit:"On lit la phrase et on repère les mots importants.",lignes:[p[0]]},
+      {dit:"Rappel : rectangle, 4 angles droits. Losange, 4 côtés égaux. Carré, les deux.",lignes:["rectangle : 4 angles droits","losange : 4 côtés égaux","carré : les deux"]},
+      {dit:"Les mots importants ici :",lignes:["Indice : "+e[0]]},
+      {dit:e[1],lignes:["→ "+p[1]]},
+      {dit:"Piège : côtés égaux, c’est le losange ; diagonales égales, c’est le rectangle.",lignes:["!!Côtés égaux → losange ; diagonales égales → rectangle!!"]},
+      {dit:"Réponse : "+p[1]+".",lignes:[p[0].replace("…"," ")+"{{"+p[1]+"}}."]}
+    ]};
+  };
+  function figDiag(n){
+    var P,O,els,i;
+    if(n==="rectangle")P=[[0,0],[5,0],[5,3],[0,3]];
+    if(n==="losange")P=[[0,1.8],[2.5,0],[5,1.8],[2.5,3.6]];
+    if(n==="carré")P=[[.7,0],[4.3,0],[4.3,3.6],[.7,3.6]];
+    O=[(P[0][0]+P[2][0])/2,(P[0][1]+P[2][1])/2];
+    els=[{poly:P,plein:1},{seg:[P[0],P[2]]},{seg:[P[1],P[3]]}];
+    for(i=0;i<4;i++)els.push({egal:[O,P[i]],n:(n==="losange"&&i%2)?2:1});
+    if(n!=="rectangle")els.push({droit:[O,P[0],P[1]]});
+    return FIG.dessin(5,3.6,els,{px:34});
+  }
+  var NOMS_PROPS=["rectangle","losange","carré"];
+  var EXPL_VF=[
+    ["carré","Un carré a 4 angles droits : c’est donc un rectangle."],
+    ["carré","Un carré a 4 côtés de même longueur : c’est donc un losange."],
+    ["rectangle","Contre-exemple : un rectangle de 5 cm sur 2 cm n’a pas 4 côtés égaux."],
+    ["losange","Contre-exemple : un losange « aplati » n’a aucun angle droit."],
+    ["rectangle","Dans un rectangle, les côtés opposés ont toujours la même longueur."],
+    ["rectangle","Seuls les côtés opposés sont égaux. Avec 4 côtés égaux, ce serait un carré."],
+    ["losange","Un losange aplati n’a pas d’angle droit. Seul le carré en a 4."],
+    ["losange","Dans un losange, les côtés opposés sont toujours parallèles."],
+    ["rectangle","Elles ne sont perpendiculaires que dans un carré, pas dans tous les rectangles."],
+    ["rectangle","4 angles droits : c’est la définition du rectangle."]];
+  PROPRIETES.tuto=function(h){
+    if(h.choix([true,false])){
+      var k=h.rnd(0,2),p=PROPS[k],n=NOMS_PROPS[k];
+      return {titre:"Les diagonales des quadrilatères",r:p[1],etapes:[
+        {dit:"On cherche la propriété des diagonales d’un "+n+".",lignes:[p[0]]},
+        {dit:"Dans les trois figures, les diagonales se coupent en leur milieu.",lignes:["rectangle, losange, carré : [[même milieu]]"]},
+        {dit:"En plus : rectangle, même longueur. Losange, perpendiculaires. Carré, les deux.",
+         lignes:["rectangle : même longueur","losange : perpendiculaires","carré : les deux"]},
+        {dit:"Regardons les codages sur la figure du "+n+".",svg:figDiag(n),lignes:[]},
+        {dit:"Piège : les diagonales d’un rectangle ne sont pas perpendiculaires, sauf pour le carré.",lignes:["!!Rectangle : diagonales PAS perpendiculaires (sauf carré)!!"]},
+        {dit:"Réponse : elles "+p[1]+".",lignes:[p[0].replace("…"," ")+"{{"+p[1]+"}}."]}
+      ]};
+    }
+    var j=h.rnd(0,VRAI_FAUX.length-1),v=VRAI_FAUX[j],e=EXPL_VF[j];
+    return {titre:"Vrai ou faux sur les quadrilatères",r:v[1],etapes:[
+      {dit:"Vrai ou faux ? On lit bien la phrase.",lignes:[v[0]]},
+      {dit:"Vrai : c’est vrai pour TOUTES les figures. Faux : un seul contre-exemple suffit.",lignes:["Vrai = toujours vrai","Faux = un contre-exemple suffit"]},
+      {dit:"On pense à la figure : un "+e[0]+".",svg:figure(quad(h,e[0]),e[0]),lignes:[]},
+      {dit:e[1],lignes:["[["+e[1]+"]]"]},
+      {dit:"Attention au mot « toujours » : un seul cas où c’est faux, et la phrase est fausse.",lignes:["!!« Toujours » : un seul contre-exemple suffit!!"]},
+      {dit:"Réponse : "+v[1]+".",lignes:[v[0]+" → {{"+v[1]+"}}"]}
+    ]};
+  };
 
   FLASH.chapitre({
     titre: "Quadrilatères",

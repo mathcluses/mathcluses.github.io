@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/nombres.js"></script>
 <script>
@@ -97,6 +98,169 @@
     return {q:"Arrondi "+mot+" de "+O.nw(nb(x))+" ?",r:r,pieges:[au,A(Math.round(x/(p*10))*p*10),A(Math.round(x/(p/10))*p/10)],
             correction:"On regarde le chiffre juste après : 5 ou plus → on arrondit au-dessus, sinon au-dessous. "+nb(tr)+" &lt; "+nb(x)+" &lt; "+nb(A(tr+p))+" ; arrondi : "+nb(r)+"."};
   }};
+
+  // ---------- Tutos vidéo (moteur ../commun/tuto-video.js) ----------
+  var RANGS_DEC=["dixièmes","centièmes","millièmes"];
+  function nDec(s){var p=String(s).split(",");return p[1]?p[1].length:0}
+  // écriture avec D décimales, les zéros ajoutés en gris
+  function nbG(x,D){var s=nb(x),p=s.split(","),d=p[1]||"",z="";while(d.length+z.length<D)z+="0";
+    return p[0]+(D?(d?",":'<span style="color:#999">,</span>')+d+(z?'<span style="color:#999">'+z+'</span>':""):"")}
+  function nbD(x,D){var s=nb(x),p=s.split(","),d=p[1]||"";while(d.length<D)d+="0";return p[0]+(D?","+d:"")}
+  // tableau de numération (textes « 12,35 », sans espace) ; vise = rang à surligner (0 unités, 1 dizaines, −1 dixièmes…)
+  function tabNum(l,vise){
+    var I=1,D=0;l.forEach(function(s){I=Math.max(I,s.split(",")[0].length);D=Math.max(D,nDec(s))});
+    var tete={3:"m",2:"c",1:"d",0:"u","-1":"dix.","-2":"cent.","-3":"mill."},w=40,hh=28,W=(I+D)*w+28,H=(l.length+1)*hh+8;
+    var X=function(r){return 10+(I-1-r)*w+(r<0?8:0)};
+    var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="max-width:'+Math.min(420,W*1.6)+'px" role="img" aria-label="tableau de numération">';
+    for(var r=I-1;r>=-D;r--){
+      if(r===vise)s+='<rect x="'+X(r)+'" y="2" width="'+w+'" height="'+(H-4)+'" fill="#fde68a" rx="4"/>';
+      s+='<text x="'+(X(r)+w/2)+'" y="20" text-anchor="middle" font-size="12" fill="currentColor">'+tete[r]+'</text>';
+    }
+    s+='<line x1="6" y1="'+(hh+1)+'" x2="'+(W-6)+'" y2="'+(hh+1)+'" stroke="currentColor"/>';
+    l.forEach(function(t,i){
+      var p=t.split(","),e=p[0],d=p[1]||"",y=(i+2)*hh;
+      for(var r=I-1;r>=-D;r--){var c=r>=0?(e[e.length-1-r]||""):(d[-r-1]||"");
+        if(c)s+='<text x="'+(X(r)+w/2)+'" y="'+y+'" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor">'+c+'</text>'}
+      if(d)s+='<text x="'+(X(0)+w+4)+'" y="'+y+'" text-anchor="middle" font-size="20" font-weight="700" fill="#dc2626">,</text>';
+    });
+    return s+'</svg>';
+  }
+  // morceau de droite graduée de a à b, point x ; o.n = nombre de petites graduations, o.milieu = marquer le milieu
+  function seg(a,b,x,o){
+    o=o||{};var x0=30,x1=290,y=38,X=function(v){return x0+(v-a)/(b-a)*(x1-x0)};
+    var s='<svg viewBox="0 0 320 78" width="100%" style="max-width:420px" role="img" aria-label="droite graduée">'+
+      '<line x1="6" y1="'+y+'" x2="314" y2="'+y+'" stroke="currentColor" stroke-width="2"/>';
+    if(o.n)for(var i=1;i<o.n;i++){var xi=x0+i*(x1-x0)/o.n;s+='<line x1="'+xi+'" y1="'+(y-5)+'" x2="'+xi+'" y2="'+(y+5)+'" stroke="currentColor"/>'}
+    if(o.milieu){var xm=(x0+x1)/2;s+='<line x1="'+xm+'" y1="'+(y-12)+'" x2="'+xm+'" y2="'+(y+12)+'" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 2"/>'+
+      '<text x="'+xm+'" y="'+(y+30)+'" text-anchor="middle" font-size="13" fill="#b45309">milieu '+nb(A((a+b)/2))+'</text>'}
+    [[a,x0],[b,x1]].forEach(function(p){s+='<line x1="'+p[1]+'" y1="'+(y-10)+'" x2="'+p[1]+'" y2="'+(y+10)+'" stroke="currentColor" stroke-width="2"/>'+
+      '<text x="'+p[1]+'" y="'+(y+30)+'" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">'+nb(p[0])+'</text>'});
+    var xp=X(x);
+    return s+'<circle cx="'+xp+'" cy="'+y+'" r="5" fill="#dc2626"/><text x="'+Math.max(24,Math.min(296,xp))+'" y="'+(y-14)+'" text-anchor="middle" font-size="15" font-weight="700" fill="#dc2626">'+nb(x)+'</text></svg>';
+  }
+
+  COMPARER.tuto=function(h){
+    var e=String(h.rnd(1,40)),x=h.rnd(2,9),y=h.rnd(1,x-1),z=ch(h,true),a,b,cas=h.choix([1,1,3,4,5,2]);
+    if(cas===1){a=e+","+y+z;b=e+","+x}
+    else if(cas===2){a=e+","+x;b=e+","+x+"0"}
+    else if(cas===3){a=e+","+x+z;b=(Number(e)+h.rnd(1,9))+","+y}
+    else if(cas===4){a=e+",9"+h.choix(["","9"])+z;b=String(Number(e)+1)}
+    else{a=e+",0"+x;b=e+","+y}
+    if(h.choix([true,false])){var t=a;a=b;b=t}
+    var va=V(a),vb=V(b),r=va<vb?"&lt;":va>vb?"&gt;":"=",mot=va<vb?"plus petit":"plus grand";
+    var et=[{dit:"Pour comparer deux nombres décimaux, on compare leurs chiffres de gauche à droite, rang par rang.",lignes:["Complète avec &lt;, = ou &gt; : "+a+" … "+b],efface:true,duree:4},
+            {dit:"On les écrit dans le tableau de numération : virgule sous virgule.",lignes:[],svg:tabNum([a,b]),duree:4}];
+    var ea=Number(a.split(",")[0]),eb=Number(b.split(",")[0]);
+    if(ea!==eb){
+      et.push({dit:"On compare d’abord les parties entières : "+ea+" et "+eb+". Elles sont différentes : c’est fini !",lignes:["Parties entières : [["+ea+"]] "+(ea<eb?"&lt;":"&gt;")+" [["+eb+"]]"],svg:tabNum([a,b],0),duree:5});
+      et.push({dit:"Les chiffres après la virgule ne comptent plus.",lignes:["!!"+(function(p,g){return p.length>g.length?p+" a plus de chiffres que "+g+", mais il est plus petit.":"Dès que les parties entières sont différentes, les décimales ne changent rien."})(ea<eb?a:b,ea<eb?b:a)+"!!"],duree:4});
+    }else{
+      et.push({dit:"Parties entières : "+ea+" et "+eb+". Elles sont égales : on passe aux dixièmes.",lignes:["Parties entières : "+ea+" = "+eb],duree:4});
+      var da=a.split(",")[1]||"",db=b.split(",")[1]||"",k=0;
+      while(k<3&&(da[k]||"0")===(db[k]||"0")&&(k<da.length||k<db.length))k++;
+      if(va===vb){
+        et.push({dit:"Les dixièmes sont égaux. Ensuite, un zéro tout à la fin ne change rien.",lignes:[a+" = "+b,"!!Ajouter ou enlever un zéro à la fin de la partie décimale ne change pas le nombre.!!"],svg:tabNum([a,b]),duree:5});
+      }else{
+        var ca=da[k]||"0",cb=db[k]||"0";
+        et.push({dit:(k?"Même chiffre des dixièmes. ":"")+"On compare les "+RANGS_DEC[k]+" : "+ca+" et "+cb+".",lignes:[RANGS_DEC[k].charAt(0).toUpperCase()+RANGS_DEC[k].slice(1)+" : [["+ca+"]] "+(ca<cb?"&lt;":"&gt;")+" [["+cb+"]]"],svg:tabNum([a,b],-k-1),duree:5});
+        et.push({dit:"Ce n’est pas le nombre de chiffres qui compte, mais le premier chiffre différent.",lignes:["!!"+(da.length!==db.length?(da.length>db.length?a:b)+" a plus de chiffres, mais ce n’est pas pour ça qu’il est plus grand.":"Les chiffres suivants ne comptent plus.")+"!!"],duree:4});
+      }
+    }
+    et.push({dit:va===vb?"Les deux nombres sont égaux.":a+" est "+mot+" que "+b+".",lignes:["{{"+a+" "+r+" "+b+"}}"],duree:4});
+    return {titre:"Comparer deux nombres décimaux",r:r,etapes:et};
+  };
+
+  RANGER.tuto=function(h){
+    var l;do{l=famille(h,4)}while(l.length<4);
+    var croissant=h.choix([true,false]),signe=croissant?" &lt; ":" &gt; ";
+    var tri=l.slice().sort(function(a,b){return croissant?a-b:b-a}),D=Math.max.apply(null,l.map(function(x){return nDec(nb(x))}));
+    var piege=null;
+    for(var i=0;i<4&&!piege;i++)for(var j=0;j<4;j++)if(nb(l[i]).length>nb(l[j]).length&&l[i]<l[j]){piege=[l[i],l[j]];break}
+    return {titre:"Ranger des nombres décimaux",r:tri.map(nb).join(signe),etapes:[
+      {dit:croissant?"Ordre croissant : du plus petit au plus grand.":"Ordre décroissant : du plus grand au plus petit.",
+       lignes:["Range dans l’ordre <b>"+(croissant?"croissant":"décroissant")+"</b> :",l.map(nb).join(" ; ")],efface:true,duree:4},
+      {dit:"Astuce : on donne à tous les nombres "+D+" chiffre"+(D>1?"s":"")+" après la virgule, en ajoutant des zéros.",
+       lignes:[l.map(function(x){return nbG(x,D)}).join(" ; ")],duree:5},
+      {dit:"Les zéros ajoutés à la fin ne changent pas les nombres. On compare les parties entières, puis les décimales.",
+       lignes:[],svg:tabNum(tri.map(function(x){return nbD(x,D).replace(/\s/g,"")})),duree:5},
+      {dit:"On les range : c’est comme comparer des nombres entiers.",lignes:[tri.map(function(x){return "[["+nbG(x,D)+"]]"}).join(signe)],duree:5},
+      {dit:"Attention au piège le plus fréquent !",lignes:["!!"+(piege?nb(piege[0])+" a plus de chiffres que "+nb(piege[1])+", mais "+nb(piege[0])+" &lt; "+nb(piege[1])+".":"Le nombre qui a le plus de chiffres n’est pas forcément le plus grand.")+"!!"],duree:4},
+      {dit:"On enlève les zéros ajoutés et on écrit la réponse.",lignes:["{{"+tri.map(nb).join(signe)+"}}"],duree:4}
+    ]};
+  };
+
+  EXTREME.tuto=function(h){
+    var l;do{l=famille(h,h.rnd(5,6))}while(l.length<5);
+    var grand=h.choix([true,false]),mot=grand?"grand":"petit",D=Math.max.apply(null,l.map(function(x){return nDec(nb(x))}));
+    var et=[{dit:"On cherche le plus "+mot+". On compare rang par rang, et on élimine au fur et à mesure.",lignes:["Le plus <b>"+mot+"</b> de : "+l.map(nb).join(" ; ")],efface:true,duree:4},
+            {dit:"On écrit tous les nombres avec "+D+" chiffre"+(D>1?"s":"")+" après la virgule.",lignes:[l.map(function(x){return nbG(x,D)}).join(" ; "),"!!Plus de chiffres ne veut pas dire plus grand.!!"],duree:5}];
+    var cand=l.slice(),rang=0,cle=function(x){return rang===0?Math.floor(x):Number(nbD(x,D).split(",")[1].charAt(rang-1))};
+    while(cand.length>1&&rang<=D){
+      var cles=cand.map(cle),best=grand?Math.max.apply(null,cles):Math.min.apply(null,cles),reste=cand.filter(function(x){return cle(x)===best});
+      var nomR=rang===0?"parties entières":RANGS_DEC[rang-1];
+      et.push({dit:(reste.length===cand.length?(rang===0?"Même partie entière pour tous":"Même chiffre des "+nomR+" pour tous")+" : on continue.":"On compare les "+nomR+" : on garde "+(reste.length>1?"ceux qui ont":"celui qui a")+" "+(rang===0?"la plus "+mot+"e partie entière":"le plus "+mot+" chiffre")+" ("+best+")."),
+               lignes:[cand.map(function(x){return reste.indexOf(x)>=0?"[["+nbG(x,D)+"]]":"~~"+nbG(x,D)+"~~"}).join(" ; ")],duree:4});
+      cand=reste;rang++;
+    }
+    var r=grand?Math.max.apply(null,l):Math.min.apply(null,l);
+    et.push({dit:"Il n’en reste qu’un : c’est le plus "+mot+".",lignes:["Le plus "+mot+" : {{"+nb(r)+"}}"],duree:4});
+    return {titre:"Trouver le plus "+mot,r:nb(r),etapes:et};
+  };
+
+  ENCADRER.tuto=function(h){
+    var cas=h.rnd(1,3),x,pas,mots,dit1;
+    if(cas===1){x=N.nombre(h,h.rnd(1,2),h.rnd(1,2)).v;pas=1;mots="deux nombres entiers consécutifs";dit1="Deux entiers consécutifs sont deux entiers qui se suivent, comme 7 et 8."}
+    else if(cas===2){x=N.nombre(h,h.rnd(1,2),2).v;pas=.1;mots="deux nombres consécutifs au dixième";dit1="Au dixième : deux nombres avec un chiffre après la virgule, qui se suivent, comme 3,4 et 3,5."}
+    else{do{x=N.nombre(h,h.rnd(3,4),0).v;pas=h.choix([10,100,1000].filter(function(p){return p<x}))}while(x%pas===0);mots="deux multiples consécutifs de "+nb(pas);dit1="Deux multiples consécutifs de "+nb(pas)+" : deux multiples de "+nb(pas)+" qui se suivent, avec "+nb(pas)+" d’écart."}
+    var bas=A(Math.floor(A(x/pas))*pas),haut=A(bas+pas),dit2;
+    if(cas===1)dit2="On garde la partie entière de "+nb(x)+" : "+nb(bas)+". C’est l’entier juste en dessous.";
+    else if(cas===2)dit2="On garde le chiffre des dixièmes et on coupe le reste : "+nb(bas)+".";
+    else dit2="On remplace "+(pas===10?"le chiffre des unités":pas===100?"les chiffres des dizaines et des unités":"les chiffres des centaines, des dizaines et des unités")+" par des zéros : "+nb(bas)+".";
+    var piege=cas===1?"Les deux entiers doivent se suivre : 1 d’écart, pas plus.":cas===2?"Le dixième suivant de "+nb(bas)+" est "+nb(haut)+", et pas "+nb(A(bas+1))+".":"Les deux multiples doivent se suivre : "+nb(pas)+" d’écart, pas plus.";
+    return {titre:"Encadrer un nombre",r:enc(bas,haut),etapes:[
+      {dit:dit1,lignes:["Encadre "+O.nw(nb(x))+" entre "+mots+" :",O.nw("… &lt; "+nb(x)+" &lt; …")],efface:true,duree:5},
+      {dit:dit2,lignes:[O.nw("[["+nb(bas)+"]] &lt; "+nb(x))],duree:5},
+      {dit:"Le suivant : "+nb(bas)+" + "+nb(pas)+" = "+nb(haut)+".",lignes:[O.nw(nb(x)+" &lt; [["+nb(haut)+"]]")],svg:seg(bas,haut,x,{n:10}),duree:5},
+      {dit:"Attention au piège !",lignes:["!!"+piege+"!!"],duree:4},
+      {dit:nb(x)+" est bien entre "+nb(bas)+" et "+nb(haut)+".",lignes:["{{"+O.nw(nb(bas)+" &lt; "+nb(x)+" &lt; "+nb(haut))+"}}"],duree:4}
+    ]};
+  };
+
+  INTERCALER.tuto=function(h){
+    var e=h.rnd(1,20),t=h.rnd(0,8),d=h.rnd(1,9),entre1=h.choix([true,false]);
+    var bas=entre1?e:A(e+t/10),haut=entre1?e+1:A(bas+.1),bonne=entre1?A(e+d/10):A(bas+d/100);
+    var et=[{dit:"Un nombre compris entre deux autres : plus grand que le premier et plus petit que le second.",lignes:["Quel nombre est compris entre "+nb(bas)+" et "+nb(haut)+" ?"],efface:true,duree:5}];
+    if(entre1){
+      et.push({dit:"On écrit les deux entiers avec un zéro après la virgule : "+e+",0 et "+(e+1)+",0.",lignes:[nbG(bas,1)+" et "+nbG(haut,1)],duree:4});
+      et.push({dit:"Entre les deux, il y a "+nb(A(e+.1))+" ; "+nb(A(e+.2))+" ; … ; "+nb(A(e+.9))+".",lignes:[O.nw(nb(e)+" &lt; "+nb(A(e+.1))+" &lt; "+nb(A(e+.2))+" &lt; … &lt; "+nb(A(e+.9))+" &lt; "+nb(e+1))],svg:seg(bas,haut,bonne,{n:10}),duree:5});
+    }else{
+      et.push({dit:"Astuce : on ajoute un zéro à la fin. Ça ne change pas les nombres.",lignes:[nb(bas)+" = "+nbG(bas,2)+" et "+nb(haut)+" = "+nbG(haut,2)],duree:5});
+      et.push({dit:"Entre "+nbD(bas,2)+" et "+nbD(haut,2)+", il y a "+nb(A(bas+.01))+" ; "+nb(A(bas+.02))+" ; … ; "+nb(A(bas+.09))+".",lignes:[O.nw(nbD(bas,2)+" &lt; "+nb(A(bas+.01))+" &lt; "+nb(A(bas+.02))+" &lt; … &lt; "+nb(A(bas+.09))+" &lt; "+nbD(haut,2))],svg:seg(bas,haut,bonne,{n:10}),duree:6});
+    }
+    et.push({dit:"Il y a toujours des nombres entre deux décimaux différents.",lignes:["!!Entre "+nb(bas)+" et "+nb(haut)+", il n’y a pas « rien » : il y a même une infinité de nombres.!!"],duree:4});
+    et.push({dit:"On en choisit un, par exemple "+nb(bonne)+".",lignes:["{{"+O.nw(nb(bas)+" &lt; "+nb(bonne)+" &lt; "+nb(haut))+"}}"],duree:4});
+    return {titre:"Intercaler un nombre",r:nb(bonne),etapes:et};
+  };
+
+  ARRONDIR.tuto=function(h){
+    var cas=h.rnd(1,4),x,p,mot,unite;
+    if(cas===1){x=N.nombre(h,h.rnd(1,2),h.rnd(1,2)).v;p=1;mot="à l’unité";unite="l’entier"}
+    else if(cas===2){x=N.nombre(h,h.rnd(1,2),h.rnd(2,3)).v;p=.1;mot="au dixième";unite="le nombre à un chiffre après la virgule"}
+    else if(cas===3){x=N.nombre(h,1,3).v;p=.01;mot="au centième";unite="le nombre à deux chiffres après la virgule"}
+    else{p=h.choix([10,100]);do{x=N.nombre(h,h.rnd(3,4),0).v}while(x%p===0);mot=p===10?"à la dizaine":"à la centaine";unite="le multiple de "+p}
+    var tr=A(Math.floor(A(x/p))*p),au=A(tr+p),r=A(Math.round(A(x/p))*p);
+    var s=nb(x),idx=p>=10?s.length-(p===10?1:2):s.indexOf(",")+1+(p===1?0:p===.1?1:2),c=Number(s.charAt(idx));
+    var apres={10:"unités",100:"dizaines",1:"dixièmes","0.1":"centièmes","0.01":"millièmes"}[String(p)];
+    var marque=s.slice(0,idx)+"[["+s.charAt(idx)+"]]"+s.slice(idx+1),haut=c>=5;
+    return {titre:"Arrondir un nombre",r:r,etapes:[
+      {dit:"Arrondir "+mot+", c’est trouver "+unite+" le plus proche.",lignes:["Arrondi "+mot+" de "+O.nw(nb(x))+" ?"],efface:true,duree:4},
+      {dit:"On encadre d’abord : "+nb(x)+" est entre "+nb(tr)+" et "+nb(au)+".",lignes:[O.nw(nb(tr)+" &lt; "+nb(x)+" &lt; "+nb(au))],svg:seg(tr,au,x,{n:10,milieu:true}),duree:5},
+      {dit:"On regarde le chiffre juste après : celui des "+apres+". C’est "+c+".",lignes:["Chiffre des "+apres+" : "+O.nw(marque)],duree:5},
+      {dit:haut?c+", c’est 5 ou plus : on arrondit au-dessus.":c+", c’est moins que 5 : on arrondit au-dessous.",lignes:[c+(haut?" ≥ 5 → on prend "+nb(au):" &lt; 5 → on prend "+nb(tr))],duree:4},
+      {dit:"Attention au piège !",lignes:["!!"+(haut?"Arrondir, ce n’est pas couper : couper donnerait "+nb(tr)+", mais "+nb(x)+" est plus près de "+nb(au)+".":(s.length>idx+1?"Seul le chiffre juste après compte : les chiffres suivants ne changent rien.":"Avec 5, 6, 7, 8 ou 9 juste après, on aurait arrondi au-dessus."))+"!!"],duree:4},
+      {dit:"L’arrondi "+mot+" de "+nb(x)+" est "+nb(r)+".",lignes:["Arrondi : {{"+nb(r)+"}}"],duree:4}
+    ]};
+  };
 
   FLASH.chapitre({
     titre: "Comparer, ranger, encadrer",

@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/figures.js"></script>
 <script src="../commun/geo.js"></script>
@@ -91,6 +92,85 @@
               verifier:function(e,G){return Math.min(G.point(e,sols[0],"C"),G.point(e,sols[1],"C"))},corrige:{points:{C:sols[0]},cercles:[[A,x],[B,y]]}}),
             correction:"C est sur le cercle de centre A de rayon "+nb(x)+" cm et sur le cercle de centre B de rayon "+nb(y)+" cm (2 positions possibles)."};
   }};
+
+  // ---------- Tutos vidéo (moteur ../commun/tuto-video.js) ----------
+  function svgT(W,H,els){return FIG.dessin(W,H,els,{px:30}).replace(/ width="\d+"/,"")}
+  function arc(c,r,d1,d2){var l=[];for(var k=0;k<=24;k++)l.push(surCercle(c,r,d1+(d2-d1)*k/24));return {ligne:l,cls:"fg-pointille"}}
+  VOCAB.tuto=function(h){
+    var C=[2.4,2.4],R=2,a=h.rnd(0,359),A=surCercle(C,R,a),D1=surCercle(C,R,a+h.rnd(100,140)),D2=surCercle(C,R,a+h.rnd(100,140)+180),
+        E=surCercle(C,R,a+h.rnd(200,230)),F=surCercle(C,R,a+h.rnd(280,320)),base=[{cercle:[C,R]},{point:C,nom:"O",pos:"so"}];
+    var t=h.choix(["rayon","diametre","corde"]),seg={rayon:[C,A],diametre:[D1,D2],corde:[E,F]}[t],
+        nom={rayon:"[OA]",diametre:"[BC]",corde:"[DE]"}[t],rep={rayon:"un rayon",diametre:"un diamètre",corde:"une corde (pas un diamètre)"}[t];
+    return {titre:"Rayon, diamètre ou corde ?",etapes:[
+      {dit:"Voici un cercle de centre O. On regarde où sont les extrémités du segment.",lignes:["Cercle de centre O"],svg:svgT(4.8,4.8,base),duree:4},
+      {dit:"Un rayon relie le centre O à un point du cercle.",lignes:["[[Rayon]] : du centre à un point du cercle. Exemple : [OA]"],
+       svg:svgT(4.8,4.8,base.concat([{seg:[C,A],cls:"fg-bleu"},{point:A,nom:"A"}])),duree:5},
+      {dit:"Un diamètre relie deux points du cercle en passant par le centre.",lignes:["[[Diamètre]] : deux points du cercle, en passant par O. Exemple : [BC]"],
+       svg:svgT(4.8,4.8,base.concat([{seg:[D1,D2],cls:"fg-bleu"},{point:D1,nom:"B"},{point:D2,nom:"C"}])),duree:5},
+      {dit:"Une corde relie deux points du cercle. Un diamètre est une corde qui passe par le centre.",lignes:["[[Corde]] : deux points du cercle. Exemple : [DE]","!!Un diamètre est aussi une corde : regarde s’il passe par O.!!"],
+       svg:svgT(4.8,4.8,base.concat([{seg:[E,F],cls:"fg-bleu"},{point:E,nom:"D"},{point:F,nom:"E"}])),duree:6},
+      {dit:"À toi de voir : le segment "+nom+" est "+rep+".",efface:true,lignes:["Le segment "+nom+" est {{"+rep+"}}."],
+       svg:svgT(4.8,4.8,base.concat([{seg:seg,cls:"fg-bleu"}],t==="rayon"?[{point:A,nom:"A"}]:t==="diametre"?[{point:D1,nom:"B"},{point:D2,nom:"C"}]:[{point:E,nom:"D"},{point:F,nom:"E"}])),duree:5}
+    ]};
+  };
+  DEFINITION.tuto=function(h){
+    var r=h.rnd(2,7),C=[2.4,2.4],R=2,base=[{point:C,nom:"O",pos:"so"}],fin=h.rnd(1,3);
+    var der=[["Le cercle de centre O et de rayon "+r+" cm, c’est…","l’ensemble des points situés à "+r+" cm de O"],
+             ["Le disque de centre O et de rayon "+r+" cm, c’est…","l’ensemble des points situés à "+r+" cm ou moins de O"],
+             ["Le diamètre de ce cercle mesure…",(2*r)+" cm, deux fois le rayon"]][fin-1];
+    return {titre:"Cercle, disque, rayon, diamètre",etapes:[
+      {dit:"Le cercle de centre O et de rayon "+r+" cm : ce sont tous les points à "+r+" cm de O.",lignes:["[[Cercle]] : les points à "+r+" cm de O (le bord)"],
+       svg:svgT(4.8,4.8,base.concat([{cercle:[C,R]},{seg:[C,surCercle(C,R,30)],cls:"fg-bleu"},{cote:[C,surCercle(C,R,30)],t:r+" cm"}])),duree:6},
+      {dit:"Le disque, c’est le cercle et tout l’intérieur : les points à "+r+" cm ou moins de O.",lignes:["[[Disque]] : les points à "+r+" cm ou moins de O (la surface)"],
+       svg:svgT(4.8,4.8,[{disque:[C,R]}].concat(base)),duree:6},
+      {dit:"Attention : le cercle, c’est seulement le bord. Le disque, c’est la surface.",lignes:["!!Cercle = le bord ; disque = le bord + l’intérieur.!!"],duree:4},
+      {dit:"Un rayon va du centre au cercle. Un diamètre est une corde qui passe par le centre : il mesure deux rayons.",lignes:["Rayon : de O à un point du cercle","Diamètre = 2 × rayon = 2 × "+r+" = "+(2*r)+" cm"],duree:6},
+      {dit:"On peut répondre : "+der[1]+".",lignes:[der[0]+" {{"+der[1]+"}}."],duree:5}
+    ]};
+  };
+  POSITION.tuto=function(h){
+    var r=h.rnd(2,8),cas=h.rnd(1,3),d=cas===1?r:cas===2?h.rnd(1,r*10-1)/10:h.rnd(r*10+1,r*10+30)/10;
+    var rep=["sur le cercle","à l’intérieur du disque, pas sur le cercle","à l’extérieur du disque"][cas-1],sg=cas===1?"=":cas===2?"&lt;":"&gt;";
+    var C=[2.6,2.6],R=1.8,k=[1,.55,1.35][cas-1],M=surCercle(C,R*k,h.rnd(20,70));
+    return {titre:"Sur le cercle, dans le disque ?",etapes:[
+      {dit:"Le cercle a pour centre O et pour rayon "+r+" cm. On sait que OM = "+nb(d)+" cm.",lignes:["Rayon : "+r+" cm","OM = "+nb(d)+" cm"],duree:5},
+      {dit:"Méthode : on compare la distance OM au rayon.",lignes:["On compare [[OM]] et [[le rayon]]."],
+       svg:svgT(5.2,5.2,[{cercle:[C,R]},{point:C,nom:"O",pos:"so"},{seg:[C,M],cls:"fg-bleu"},{point:M,nom:"M"}]),duree:5},
+      {dit:"Si OM égale le rayon, M est sur le cercle. Plus petit : à l’intérieur. Plus grand : à l’extérieur.",lignes:["OM = r : sur le cercle ; OM &lt; r : à l’intérieur ; OM &gt; r : à l’extérieur","!!M est sur le cercle seulement si OM est exactement égal au rayon.!!"],duree:7},
+      {dit:"Ici OM "+(cas===1?"est égal au":cas===2?"est plus petit que le":"est plus grand que le")+" rayon. Donc M est "+rep+".",lignes:["OM "+sg+" "+r+" cm, donc M est {{"+rep+"}}."],duree:5}
+    ]};
+  };
+  RAYON_DIAMETRE.tuto=function(h){
+    var r=h.choix([h.rnd(2,15),h.rnd(5,95)/10]),versDiam=h.choix([true,false]),C=[2.4,2.4],R=2,P=surCercle(C,R,h.rnd(10,60)),Q=[2*C[0]-P[0],2*C[1]-P[1]];
+    var fig=svgT(4.8,4.8,[{cercle:[C,R]},{seg:[P,Q],cls:"fg-bleu"},{point:C,nom:"O",pos:"so"},{point:P,nom:"A"},{point:Q,nom:"B"}]);
+    var e=[{dit:"Un diamètre traverse le cercle en passant par le centre : il contient deux rayons.",lignes:["[AB] = [OA] + [OB] : deux rayons"],svg:fig,duree:5},
+           {dit:"Donc le diamètre est le double du rayon, et le rayon est la moitié du diamètre.",lignes:["[[diamètre = 2 × rayon]]","[[rayon = diamètre ÷ 2]]"],duree:5}];
+    if(versDiam)e.push({dit:"Le rayon mesure "+nb(r)+" cm. On cherche le diamètre : on multiplie par 2.",lignes:["Rayon : "+nb(r)+" cm","!!Le diamètre est plus grand que le rayon : on multiplie, on ne divise pas.!!"],duree:5},
+                        {dit:"2 × "+nb(r)+" = "+nb(2*r)+". Le diamètre mesure "+nb(2*r)+" cm.",lignes:["Diamètre = 2 × "+nb(r)+" = {{"+nb(2*r)+" cm}}"],duree:5});
+    else e.push({dit:"Le diamètre mesure "+nb(2*r)+" cm. On cherche le rayon : on divise par 2.",lignes:["Diamètre : "+nb(2*r)+" cm","!!Le rayon est plus petit que le diamètre : on divise par 2, on ne multiplie pas.!!"],duree:5},
+                {dit:nb(2*r)+" ÷ 2 = "+nb(r)+". Le rayon mesure "+nb(r)+" cm.",lignes:["Rayon = "+nb(2*r)+" ÷ 2 = {{"+nb(r)+" cm}}"],duree:5});
+    return {titre:"Rayon et diamètre",etapes:e};
+  };
+  TRACER_CERCLE.tuto="cercle";
+  CERCLE_DIAMETRE.tuto="cercle-diametre";
+  DEUX_DISTANCES.tuto=function(h){
+    var L=h.choix([4,5,6]),x,y,px,py;
+    do{x=h.rnd(25,50)/10;y=h.rnd(25,50)/10;px=(x*x-y*y+L*L)/(2*L);py=Math.sqrt(Math.max(0,x*x-px*px))}
+    while(x+y<=L+.6||Math.abs(x-y)>=L-.6||py>3.8||py<1.2);
+    var A=[1,4.6],B=[1+L,4.6],Cp=[1+px,4.6-py],aA=Math.atan2(py,px)*180/Math.PI,aB=180-Math.atan2(py,L-px)*180/Math.PI,W=L+2,Hh=5.4;
+    var base=[{seg:[A,B]},{point:A,nom:"A",pos:"so"},{point:B,nom:"B",pos:"se"},{cote:[B,A],t:L+" cm"}];
+    var arcA=arc(A,x,aA-18,aA+18),arcB=arc(B,y,aB-18,aB+18);
+    return {titre:"Placer un point à deux distances données",etapes:[
+      {dit:"On veut placer C tel que AC = "+nb(x)+" cm et BC = "+nb(y)+" cm.",lignes:["AB = "+L+" cm","On veut : AC = "+nb(x)+" cm et BC = "+nb(y)+" cm"],svg:svgT(W,Hh,base),duree:5},
+      {dit:"C est à "+nb(x)+" cm de A : il est sur le cercle de centre A et de rayon "+nb(x)+" cm. On trace un arc.",lignes:["Pointe du compas sur [[A]], écartement [["+nb(x)+" cm]] : un arc"],
+       svg:svgT(W,Hh,base.concat([arcA])),duree:6},
+      {dit:"C est aussi à "+nb(y)+" cm de B : on trace un arc de centre B et de rayon "+nb(y)+" cm.",lignes:["Pointe du compas sur [[B]], écartement [["+nb(y)+" cm]] : un arc"],
+       svg:svgT(W,Hh,base.concat([arcA,arcB])),duree:6},
+      {dit:"Règle l’écartement du compas sur la règle. Il y a deux positions possibles, de chaque côté de [AB].",lignes:["!!Écartement mesuré sur la règle, pas à l’œil ! Un 2e point existe de l’autre côté de [AB].!!"],duree:5},
+      {dit:"C est le point où les deux arcs se coupent.",lignes:["{{C est à l’intersection des deux arcs}}"],
+       svg:svgT(W,Hh,base.concat([arcA,arcB,{seg:[A,Cp],cls:"fg-bleu"},{seg:[B,Cp],cls:"fg-bleu"},{point:Cp,nom:"C",pos:"n"}])),duree:5}
+    ]};
+  };
 
   FLASH.chapitre({
     titre: "Cercle",

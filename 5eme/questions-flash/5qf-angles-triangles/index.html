@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -48,6 +49,187 @@
   }
   var POS=["hd","hg","bg","bd"];
 
+  // ----- Tutos « vidéo » (commun/tuto-video.js) : figures et un tuto par type de question -----
+  var JA="#fbbf24",BL="#7fe3ff",VE="#7fdca8",RO="#f9a8d4";
+  function pt(cx,cy,r,d){var t=d*Math.PI/180;return [cx+r*Math.cos(t),cy-r*Math.sin(t)]}
+  function f1(x){return (+x).toFixed(1)}
+  // secteur d'angle de d1 à d2 (degrés, sens inverse des aiguilles d'une montre)
+  function secteur(cx,cy,r,d1,d2,c){var p=pt(cx,cy,r,d1),q=pt(cx,cy,r,d2);
+    return '<path d="M'+cx+' '+cy+' L'+f1(p[0])+' '+f1(p[1])+' A'+r+' '+r+' 0 '+(d2-d1>180?1:0)+' 0 '+f1(q[0])+' '+f1(q[1])+' Z" style="fill:'+c+';fill-opacity:.35;stroke:'+c+';stroke-width:2"/>'}
+  function etiq(x,y,t,c){return '<text x="'+f1(x)+'" y="'+f1(y+5)+'" text-anchor="middle" font-weight="700" style="fill:'+(c||"#e8ecff")+'">'+t+'</text>'}
+  function trait(x1,y1,x2,y2,c){return '<line x1="'+f1(x1)+'" y1="'+f1(y1)+'" x2="'+f1(x2)+'" y2="'+f1(y2)+'" style="stroke:'+(c||"#e8ecff")+';stroke-width:2.5;stroke-linecap:round"/>'}
+  // deux angles adjacents qui forment un angle droit (total 90) ou plat (total 180)
+  function figAssocies(total,a,l1,l2){
+    var plat=total===180,cx=plat?160:70,cy=plat?140:175,R=plat?130:150,s='<svg class="fig" viewBox="0 0 320 '+(plat?160:195)+'" role="img" aria-label="deux angles adjacents">';
+    s+=secteur(cx,cy,44,0,a,JA)+secteur(cx,cy,plat?34:52,a,total,BL);
+    s+=trait(cx,cy,cx+R,cy)+(plat?trait(cx,cy,cx-R,cy):trait(cx,cy,cx,cy-R));
+    var p=pt(cx,cy,R,a);s+=trait(cx,cy,p[0],p[1]);
+    if(!plat)s+='<path d="M'+(cx+12)+' '+cy+' v-12 h-12" style="fill:none;stroke:#e8ecff;stroke-width:1.5"/>';
+    var e1=pt(cx,cy,70,a/2),e2=pt(cx,cy,plat?62:84,(a+total)/2);
+    return s+etiq(e1[0],e1[1],l1,JA)+etiq(e2[0],e2[1],l2,BL)+'</svg>';
+  }
+  // triangle ABC dessiné à l'échelle : angle a en A, b en B (base AB horizontale)
+  // o.lab = [texte en A, en B, en C] ; o.code = "iso" (AC = BC), "equi" ou "" ; o.droit = "A" pour l'angle droit
+  function figTriangle(a,b,o){
+    o=o||{};var L=240,ac=L*Math.sin(b*Math.PI/180)/Math.sin((a+b)*Math.PI/180);
+    var A=[0,0],B=[L,0],C=[ac*Math.cos(a*Math.PI/180),-ac*Math.sin(a*Math.PI/180)];
+    if(C[1]<-150)C[1]=-150; // triangle très pointu : on l'écrase un peu (figure non à l'échelle) pour qu'il reste lisible
+    function dir(p,q){return Math.atan2(p[1]-q[1],q[0]-p[0])*180/Math.PI}
+    function lg(p,q){return Math.sqrt((p[0]-q[0])*(p[0]-q[0])+(p[1]-q[1])*(p[1]-q[1]))}
+    var dA=dir(A,C),dB=dir(B,C),dC1=(dir(C,A)+360)%360,dC2=(dir(C,B)+360)%360;
+    var xs=[A[0],B[0],C[0]],ys=[A[1],B[1],C[1]],x0=Math.min.apply(null,xs)-30,x1=Math.max.apply(null,xs)+30,y0=Math.min.apply(null,ys)-30,y1=32;
+    var P={A:A,B:B,C:C},s='<svg class="fig" viewBox="'+f1(x0)+' '+f1(y0)+' '+f1(x1-x0)+' '+f1(y1-y0)+'" role="img" aria-label="triangle">';
+    var ang={A:[0,dA],B:[dB,180],C:[dC1,dC2]},cote={A:Math.min(lg(A,B),lg(A,C)),B:Math.min(lg(A,B),lg(B,C)),C:Math.min(lg(A,C),lg(B,C))},cou={A:JA,B:BL,C:RO},lab=o.lab||["","",""];
+    ["A","B","C"].forEach(function(k,i){var q=P[k],d=ang[k];if(lab[i]==="")return;
+      if(o.droit===k){s+='<path d="M'+(q[0]+14)+' '+q[1]+' v-14 h-14" style="fill:'+cou[k]+';fill-opacity:.35;stroke:'+cou[k]+';stroke-width:2"/>'}
+      else s+=secteur(q[0],q[1],22,d[0],d[1],cou[k]);});
+    s+='<path d="M'+f1(A[0])+' '+f1(A[1])+' L'+f1(B[0])+' '+f1(B[1])+' L'+f1(C[0])+' '+f1(C[1])+' Z" style="fill:none;stroke:#e8ecff;stroke-width:2.5;stroke-linejoin:round"/>';
+    function code(p,q,n){var m=[(p[0]+q[0])/2,(p[1]+q[1])/2],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.sqrt(dx*dx+dy*dy),u=[-dy/l*7,dx/l*7],t=[dx/l*4,dy/l*4],r="";
+      for(var k=0;k<n;k++){var c=[m[0]+t[0]*(k-(n-1)/2)*1.4,m[1]+t[1]*(k-(n-1)/2)*1.4];r+=trait(c[0]-u[0],c[1]-u[1],c[0]+u[0],c[1]+u[1],VE)}return r}
+    if(o.code==="iso"||o.code==="equi"){s+=code(A,C,1)+code(B,C,1);if(o.code==="equi")s+=code(A,B,1)}
+    ["A","B","C"].forEach(function(k,i){var q=P[k],d=ang[k],m=(d[0]+d[1])/2,e=pt(q[0],q[1],o.droit===k?30:Math.min(Math.max(40,11/Math.sin((d[1]-d[0])*Math.PI/360)),.42*cote[k]),m),n=pt(q[0],q[1],-16,m);
+      s+=etiq(n[0],n[1],k);if(lab[i])s+=etiq(e[0],e[1],lab[i],cou[k]);});
+    return s+'</svg>';
+  }
+  // longueurs en barres : le plus grand côté contre la somme des deux autres
+  function figBarres(a,b,c){
+    var k=280/Math.max(c,a+b),s='<svg class="fig" viewBox="0 0 320 96" role="img" aria-label="comparaison de longueurs">';
+    s+='<rect x="20" y="14" width="'+f1(c*k)+'" height="22" rx="4" style="fill:'+RO+';fill-opacity:.7"/>'+etiq(20+c*k/2,25,c+" cm","#0b1020");
+    s+='<rect x="20" y="56" width="'+f1(a*k)+'" height="22" rx="4" style="fill:'+JA+';fill-opacity:.8"/>'+etiq(20+a*k/2,67,a,"#0b1020");
+    s+='<rect x="'+f1(20+a*k)+'" y="56" width="'+f1(b*k)+'" height="22" rx="4" style="fill:'+BL+';fill-opacity:.8"/>'+etiq(20+a*k+b*k/2,67,b,"#0b1020");
+    return s+trait(20,6,20,88,"#9aa6d4")+'</svg>';
+  }
+  function deg(x){return x+"°"}
+
+  var TUTOS={
+    "Complémentaire": function(h){
+      var a=h.rnd(10,80),r=90-a;
+      return { titre:"Angles complémentaires", r:r, etapes:[
+        { dit:"Deux angles sont complémentaires quand leur somme fait 90°, un angle droit.", lignes:["Complémentaires : somme = [[90°]]"], svg:figAssocies(90,a,deg(a),"?") },
+        { dit:"Ici, l’un mesure "+a+"°. On cherche l’autre.", lignes:[a+"° + ? = 90°"] },
+        { dit:"Pour trouver ce qui manque, on fait une soustraction.", lignes:["? = 90 − "+a] },
+        { dit:"Piège : complémentaire, c’est 90°. Le 180°, c’est pour supplémentaire.", lignes:["!!Complémentaire → 90° (pas 180°)!!"] },
+        { dit:"90 − "+a+" = "+r+". L’autre angle mesure "+r+"°.", lignes:["90 − "+a+" = {{"+r+"°}}"], svg:figAssocies(90,a,deg(a),deg(r)) } ] };
+    },
+    "Supplémentaire": function(h){
+      var a=h.rnd(15,165),r=180-a;
+      return { titre:"Angles supplémentaires", r:r, etapes:[
+        { dit:"Deux angles sont supplémentaires quand leur somme fait 180°, un angle plat.", lignes:["Supplémentaires : somme = [[180°]]"], svg:figAssocies(180,a,deg(a),"?") },
+        { dit:"Ici, l’un mesure "+a+"°. On cherche l’autre.", lignes:[a+"° + ? = 180°"] },
+        { dit:"On enlève "+a+" à 180.", lignes:["? = 180 − "+a] },
+        { dit:"Piège : supplémentaire, c’est 180°, pas 90°.", lignes:["!!Supplémentaire → 180° (pas 90°)!!"] },
+        { dit:"180 − "+a+" = "+r+". L’autre angle mesure "+r+"°.", lignes:["180 − "+a+" = {{"+r+"°}}"], svg:figAssocies(180,a,deg(a),deg(r)) } ] };
+    },
+    "Vocabulaire": function(h){
+      var c=h.choix([["dont la somme fait 90°","complémentaires"],["dont la somme fait 180°","supplémentaires"],["qui ont le même sommet, un côté commun et sont de part et d’autre de ce côté","adjacents"],["qui ont le même sommet et dont les côtés sont dans le prolongement l’un de l’autre","opposés par le sommet"]]);
+      var a=h.rnd(30,60);
+      return { titre:"Le vocabulaire des angles", r:c[1], etapes:[
+        { dit:"Deux mots parlent de la somme des mesures.", lignes:["Complémentaires : somme = [[90°]]","Supplémentaires : somme = [[180°]]"], svg:figAssocies(180,a+60,"","") },
+        { dit:"Adjacents : même sommet, un côté commun, et de part et d’autre de ce côté.", lignes:["Adjacents : [[même sommet]] + [[côté commun]]"] },
+        { dit:"Opposés par le sommet : même sommet, côtés dans le prolongement. Ils sont égaux.", lignes:["Opposés par le sommet : côtés [[prolongés]]"] },
+        { dit:"Piège : « adjacents » ne dit rien sur la mesure. C’est seulement une position.", lignes:["!!Adjacents ≠ une somme de 90° ou 180°!!"] },
+        { dit:"Deux angles "+c[0]+" sont "+c[1]+".", lignes:["Deux angles "+c[0]+" : {{"+c[1]+"}}"], efface:true } ] };
+    },
+    "Calculer un angle": function(h){
+      var a=h.rnd(35,80),i1=h.choix(["h","b"]),p1=h.choix(POS),i2,p2;
+      do{i2=h.choix(["h","b"]);p2=h.choix(POS)}while(i1===i2&&p1===p2);
+      var v1=aigu(p1)?a:180-a,v2=aigu(p2)?a:180-a,rel=relation(i1,p1,i2,p2),meme=v1===v2;
+      return { titre:"Parallèles : calculer un angle", r:v2, etapes:[
+        { dit:"(d) et (d′) sont parallèles. On connaît un angle : "+v1+"°. On cherche l’angle « ? ».", svg:figureParalleles(i1,p1,v1+"°",i2,p2), lignes:["(d) ∥ (d′)"] },
+        { dit:rel?"Ces deux angles sont "+rel+".":"On regarde la forme des deux angles.", lignes:[rel?"Angles [["+rel+"]]":"Angle connu : "+(aigu(p1)?"aigu":"obtus")] },
+        { dit:"Astuce : avec des parallèles, deux angles aigus ou deux obtus sont égaux. Un aigu et un obtus font 180°.", lignes:["!!Même forme → égaux ; aigu + obtus = 180°!!"] },
+        { dit:"Ici, l’angle connu est "+(aigu(p1)?"aigu":"obtus")+" et l’angle « ? » est "+(aigu(p2)?"aigu":"obtus")+".", lignes:[meme?"Même forme → [[même mesure]]":"Formes différentes → [[supplémentaires]]"] },
+        { dit:meme?"Ils ont la même mesure : "+v2+"°.":"180 − "+v1+" = "+v2+". L’angle mesure "+v2+"°.", lignes:[meme?"? = {{"+v2+"°}}":"? = 180 − "+v1+" = {{"+v2+"°}}"] } ] };
+    },
+    "Nommer la position": function(h){
+      var c=h.choix([["h","bd","b","hg"],["b","hg","h","bd"],["h","bg","b","hd"],["h","hd","b","hd"],["h","bg","b","bg"],["h","hg","b","hg"],["h","hd","h","bg"]]);
+      var rel=relation(c[0],c[1],c[2],c[3]);
+      var exp=rel==="opposés par le sommet"?"Même sommet, et leurs côtés sont dans le prolongement l’un de l’autre.":
+        rel==="correspondants"?"Deux sommets différents, du même côté de la sécante, à la même place à chaque intersection.":
+        "Deux sommets différents, de part et d’autre de la sécante, et entre les deux parallèles.";
+      return { titre:"Nommer deux angles", r:rel, etapes:[
+        { dit:"On regarde l’angle marqué et l’angle « ? ». Ont-ils le même sommet ?", svg:figureParalleles(c[0],c[1],"•",c[2],c[3]), lignes:[c[0]===c[2]?"Même sommet : [[oui]]":"Même sommet : [[non]]"] },
+        { dit:"Alternes-internes : de part et d’autre de la sécante, entre les parallèles.", lignes:["Alternes-internes : [[chacun d’un côté]], [[à l’intérieur]]"] },
+        { dit:"Correspondants : du même côté de la sécante, à la même place à chaque croisement.", lignes:["Correspondants : [[même place]]"] },
+        { dit:"Piège : « internes » veut dire entre les deux parallèles, pas près de la sécante.", lignes:["!!Interne = entre (d) et (d′)!!"] },
+        { dit:exp, lignes:["Ce sont des angles {{"+rel+"}}"] } ] };
+    },
+    "Les droites sont-elles parallèles ?": function(h){
+      var a=h.rnd(40,80),ok=h.choix([true,false]),b=ok?a:a+h.choix([-3,-2,2,3]),r=ok?"oui":"non";
+      return { titre:"Prouver que deux droites sont parallèles", r:r, etapes:[
+        { dit:"Règle : si deux angles alternes-internes sont égaux, alors les droites sont parallèles.", lignes:["Alternes-internes [[égaux]] ⟹ droites [[parallèles]]"] },
+        { dit:"Et s’ils ne sont pas égaux, les droites ne sont pas parallèles.", lignes:["Pas égaux ⟹ pas parallèles"] },
+        { dit:"Ici, les deux angles alternes-internes mesurent "+a+"° et "+b+"°.", lignes:[a+"° et "+b+"°"] },
+        { dit:"Piège : « presque égaux » ne suffit pas. Il faut exactement la même mesure.", lignes:["!!"+(ok?"Il faut l’égalité exacte":"Un écart de "+Math.abs(a-b)+"° suffit à dire non")+"!!"] },
+        { dit:ok?a+" = "+b+" : les angles sont égaux, donc les droites sont parallèles.":a+" ≠ "+b+" : les angles ne sont pas égaux, donc les droites ne sont pas parallèles.",
+          lignes:[(ok?a+"° = "+b+"°":a+"° ≠ "+b+"°")+" → {{"+r+"}}"] } ] };
+    },
+    "Troisième angle": function(h){
+      var a=h.rnd(20,100),b=h.rnd(20,150-a),r=180-a-b;
+      return { titre:"Le troisième angle d’un triangle", r:r, etapes:[
+        { dit:"Dans tout triangle, la somme des trois angles fait 180°.", lignes:["Â + B̂ + Ĉ = [[180°]]"], svg:figTriangle(a,b,{lab:[deg(a),deg(b),"?"]}) },
+        { dit:"Ici, deux angles mesurent "+a+"° et "+b+"°.", lignes:[a+" + "+b+" + ? = 180"] },
+        { dit:"On enlève les deux angles connus à 180.", lignes:["? = 180 − "+a+" − "+b] },
+        { dit:"Piège : c’est 180°, pas 360°. 360°, c’est un tour complet.", lignes:["!!Triangle : 180° (pas 360°)!!"] },
+        { dit:"180 − "+a+" = "+(180-a)+", puis "+(180-a)+" − "+b+" = "+r+". Le troisième angle mesure "+r+"°.", lignes:["180 − "+a+" − "+b+" = {{"+r+"°}}"], svg:figTriangle(a,b,{lab:[deg(a),deg(b),deg(r)]}) } ] };
+    },
+    "Triangle rectangle": function(h){
+      var a=h.rnd(15,75),r=90-a;
+      return { titre:"Les angles d’un triangle rectangle", r:r, etapes:[
+        { dit:"Un triangle rectangle a un angle droit : 90°.", lignes:["Angle droit = [[90°]]"], svg:figTriangle(90,a,{lab:["90°",deg(a),"?"],droit:"A"}) },
+        { dit:"La somme des trois angles fait 180°. On connaît 90° et "+a+"°.", lignes:["90 + "+a+" + ? = 180"] },
+        { dit:"On calcule : 180 − 90 − "+a+".", lignes:["? = 180 − 90 − "+a] },
+        { dit:"Astuce : les deux angles aigus sont complémentaires. Il suffit de faire 90 − "+a+".", lignes:["!!Angles aigus : somme = 90°!!"] },
+        { dit:"90 − "+a+" = "+r+". L’autre angle aigu mesure "+r+"°.", lignes:["90 − "+a+" = {{"+r+"°}}"], svg:figTriangle(90,a,{lab:["90°",deg(a),deg(r)],droit:"A"}) } ] };
+    },
+    "Triangle isocèle": function(h){
+      var sommet=h.choix([true,false]),x=sommet?2*h.rnd(10,70):h.rnd(20,80);
+      var base=sommet?(180-x)/2:x,top=180-2*base,r=sommet?base:top;
+      var debut={ dit:"Dans un triangle isocèle, les deux angles à la base sont égaux.", lignes:["Isocèle : angles à la base [[égaux]]"],
+        svg:figTriangle(base,base,{lab:sommet?["?","?",deg(x)]:[deg(x),deg(x),"?"],code:"iso"}) };
+      var fin=figTriangle(base,base,{lab:[deg(base),deg(base),deg(top)],code:"iso"});
+      if(sommet)return { titre:"Triangle isocèle : les angles à la base", r:r, etapes:[ debut,
+        { dit:"L’angle au sommet principal mesure "+x+"°. Il reste 180 − "+x+" = "+(180-x)+"° pour les deux autres.", lignes:["180 − "+x+" = "+(180-x)] },
+        { dit:"Les deux angles à la base sont égaux : on partage en deux.", lignes:[(180-x)+" ÷ 2 = "+base] },
+        { dit:"Piège : ne pas oublier de diviser par 2. Il y a deux angles à la base.", lignes:["!!Deux angles à la base → ÷ 2!!"] },
+        { dit:"Chaque angle à la base mesure "+base+"°.", lignes:["(180 − "+x+") ÷ 2 = {{"+base+"°}}"], svg:fin } ] };
+      return { titre:"Triangle isocèle : l’angle au sommet", r:r, etapes:[ debut,
+        { dit:"Un angle à la base mesure "+x+"°. L’autre angle à la base aussi !", lignes:["Angles à la base : "+x+"° et [["+x+"°]]"] },
+        { dit:"On enlève les deux angles à la base : 2 × "+x+" = "+(2*x)+".", lignes:["2 × "+x+" = "+(2*x),"180 − "+(2*x)+" = "+top] },
+        { dit:"Piège : on enlève "+x+" deux fois, pas une seule fois.", lignes:["!!~~180 − "+x+"~~ → 180 − 2 × "+x+"!!"] },
+        { dit:"L’angle au sommet principal mesure "+top+"°.", lignes:["180 − 2 × "+x+" = {{"+top+"°}}"], svg:fin } ] };
+    },
+    "Triangle équilatéral": function(h){
+      var c=h.rnd(3,9);
+      return { titre:"Les angles d’un triangle équilatéral", r:60, etapes:[
+        { dit:"Un triangle équilatéral a ses trois côtés de même longueur, par exemple "+c+" cm.", lignes:["3 côtés de "+c+" cm"], svg:figTriangle(60,60,{lab:["?","?","?"],code:"equi"}) },
+        { dit:"Ses trois angles sont donc égaux.", lignes:["Â = B̂ = Ĉ"] },
+        { dit:"La somme des angles fait 180°. On partage 180 en trois parts égales.", lignes:["180 ÷ 3 = 60"] },
+        { dit:"Piège : un angle de 90°, c’est un triangle rectangle, pas équilatéral.", lignes:["!!Équilatéral : pas d’angle droit!!"] },
+        { dit:"Chaque angle mesure 60°, quelle que soit la longueur des côtés.", lignes:["Chaque angle : {{60°}}"], svg:figTriangle(60,60,{lab:["60°","60°","60°"],code:"equi"}) } ] };
+    },
+    "Inégalité triangulaire": function(h){
+      var a=h.rnd(3,9),b=h.rnd(3,9),cas=h.choix([0,1,2]),c=cas===0?a+b+h.rnd(1,3):cas===1?a+b:Math.max(a,b)+h.rnd(1,Math.min(a,b)-1);
+      var s=a+b,r=c<s?"oui":c===s?"oui, mais il est aplati":"non";
+      return { titre:"Le triangle est-il constructible ?", r:r, etapes:[
+        { dit:"Côtés : "+a+" cm, "+b+" cm et "+c+" cm. On repère le plus grand côté : "+c+" cm.", lignes:[a+" cm ; "+b+" cm ; [["+c+" cm]]"] },
+        { dit:"On additionne les deux autres côtés : "+a+" + "+b+" = "+s+" cm.", lignes:[a+" + "+b+" = "+s], svg:figBarres(a,b,c) },
+        { dit:"Règle : le plus grand côté doit être plus petit que la somme des deux autres.", lignes:["Plus grand côté [[&lt;]] somme des deux autres"] },
+        { dit:"Piège : si c’est égal, les trois points sont alignés. Le triangle est aplati.", lignes:["!!Égalité → triangle aplati!!"] },
+        { dit:c<s?c+" &lt; "+s+" : le triangle existe.":c===s?c+" = "+s+" : les points sont alignés, le triangle est aplati.":c+" &gt; "+s+" : les côtés ne se rejoignent pas. Impossible.",
+          lignes:[(c<s?c+" &lt; "+s:c===s?c+" = "+s:c+" &gt; "+s)+" → {{"+r+"}}"] } ] };
+    },
+    "Quel côté comparer ?": function(h){
+      var l=[h.rnd(2,6),h.rnd(7,10),h.rnd(3,8)],m=Math.max.apply(null,l),i=l.indexOf(m),o=l.filter(function(v,k){return k!==i}),s=o[0]+o[1];
+      return { titre:"Quel côté comparer ?", r:m+" cm", etapes:[
+        { dit:"Côtés : "+l.join(" cm, ")+" cm. Pour vérifier qu’un triangle existe, un seul test suffit.", lignes:[l.join(" cm ; ")+" cm"] },
+        { dit:"On prend le plus grand côté : c’est lui qui risque d’être trop long.", lignes:["Plus grand côté : [["+m+" cm]]"], svg:figBarres(o[0],o[1],m) },
+        { dit:"On le compare à la somme des deux autres : "+o[0]+" + "+o[1]+" = "+s+" cm.", lignes:[o[0]+" + "+o[1]+" = "+s] },
+        { dit:"Piège : pas le premier côté écrit, ni le plus petit. Toujours le plus grand !", lignes:["!!Toujours le plus grand côté!!"] },
+        { dit:"On compare donc la somme des deux autres avec "+m+" cm.", lignes:["On compare avec {{"+m+" cm}}"] } ] };
+    }
+  };
+
   FLASH.chapitre({
     niveau: "5e",
     titre: "Angles et triangles",
@@ -61,18 +243,21 @@
 
       { groupe: "Angles", nom: "Angles associés", image: "90° 180°", types: [
         { nom: "Complémentaire",
+          tuto: TUTOS["Complémentaire"],
           gen: function(h){
             var a=h.rnd(10,80);
             return { q: "Deux angles sont complémentaires. L’un mesure "+a+"°. Combien mesure l’autre (en degrés) ?", r:90-a, pieges:[180-a,a,360-a],
                      correction: "Complémentaires : la somme fait 90°. 90 − "+a+" = "+(90-a)+"°." };
           } },
         { nom: "Supplémentaire",
+          tuto: TUTOS["Supplémentaire"],
           gen: function(h){
             var a=h.rnd(15,165);
             return { q: "Deux angles sont supplémentaires. L’un mesure "+a+"°. Combien mesure l’autre (en degrés) ?", r:180-a, pieges:[Math.abs(90-a),a,360-a],
                      correction: "Supplémentaires : la somme fait 180°. 180 − "+a+" = "+(180-a)+"°." };
           } },
         { nom: "Vocabulaire",
+          tuto: TUTOS["Vocabulaire"],
           gen: function(h){
             var c=h.choix([["dont la somme fait 90°","complémentaires"],["dont la somme fait 180°","supplémentaires"],["qui ont le même sommet, un côté commun et sont de part et d’autre de ce côté","adjacents"],["qui ont le même sommet et dont les côtés sont dans le prolongement l’un de l’autre","opposés par le sommet"]]);
             return { q: "Deux angles "+c[0]+" sont dits…", choix:["complémentaires","supplémentaires","adjacents","opposés par le sommet"], r:c[1],
@@ -82,6 +267,7 @@
 
       { groupe: "Angles", nom: "Droites parallèles et sécante", image: "∥", types: [
         { nom: "Calculer un angle",
+          tuto: TUTOS["Calculer un angle"],
           gen: function(h){
             var a=h.rnd(35,80),i1=h.choix(["h","b"]),p1=h.choix(POS),i2,p2;
             do{i2=h.choix(["h","b"]);p2=h.choix(POS)}while(i1===i2&&p1===p2);
@@ -90,6 +276,7 @@
                      correction: (rel?"Ces angles sont "+rel+". ":"")+(v1===v2?"Ils ont la même mesure : "+v2+"°.":"Ils sont supplémentaires : 180 − "+v1+" = "+v2+"°.") };
           } },
         { nom: "Nommer la position",
+          tuto: TUTOS["Nommer la position"],
           gen: function(h){
             var c=h.choix([["h","bd","b","hg"],["b","hg","h","bd"],["h","bg","b","hd"],["h","hd","b","hd"],["h","bg","b","bg"],["h","hg","b","hg"],["h","hd","h","bg"]]);
             var rel=relation(c[0],c[1],c[2],c[3]);
@@ -99,6 +286,7 @@
                      correction: rel==="alternes-internes"?"De part et d’autre de la sécante, entre les deux parallèles : alternes-internes.":rel==="correspondants"?"Du même côté de la sécante, à la même place à chaque intersection : correspondants.":"Même sommet, côtés dans le prolongement : opposés par le sommet." };
           } },
         { nom: "Les droites sont-elles parallèles ?",
+          tuto: TUTOS["Les droites sont-elles parallèles ?"],
           gen: function(h){
             var a=h.rnd(40,80),ok=h.choix([true,false]),b=ok?a:a+h.choix([-3,-2,2,3]);
             return { q: "Une sécante coupe (d) et (d′). Deux angles alternes-internes mesurent "+a+"° et "+b+"°. (d) et (d′) sont-elles parallèles ?", choix:["oui","non"], r:ok?"oui":"non",
@@ -108,18 +296,21 @@
 
       { groupe: "Triangles", nom: "Somme des angles d’un triangle", image: "a+b+c=180", types: [
         { nom: "Troisième angle",
+          tuto: TUTOS["Troisième angle"],
           gen: function(h){
             var a=h.rnd(20,100),b=h.rnd(20,150-a);
             return { q: "Dans un triangle, deux angles mesurent "+a+"° et "+b+"°. Combien mesure le troisième (en degrés) ?", r:180-a-b, pieges:[360-a-b,a+b,90-a-b>0?90-a-b:a+b-90],
                      correction: "La somme des angles d’un triangle fait 180° : 180 − "+a+" − "+b+" = "+(180-a-b)+"°." };
           } },
         { nom: "Triangle rectangle",
+          tuto: TUTOS["Triangle rectangle"],
           gen: function(h){
             var a=h.rnd(15,75);
             return { q: "Un triangle est rectangle. Un de ses angles aigus mesure "+a+"°. Combien mesure l’autre (en degrés) ?", r:90-a, pieges:[180-a,a,180-90-a+10],
                      correction: "180 − 90 − "+a+" = "+(90-a)+"° (les deux angles aigus sont complémentaires)." };
           } },
         { nom: "Triangle isocèle",
+          tuto: TUTOS["Triangle isocèle"],
           gen: function(h){
             var sommet=h.choix([true,false]),x=sommet?2*h.rnd(10,70):h.rnd(20,80);
             if(sommet)return { q: "Un triangle est isocèle. Son angle au sommet principal mesure "+x+"°. Combien mesure chacun des angles à la base ?", r:(180-x)/2, pieges:[180-x,x,(180-x)/2+10],
@@ -128,6 +319,7 @@
                      correction: "Les deux angles à la base mesurent "+x+"° : 180 − 2 × "+x+" = "+(180-2*x)+"°." };
           } },
         { nom: "Triangle équilatéral",
+          tuto: TUTOS["Triangle équilatéral"],
           gen: function(h){
             return { q: "Combien mesure chaque angle d’un triangle équilatéral (en degrés) ?", r:60, pieges:[90,45,180,120],
                      correction: "Les trois angles sont égaux : 180 ÷ 3 = 60°." };
@@ -136,6 +328,7 @@
 
       { groupe: "Triangles", nom: "Construire un triangle ?", image: "a &lt; b + c", types: [
         { nom: "Inégalité triangulaire",
+          tuto: TUTOS["Inégalité triangulaire"],
           gen: function(h){
             var a=h.rnd(3,9),b=h.rnd(3,9),cas=h.choix([0,1,2]),c=cas===0?a+b+h.rnd(1,3):cas===1?a+b:Math.max(a,b)+h.rnd(1,Math.min(a,b)-1);
             var r=c<a+b?"oui":c===a+b?"oui, mais il est aplati":"non";
@@ -143,6 +336,7 @@
                      correction: "Le plus grand côté : "+c+" cm. Les deux autres : "+a+" + "+b+" = "+(a+b)+" cm. "+(c<a+b?c+" &lt; "+(a+b)+" : le triangle existe.":c===a+b?"Égalité : les trois points sont alignés (triangle aplati).":c+" &gt; "+(a+b)+" : impossible.") };
           } },
         { nom: "Quel côté comparer ?",
+          tuto: TUTOS["Quel côté comparer ?"],
           gen: function(h){
             var l=[h.rnd(2,6),h.rnd(7,10),h.rnd(3,8)];
             var m=Math.max.apply(null,l);

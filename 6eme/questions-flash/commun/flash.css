@@ -731,3 +731,88 @@ main.en-serie .retour{display:none}
 .gi-rapporteur .gi-num.gi-int{font-size:.27px}
 .gi-equerre .gi-num.gi-petit{font-size:.31px;font-weight:700}
 .gi-regle .gi-num{font-weight:700}
+
+/* ===================== TUTOS « VIDÉO » (commun/tuto-video.js) — début =====================
+   Lecteur plein écran sur téléphone (fenêtre sur ordinateur), tableau sombre, sous-titres, commandes. */
+html.tv-ouvert,html.tv-ouvert body{overflow:hidden}
+.tv-fond{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:.8rem;background:rgba(5,8,16,.82)}
+.tv{display:flex;flex-direction:column;width:min(100%,44rem);height:min(100%,44rem);padding:.7rem .8rem .8rem;border-radius:18px;
+  background:var(--paper);border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.6);color:var(--ink);overflow:hidden}
+@media (max-width:600px){.tv-fond{padding:0}.tv{width:100%;height:100%;border-radius:0;border:0;
+  padding:max(.6rem,env(safe-area-inset-top)) .7rem max(.7rem,env(safe-area-inset-bottom))}}
+.tv-tete{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.5rem;flex:none}
+.tv-titre{font-weight:800;font-size:1.05rem;line-height:1.25;min-width:0}
+.tv-ecran{position:relative;flex:1 1 auto;min-height:0;display:flex;border-radius:14px;border:1px solid var(--line);
+  background:#0f1630 radial-gradient(circle,rgba(255,255,255,.05) 1px,transparent 1.2px) 0 0/22px 22px}
+.tv-tab{position:relative;flex:1;overflow:auto;display:flex;flex-direction:column;padding:.9rem .7rem 1rem;text-align:center;font-size:clamp(1.35rem,6vw,1.75rem);line-height:1.45;overflow-wrap:anywhere}
+.tv-contenu{position:relative;margin:auto 0;width:100%}   /* centré dans l’écran ; s’il déborde, il défile depuis le haut */
+.tv-fig:empty{display:none}
+.tv-fig{margin:0 auto .5rem;max-width:30rem}
+.tv-fig svg{display:block;width:100%;height:auto;max-height:42vh;margin:0 auto;font-size:15px}
+.tv-ligne{margin:.15rem auto .35rem;max-width:100%;animation:tv-entre .35s ease-out}
+.tv-ligne .nw{white-space:nowrap}
+.tv-ecrit::after{content:"";display:inline-block;width:.08em;height:1em;margin-left:.06em;vertical-align:-.12em;background:#fde68a;animation:tv-curseur .7s steps(1) infinite}
+@keyframes tv-entre{from{opacity:0;transform:translateY(.4em)}to{opacity:1;transform:none}}
+@keyframes tv-curseur{50%{opacity:0}}
+/* balises légères : [[surligné]] ~~barré~~ {{réponse}} !!piège!! (l'effet se joue quand la ligne est écrite) */
+.tv-sur,.tv-x-sur{--c:rgba(251,191,36,.42);background:linear-gradient(var(--c),var(--c)) no-repeat 0 80%/0% 75%;border-radius:.2em;padding:0 .08em;transition:background-size .45s ease-out}
+.tv-vu .tv-sur,.tv-st .tv-sur{background-size:100% 75%}
+.tv-x-sur{background-size:calc(var(--e,1)*100%) 75%;transition:none}
+.tv-bar,.tv-x-bar{position:relative;opacity:.75}
+.tv-bar::after,.tv-x-bar::after{content:"";position:absolute;left:-.08em;top:52%;height:.11em;width:0;background:#ff6b6b;border-radius:.1em;transform:rotate(-10deg);transform-origin:left;transition:width .4s ease-out}
+.tv-vu .tv-bar::after,.tv-st .tv-bar::after{width:calc(100% + .16em)}
+.tv-x-bar::after{width:calc(var(--e,1)*(100% + .16em));transition:none}
+.tv-rep{color:#7fdca8;font-weight:800}
+.tv-vu .tv-rep{animation:tv-pop .5s ease-out}
+.tv-pie{color:#fdba74;font-weight:700}
+@keyframes tv-pop{0%{text-shadow:0 0 0 rgba(127,220,168,0)}40%{text-shadow:0 0 14px rgba(127,220,168,.9)}100%{text-shadow:none}}
+.tv-l-rep,.tv-l-pie{display:table;margin:.4rem auto .5rem;padding:.25rem .8rem;border-radius:12px;font-size:.92em}
+.tv-l-rep{background:var(--ok-bg);border:2px solid var(--ok)}
+.tv-l-pie{background:rgba(234,88,12,.16);border:2px solid #fb923c;font-size:.8em}
+.tv-l-pie .tv-pie::before{content:"⚠ "}
+/* effets « fait » sur les morceaux {nom|…} */
+.tv-c-jaune{--c:rgba(251,191,36,.42);--cc:#fbbf24}.tv-c-vert{--c:rgba(52,211,153,.38);--cc:#7fdca8}.tv-c-orange{--c:rgba(251,146,60,.42);--cc:#fb923c}
+.tv-c-bleu{--c:rgba(56,189,248,.38);--cc:#7dd3fc}.tv-c-rose{--c:rgba(244,114,182,.38);--cc:#f9a8d4}.tv-c-rouge{--c:rgba(248,113,113,.42);--cc:#ff8a8a}
+.tv-x-cad{border-radius:.25em;box-shadow:0 0 0 calc(var(--e,1)*.12em) var(--cc)}
+.tv-x-col{color:var(--cc);font-weight:800}
+.tv-calque{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.tv-fl{fill:none;stroke:var(--cc);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}
+.tv-fl-txt{fill:#fdba74;font:800 14px var(--police);text-anchor:middle;paint-order:stroke;stroke:#0f1630;stroke-width:4px}
+/* opération posée */
+.tv-pose{display:inline-block;font-variant-numeric:tabular-nums;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;text-align:right}
+.tv-p-l{display:grid;grid-template-columns:repeat(var(--n),.85em);justify-content:end}
+.tv-p-trait{height:.1em;background:var(--ink);margin:.1em 0 .15em}
+.tv-p-r{color:#7fdca8;font-weight:800;transition:opacity .15s}
+/* sous-titres, barre, commandes */
+.tv-st{flex:none;min-height:3.3em;margin:.55rem 0 .2rem;padding:.45rem .8rem;border-radius:12px;background:#0b1020;border:1px solid var(--line);
+  font-size:clamp(1rem,4.3vw,1.15rem);line-height:1.35;font-weight:600;text-align:center;display:flex;align-items:center;justify-content:center}
+.tv-st.tv-st-fin{border-color:var(--ok)}
+.tv-barre{flex:none;padding:.55rem 0;cursor:pointer;touch-action:manipulation}
+.tv-barre-fond{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.1)}
+.tv-barre-fond i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:linear-gradient(90deg,#fbbf24,#f472b6)}
+.tv-barre-fond b{position:absolute;top:-2px;width:2px;height:12px;margin-left:-1px;background:#0b1020;border-radius:1px}
+.tv-barre:focus-visible{outline:3px solid #4a7bdc;outline-offset:2px;border-radius:6px}
+.tv-cmd{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:.35rem}
+.tv-b{min-width:2.75rem;min-height:2.75rem;padding:.25rem .45rem;font-size:1.05rem;font-weight:700;border-radius:12px;border:1px solid var(--line);background:#222b4d;color:var(--ink)}
+.tv-tete .tv-b{min-height:2.5rem;font-size:.95rem;background:transparent}
+.tv-b.tv-lec{background:var(--btn);color:var(--btn-text);border-color:var(--btn);min-width:3.3rem}
+.tv-b.tv-actif{background:#4f46e5;color:#fff;border-color:#a5b4fc}
+.tv-b.tv-encore{background:var(--btn);color:var(--btn-text);border-color:var(--btn);animation:tv-pulse 1.2s ease-in-out infinite}
+@keyframes tv-pulse{50%{transform:scale(1.08)}}
+@media (max-width:360px){.tv{padding-left:.4rem;padding-right:.4rem}.tv-b{min-width:2.4rem;padding:.2rem .25rem;font-size:1rem}.tv-b.tv-lec{min-width:2.75rem}.tv-cmd{gap:.25rem}}
+/* bouton « ▶ Tuto » dans la barre d'une question, lien dans la correction, boutons sous les parties */
+#carte .top{flex-wrap:wrap}
+.tv-btn-q{display:inline-flex;align-items:center;gap:.3rem;min-height:2.75rem;padding:.3rem .85rem;margin-left:auto;font-size:.95rem;font-weight:700;
+  border-radius:999px;border:1px solid #f9a8d4;color:#fbcfe8;background:rgba(219,39,119,.16)}
+.tv-btn-q[hidden]{display:none}
+.tv-btn-q+#stop,.tv-btn-q+#calc-btn,#calc-btn+.tv-btn-q{margin-left:0}
+.tv-lien{display:inline-block;margin-top:.55rem;padding:.4rem .9rem;font-size:.95rem;font-weight:700;border-radius:999px;border:1px solid #f9a8d4;color:#fbcfe8;background:rgba(219,39,119,.18)}
+.tv-partie{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;margin:-.25rem 0 .5rem}
+.tv-pb,.tv-pi{padding:.3rem .8rem;font-size:.88rem;font-weight:600;border-radius:999px;border:1px solid #f9a8d4;color:#fbcfe8;background:rgba(219,39,119,.14);text-align:left}
+.tv-pb:hover,.tv-pi:hover{background:rgba(219,39,119,.3)}
+.tv-pliste{display:flex;flex-wrap:wrap;gap:.35rem;padding-left:.6rem}
+.tv-pliste[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.tv-ligne,.tv-vu .tv-rep,.tv-b.tv-encore,.tv-ecrit::after{animation:none}
+  .tv-sur,.tv-bar::after,.tv-p-r{transition:none}}
+@media print{.tv-fond,.tv-btn-q,.tv-lien,.tv-partie{display:none!important}}
+/* ===================== TUTOS « VIDÉO » — fin ===================== */

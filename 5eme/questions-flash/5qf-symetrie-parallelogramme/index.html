@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -41,6 +42,62 @@
     ["C’est un rectangle qui a deux côtés consécutifs de même longueur.","carré"],
     ["C’est un losange qui a un angle droit.","carré"]];
 
+  // ---------- figures des tutos « vidéo » ----------
+  var TX="#e8ecff",JA="#fbbf24",VE="#7fdca8",RO="#f9a8d4",BL="#7fe3ff",GR="#2c3760";
+  function svgT(vb,corps,aria){return '<svg class="fig" viewBox="'+vb+'" role="img" aria-label="'+(aria||"figure")+'">'+corps+'</svg>'}
+  function txT(x,y,t,col,taille,ancre){return '<text x="'+x+'" y="'+y+'" font-weight="800" font-size="'+(taille||15)+'" fill="'+(col||TX)+'"'+(ancre?' text-anchor="'+ancre+'"':'')+'>'+t+'</text>'}
+  function ptT(X,Y,t,col,dx,dy){return '<circle cx="'+X+'" cy="'+Y+'" r="5" fill="'+col+'"/>'+txT(X+(dx==null?7:dx),Y+(dy==null?-7:dy),t,col)}
+  function segT(a,b,col,pointille,ep){return '<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+col+'" stroke-width="'+(ep||2.5)+'"'+(pointille?' stroke-dasharray="6 4"':'')+'/>'}
+  // quadrillage 8 × 8 : O, A, puis le trajet A → O, puis le même trajet O → A′
+  function quadT(cx,cy,ax,ay,trajet,image){
+    var u=22,P=function(x,y){return [11+x*u,11+(8-y)*u]},s="";
+    for(var i=0;i<=8;i++)s+=segT([11+i*u,11],[11+i*u,11+8*u],GR,false,1)+segT([11,11+i*u],[11+8*u,11+i*u],GR,false,1);
+    var a=P(ax,ay),o=P(cx,cy),bx=2*cx-ax,by=2*cy-ay,b=P(bx,by);
+    if(trajet)s+='<path d="M'+a[0]+' '+a[1]+' L'+P(cx,ay).join(" ")+' L'+o.join(" ")+'" fill="none" stroke="'+RO+'" stroke-width="3" stroke-dasharray="6 4"/>';
+    if(image)s+='<path d="M'+o.join(" ")+' L'+P(bx,cy).join(" ")+' L'+b.join(" ")+'" fill="none" stroke="'+VE+'" stroke-width="3" stroke-dasharray="6 4"/>'+ptT(b[0],b[1],"A′",VE);
+    return svgT("0 0 "+(22+8*u)+" "+(22+8*u),s+ptT(o[0],o[1],"O",JA)+ptT(a[0],a[1],"A",TX),"quadrillage");
+  }
+  // repère de −10 à 10 : A et éventuellement A′
+  function repereT(x,y,image){
+    var k=10,P=function(u,v){return [115+u*k,115-v*k]},s="";
+    for(var i=-10;i<=10;i++)s+=segT(P(i,-10),P(i,10),GR,false,.6)+segT(P(-10,i),P(10,i),GR,false,.6);
+    s+=segT(P(-10.5,0),P(10.5,0),TX,false,1.5)+segT(P(0,-10.5),P(0,10.5),TX,false,1.5)+txT(P(1,0)[0]-3,P(0,-1.8)[1],"1",TX,11);
+    s+=segT(P(1,-.4),P(1,.4),TX,false,1.5);
+    var a=P(x,y),b=P(-x,-y);
+    if(image)s+=segT(a,b,RO,true,2)+ptT(b[0],b[1],"A′",VE);
+    return svgT("0 0 230 230",s+ptT(115,115,"O",JA,-16,16)+ptT(a[0],a[1],"A",JA),"repère");
+  }
+  // parallélogramme ABCD : o.cotes {AB:"…"}, o.angles {A:"…"}, o.diag, o.vert ["AB",…] côtés en vert
+  var PA={A:[40,135],B:[210,135],C:[270,35],D:[100,35]};
+  function paraT(o){
+    o=o||{};var s="",L={A:[-18,18],B:[4,18],C:[6,-4],D:[-18,-4]},M=function(p,q){return [(p[0]+q[0])/2,(p[1]+q[1])/2]};
+    ["AB","BC","CD","DA"].forEach(function(c){var p=PA[c[0]],q=PA[c[1]];s+=segT(p,q,(o.vert||[]).indexOf(c)>=0?VE:TX,false,(o.vert||[]).indexOf(c)>=0?4:2.5)});
+    if(o.diag)s+=segT(PA.A,PA.C,RO,true,2)+segT(PA.B,PA.D,RO,true,2)+ptT(155,85,"O",JA,-6,-10);
+    var dec={AB:[0,22],BC:[24,4],CD:[0,-10],DA:[-28,4]};
+    for(var c in (o.cotes||{})){var m=M(PA[c[0]],PA[c[1]]);s+=txT(m[0]+dec[c][0],m[1]+dec[c][1],o.cotes[c],(o.vert||[]).indexOf(c)>=0?VE:BL,14,"middle")}
+    var da={A:[22,-8],B:[-12,-8],C:[-26,14],D:[14,14]};
+    for(var a in (o.angles||{}))s+=txT(PA[a][0]+da[a][0],PA[a][1]+da[a][1],o.angles[a],JA,13,"middle");
+    for(var p in PA)s+=txT(PA[p][0]+L[p][0],PA[p][1]+L[p][1],p,TX,15);
+    return svgT("0 0 310 165",s,"parallélogramme");
+  }
+  // une figure et sa copie (id "g") qu'on fait tourner d'un demi-tour autour de (150 ; 80)
+  var FORMES={
+    "un carré":'<rect x="100" y="30" width="100" height="100"',
+    "un cercle":'<circle cx="150" cy="80" r="55"',
+    "un parallélogramme":'<polygon points="70,125 200,125 230,35 100,35"',
+    "un rectangle":'<rect x="80" y="40" width="140" height="80"',
+    "un triangle équilatéral":'<polygon points="150,15 93.7,112.5 206.3,112.5"',
+    "un triangle isocèle":'<polygon points="150,20 110,110 190,110"',
+    "un losange":'<polygon points="150,20 210,80 150,140 90,80"',
+    "un trapèze quelconque":'<polygon points="70,125 230,125 200,35 110,35"',
+    "triangle":'<polygon points="60,45 125,30 95,118"'};
+  function demiTourT(forme,extra){
+    var f=FORMES[forme];
+    return svgT("0 0 300 165",f+' fill="rgba(232,236,255,.12)" stroke="'+TX+'" stroke-width="2.5"/>'+
+      '<g id="g">'+f+' fill="none" stroke="'+VE+'" stroke-width="3" stroke-dasharray="7 4"/></g>'+(extra||"")+ptT(150,80,"O",JA),"demi-tour");
+  }
+  function tourne(s,e){s.querySelector("#g").setAttribute("transform","rotate("+(180*e)+" 150 80)")}
+
   FLASH.chapitre({
     niveau: "5e",
     titre: "Symétrie centrale et parallélogrammes",
@@ -54,6 +111,20 @@
 
       { groupe: "Symétrie centrale", nom: "Symétrique d’un point", image: "O milieu", types: [
         { nom: "Sur un quadrillage",
+          tuto: function(h){
+            var cx=h.rnd(3,5),cy=h.rnd(3,5),ax,ay;
+            do{ax=h.rnd(0,8);ay=h.rnd(0,8)}while(ax===cx||ay===cy||2*cx-ax<0||2*cx-ax>8||2*cy-ay<0||2*cy-ay>8);
+            var dx=cx-ax,dy=cy-ay;
+            function car(k){return k+" carreau"+(k>1?"x":"")}
+            var tr=car(Math.abs(dx))+(dx>0?" vers la droite":" vers la gauche")+" et "+car(Math.abs(dy))+(dy>0?" vers le haut":" vers le bas");
+            return { titre: "Symétrique d’un point sur un quadrillage", etapes: [
+              { dit: "On cherche A′, le symétrique du point A par rapport au point O.", svg: quadT(cx,cy,ax,ay,false,false), lignes: ["A′ = symétrique de A par rapport à O"] },
+              { dit: "La règle : O doit être le milieu du segment [AA′].", lignes: ["O est le [[milieu]] de [AA′]"] },
+              { dit: "On compte les carreaux pour aller de A jusqu’à O : "+tr+".", svg: quadT(cx,cy,ax,ay,true,false), lignes: ["De A à O : [["+tr+"]]"] },
+              { dit: "Depuis O, on refait exactement le même trajet, dans le même sens.", svg: quadT(cx,cy,ax,ay,true,true), lignes: ["De O à A′ : [["+tr+"]]"] },
+              { dit: "Piège : on ne revient pas vers A. On continue tout droit après O.", lignes: ["!!A, O et A′ sont alignés, avec O au milieu!!"] },
+              { dit: "On obtient A′ : il est à la même distance de O que A, de l’autre côté.", lignes: ["{{A′ : "+tr+" en partant de O}}"] } ] };
+          },
           gen: function(h){
             var cx=h.rnd(3,5),cy=h.rnd(3,5),ax,ay;
             do{ax=h.rnd(0,8);ay=h.rnd(0,8)}while((ax===cx&&ay===cy)||2*cx-ax<0||2*cx-ax>8||2*cy-ay<0||2*cy-ay>8);
@@ -67,6 +138,17 @@
                      correction: "O doit être le milieu de [A"+bonne+"] : on refait depuis O le même trajet que de A à O." };
           } },
         { nom: "Dans un repère (centre l’origine)",
+          tuto: function(h){
+            var x=rel(h,-9,9),y=rel(h,-9,9);
+            return { titre: "Symétrique par rapport à l’origine", r:c(-x,-y), etapes: [
+              { dit: "On cherche le symétrique de A"+c(x,y)+" par rapport à l’origine O du repère.", svg: repereT(x,y,false), lignes: ["A"+c(x,y)+" → A′( ? ; ? )"] },
+              { dit: "Avec le centre O, on prend l’opposé de chaque coordonnée.", lignes: ["(x ; y) → ([[−x]] ; [[−y]])"] },
+              { dit: "L’abscisse : l’opposé de "+n(x)+" est "+n(-x)+".", lignes: ["Abscisse : "+n(x)+" → [["+n(-x)+"]]"] },
+              { dit: "L’ordonnée : l’opposé de "+n(y)+" est "+n(-y)+".", lignes: ["Ordonnée : "+n(y)+" → [["+n(-y)+"]]"] },
+              { dit: "Sur le repère, on vérifie : O est bien le milieu de [AA′].", svg: repereT(x,y,true) },
+              { dit: "Piège : on change les DEUX signes. En changer un seul, c’est une symétrie par rapport à un axe.", lignes: ["!!"+c(-x,y)+" ou "+c(x,-y)+" : faux!!"] },
+              { dit: "Le symétrique de A"+c(x,y)+" est A′"+c(-x,-y)+".", lignes: ["{{A′"+c(-x,-y)+"}}"] } ] };
+          },
           gen: function(h){
             var x=rel(h,-9,9),y=rel(h,-9,9);
             var l=[c(-x,-y),c(-x,y),c(x,-y),c(y,x),c(-y,-x)].filter(function(v,i,t){return t.indexOf(v)===i});
@@ -74,6 +156,20 @@
                      correction: "Par rapport à O, on prend les opposés des deux coordonnées : "+c(-x,-y)+"." };
           } },
         { nom: "Calculer avec le milieu",
+          tuto: function(h){
+            var d=h.rnd(2,15),A=[30,45],Om=[150,45],B=[270,45];
+            function fig(deux,tout){return svgT("0 0 300 105",segT(A,Om,BL,false,3)+(deux?segT(Om,B,VE,false,3):"")+
+              txT(90,30,n(d)+" cm",BL,14,"middle")+(deux?txT(210,30,n(d)+" cm",VE,14,"middle"):"")+
+              (tout?'<path d="M30 76 L30 84 L270 84 L270 76" fill="none" stroke="'+JA+'" stroke-width="2"/>'+txT(150,101,"AA′ = "+n(2*d)+" cm",JA,14,"middle"):"")+
+              ptT(A[0],A[1],"A",TX,-5,24)+ptT(Om[0],Om[1],"O",JA,-5,24)+(deux?ptT(B[0],B[1],"A′",VE,-8,24):""),"segment")}
+            return { titre: "Symétrie centrale et milieu", r:2*d, etapes: [
+              { dit: "A′ est le symétrique de A par rapport à O, et AO = "+n(d)+" cm. On cherche AA′.", svg: fig(false,false), lignes: ["AO = "+n(d)+" cm ; AA′ = ?"] },
+              { dit: "Par définition, O est le milieu du segment [AA′].", lignes: ["O = [[milieu]] de [AA′]"] },
+              { dit: "Donc OA′ est égal à AO : "+n(d)+" cm de chaque côté de O.", svg: fig(true,false), lignes: ["OA′ = AO = [["+n(d)+" cm]]"] },
+              { dit: "AA′, c’est les deux morceaux ensemble : on double.", svg: fig(true,true), lignes: ["AA′ = 2 × "+n(d)+" = "+n(2*d)] },
+              { dit: "Piège : AO n’est que la moitié de AA′. Il ne faut pas répondre "+n(d)+".", lignes: ["!!AO = la moitié de AA′!!"] },
+              { dit: "AA′ mesure "+n(2*d)+" cm.", lignes: ["AA′ = {{"+n(2*d)+" cm}}"] } ] };
+          },
           gen: function(h){
             var d=h.rnd(2,15);
             return { q: "A′ est le symétrique de A par rapport à O, et AO = "+d+" cm. Combien mesure AA′ (en cm) ?", r:2*d, pieges:[d,d/2,d+2],
@@ -83,17 +179,63 @@
 
       { groupe: "Symétrie centrale", nom: "Propriétés de la symétrie", image: "= = =", types: [
         { nom: "Ce qui est conservé",
+          tuto: function(h){
+            var c2=h.choix(["les longueurs","les angles","les aires","l’alignement","les périmètres","le sens de la figure"]);
+            return { titre: "Ce que conserve la symétrie centrale", r:"oui", etapes: [
+              { dit: "La symétrie de centre O, c’est un demi-tour autour du point O. Regarde.", svg: demiTourT("triangle"), dureeAnime: 3, anime: tourne,
+                lignes: ["Symétrie centrale = [[demi-tour]] autour de O"] },
+              { dit: "La figure a tourné, mais elle n’est pas déformée : les deux figures sont superposables.", lignes: ["Figure et image : [[superposables]]"] },
+              { dit: "Donc tout est conservé : longueurs, angles, aires, périmètres, alignement.", lignes: ["longueurs = ; angles = ; aires = ; périmètres = ; alignement ="] },
+              { dit: "Piège : elle n’est pas retournée comme dans un miroir. Le sens est conservé aussi.", lignes: ["!!Seule la position change!!"] },
+              { dit: "La symétrie centrale conserve-t-elle "+c2+" ? Oui.", lignes: [c2.charAt(0).toUpperCase()+c2.slice(1)+" : {{oui}}"] } ] };
+          },
           gen: function(h){
             var c2=h.choix([["les longueurs","oui"],["les angles","oui"],["les aires","oui"],["l’alignement","oui"],["les périmètres","oui"],["le sens de la figure (elle n’est pas retournée)","oui"]]);
             return { q: "La symétrie centrale conserve-t-elle "+c2[0]+" ?", choix:["oui","non"], r:c2[1],
                      correction: "Une figure et sa symétrique par une symétrie centrale sont superposables : longueurs, angles, aires, alignement sont conservés (c’est un demi-tour)." };
           } },
         { nom: "Image d’une droite",
+          tuto: function(h){
+            var ang=h.choix([-1,1])*h.rnd(15,30)*Math.PI/180,k=h.choix([-1,1])*h.rnd(25,40),ux=Math.cos(ang),uy=Math.sin(ang);
+            var P=[150-k*uy,80+k*ux],Pm=[300-P[0],160-P[1]];
+            function pt(Q,t){return [Q[0]+t*ux,Q[1]+t*uy]}
+            var M=pt(P,-55),N=pt(P,55),M2=[300-M[0],160-M[1]],N2=[300-N[0],160-N[1]];
+            function droiteT(Q,col,id){var a=pt(Q,-260),b=pt(Q,260);return '<line'+(id?' id="'+id+'"':'')+' x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+col+'" stroke-width="2.5"/>'}
+            function lab(Q){var l=[-100,-80,100,80,-60,60];for(var i=0;i<l.length;i++){var R=pt(Q,l[i]);if(R[0]>12&&R[0]<260&&R[1]>24&&R[1]<150)return R}return pt(Q,-60)}
+            var Ld=lab(P),Ld2=lab(Pm);
+            function fig(etape){var s=droiteT(P,TX)+txT(Ld[0],Ld[1]-8,"(d)",TX,14);
+              if(etape>=1)s+=ptT(M[0],M[1],"M",BL)+ptT(N[0],N[1],"N",BL);
+              if(etape>=2)s+=segT(M,M2,RO,true,1.5)+segT(N,N2,RO,true,1.5)+ptT(M2[0],M2[1],"M′",VE)+ptT(N2[0],N2[1],"N′",VE);
+              if(etape>=3)s+='<g id="g">'+droiteT(P,VE)+'</g>'+txT(Ld2[0],Ld2[1]-8,"(d′)",VE,14);
+              return svgT("0 0 300 160",s+ptT(150,80,"O",JA),"droite et son image")}
+            return { titre: "Image d’une droite par une symétrie centrale", r:"une droite parallèle", etapes: [
+              { dit: "On cherche l’image de la droite (d) par la symétrie de centre O.", svg: fig(0), lignes: ["Image de (d) par la symétrie de centre O ?"] },
+              { dit: "On prend deux points M et N sur la droite (d).", svg: fig(1) },
+              { dit: "On construit leurs symétriques : O est le milieu de [MM′] et de [NN′].", svg: fig(2), lignes: ["O milieu de [MM′] et de [NN′]"] },
+              { dit: "La droite (M′N′) est l’image de (d). C’est (d) qui a fait un demi-tour autour de O.", svg: fig(3), dureeAnime: 3, anime: tourne,
+                lignes: ["Image de (d) = [[(d′) = (M′N′)]]"] },
+              { dit: "Après un demi-tour, la droite garde sa direction : (d′) est parallèle à (d).", lignes: ["(d′) // (d)"] },
+              { dit: "Attention : si O est sur la droite (d), l’image est la droite (d) elle-même.", lignes: ["!!O sur (d) → l’image est (d)!!"] },
+              { dit: "L’image d’une droite est une droite parallèle.", lignes: ["{{une droite parallèle}}"] } ] };
+          },
           gen: function(h){
             return { q: "Par une symétrie centrale, l’image d’une droite est…", choix:["une droite parallèle","une droite perpendiculaire","un segment","un cercle"], r:"une droite parallèle",
                      correction: "Le symétrique d’une droite par rapport à un point est une droite qui lui est parallèle." };
           } },
         { nom: "Centre de symétrie ?",
+          tuto: function(h){
+            var f=h.choix(["un carré","un cercle","un parallélogramme","un rectangle","un triangle équilatéral","un triangle isocèle","un losange","un trapèze quelconque"]);
+            var oui=["un triangle équilatéral","un triangle isocèle","un trapèze quelconque"].indexOf(f)<0;
+            var point=f==="un cercle"?"le centre du cercle":/triangle/.test(f)?"le milieu du triangle":"le point où se coupent les diagonales";
+            var bilan=oui?"La figure retombe exactement sur elle-même.":/triangle/.test(f)?"Elle ne retombe pas sur elle-même : la pointe se retrouve en bas.":"Elle ne retombe pas sur elle-même : les côtés ne se superposent pas.";
+            return { titre: "Centre de symétrie d’une figure", r:oui?"oui":"non", etapes: [
+              { dit: "La figure « "+f+" » a-t-elle un centre de symétrie ?", svg: demiTourT(f), lignes: ["« "+f+" » : centre de symétrie ?"] },
+              { dit: "Méthode : on fait faire un demi-tour à la figure autour d’un point.", lignes: ["Demi-tour → la figure retombe [[sur elle-même]] ?"] },
+              { dit: "On essaie avec "+point+".", dureeAnime: 3, anime: tourne, lignes: ["Centre essayé : "+point] },
+              { dit: bilan, lignes: [oui?"Elle se superpose : [[oui]]":"Elle ne se superpose pas : [[non]]"] },
+              { dit: "Attention : avoir des axes de symétrie ne suffit pas. Le triangle équilatéral n’a pas de centre de symétrie.", lignes: ["!!Axe de symétrie ≠ centre de symétrie!!"] },
+              { dit: oui?"Oui : "+f.replace(/^un /,"le ")+" a un centre de symétrie.":"Non : "+f.replace(/^un /,"le ")+" n’a pas de centre de symétrie.", lignes: ["Centre de symétrie : {{"+(oui?"oui":"non")+"}}"] } ] };
+          },
           gen: function(h){
             var c2=h.choix([["un carré","oui"],["un cercle","oui"],["un parallélogramme","oui"],["un rectangle","oui"],["un triangle équilatéral","non"],["un triangle isocèle","non"],["un losange","oui"],["un trapèze quelconque","non"]]);
             return { q: "La figure « "+c2[0]+" » a-t-elle un centre de symétrie ?", choix:["oui","non"], r:c2[1],
@@ -103,6 +245,36 @@
 
       { groupe: "Parallélogrammes", nom: "Propriétés du parallélogramme", image: "ABCD", types: [
         { nom: "Côtés et angles",
+          tuto: function(h){
+            var a=h.rnd(3,12),b=h.rnd(3,12),ang=h.rnd(40,80),cas=h.choix([0,1,2,3]);
+            if(b===a)b=a+1;
+            if(cas===0)return { titre: "Côtés opposés d’un parallélogramme", r:a, etapes: [
+              { dit: "ABCD est un parallélogramme avec AB = "+a+" cm. On cherche CD.", svg: paraT({cotes:{AB:a+" cm",CD:"?"}}), lignes: ["AB = "+a+" cm ; CD = ?"] },
+              { dit: "Propriété : dans un parallélogramme, les côtés opposés ont la même longueur.", lignes: ["Côtés [[opposés]] → même longueur"] },
+              { dit: "[CD] est le côté opposé à [AB] : il est en face.", svg: paraT({cotes:{AB:a+" cm",CD:a+" cm"},vert:["AB","CD"]}), lignes: ["[AB] et [CD] sont opposés"] },
+              { dit: "Piège : [BC] touche [AB]. Il est consécutif, pas opposé.", lignes: ["!![BC] et [AB] : consécutifs!!"] },
+              { dit: "CD = AB = "+a+" cm.", lignes: ["CD = {{"+a+" cm}}"] } ] };
+            if(cas===1)return { titre: "Périmètre d’un parallélogramme", r:2*(a+b), etapes: [
+              { dit: "ABCD est un parallélogramme : AB = "+a+" cm et BC = "+b+" cm. On cherche son périmètre.", svg: paraT({cotes:{AB:a+" cm",BC:b+" cm"}}), lignes: ["AB = "+a+" cm ; BC = "+b+" cm"] },
+              { dit: "Les côtés opposés ont la même longueur : CD = "+a+" cm et AD = "+b+" cm.", svg: paraT({cotes:{AB:a,BC:b,CD:a,DA:b}}), lignes: ["CD = AB = "+a+" ; AD = BC = "+b] },
+              { dit: "Le périmètre, c’est le tour complet : on ajoute les quatre côtés.", lignes: ["P = "+a+" + "+b+" + "+a+" + "+b] },
+              { dit: "C’est deux fois la somme de deux côtés consécutifs.", lignes: ["P = 2 × ("+a+" + "+b+") = 2 × "+(a+b)+" = "+2*(a+b)] },
+              { dit: "Piège : "+a+" + "+b+" = "+(a+b)+", ce n’est que la moitié du tour.", lignes: ["!!Ne pas oublier les deux autres côtés!!"] },
+              { dit: "Le périmètre est "+2*(a+b)+" cm.", lignes: ["P = {{"+2*(a+b)+" cm}}"] } ] };
+            if(cas===2)return { titre: "Angles opposés d’un parallélogramme", r:ang, etapes: [
+              { dit: "ABCD est un parallélogramme et l’angle A mesure "+ang+"°. On cherche l’angle C.", svg: paraT({angles:{A:ang+"°",C:"?"}}), lignes: ["Â = "+ang+"° ; Ĉ = ?"] },
+              { dit: "Les angles A et C sont opposés : ils sont face à face.", lignes: ["Â et Ĉ : angles [[opposés]]"] },
+              { dit: "Propriété : dans un parallélogramme, les angles opposés sont égaux.", svg: paraT({angles:{A:ang+"°",C:ang+"°"}}), lignes: ["Ĉ = Â = "+ang+"°"] },
+              { dit: "Piège : on ne calcule pas 180 − "+ang+". Ça, c’est pour deux angles consécutifs.", lignes: ["!!Opposés : égaux. Consécutifs : 180° à eux deux.!!"] },
+              { dit: "L’angle C mesure "+ang+"°.", lignes: ["Ĉ = {{"+ang+"°}}"] } ] };
+            return { titre: "Angles consécutifs d’un parallélogramme", r:180-ang, etapes: [
+              { dit: "ABCD est un parallélogramme et l’angle A mesure "+ang+"°. On cherche l’angle B.", svg: paraT({angles:{A:ang+"°",B:"?"}}), lignes: ["Â = "+ang+"° ; B̂ = ?"] },
+              { dit: "Les angles A et B sont consécutifs : ils sont aux deux bouts du même côté [AB].", lignes: ["Â et B̂ : angles [[consécutifs]]"] },
+              { dit: "Propriété : deux angles consécutifs d’un parallélogramme font 180° à eux deux.", lignes: ["Â + B̂ = 180°"] },
+              { dit: "Donc B = 180 − "+ang+" = "+(180-ang)+".", svg: paraT({angles:{A:ang+"°",B:(180-ang)+"°"}}), lignes: ["B̂ = 180° − "+ang+"° = "+(180-ang)+"°"] },
+              { dit: "Piège : B n’est pas égal à A. Ce sont les angles opposés qui sont égaux.", lignes: ["!!B̂ ≠ Â ici!!"] },
+              { dit: "L’angle B mesure "+(180-ang)+"°.", lignes: ["B̂ = {{"+(180-ang)+"°}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(3,12),b=h.rnd(3,12),ang=h.rnd(40,80),cas=h.choix([0,1,2,3]);
             if(cas===0)return { q: "ABCD est un parallélogramme avec AB = "+a+" cm. Combien mesure CD (en cm) ?", r:a, pieges:[2*a,a+b,b===a?a+1:b],
@@ -115,12 +287,40 @@
                      correction: "Deux angles consécutifs d’un parallélogramme sont supplémentaires : 180 − "+ang+" = "+(180-ang)+"°." };
           } },
         { nom: "Diagonales",
+          tuto: function(h){
+            var d=h.rnd(3,15);
+            return { titre: "Les diagonales d’un parallélogramme", r:d, etapes: [
+              { dit: "ABCD est un parallélogramme de centre O, et AC = "+2*d+" cm. On cherche AO.", svg: paraT({diag:true}), lignes: ["AC = "+2*d+" cm ; AO = ?"] },
+              { dit: "Propriété : les diagonales d’un parallélogramme se coupent en leur milieu.", lignes: ["Diagonales → se coupent en leur [[milieu]]"] },
+              { dit: "Donc O est le milieu de la diagonale [AC] : AO = OC.", lignes: ["O milieu de [AC] → AO = OC"] },
+              { dit: "AO, c’est la moitié de AC : on divise par 2.", lignes: ["AO = "+2*d+" ÷ 2 = "+d] },
+              { dit: "Piège : les deux diagonales n’ont pas forcément la même longueur. On n’utilise que AC.", lignes: ["!!AC et BD : pas forcément égales!!"] },
+              { dit: "AO mesure "+d+" cm.", lignes: ["AO = {{"+d+" cm}}"] } ] };
+          },
           gen: function(h){
             var d=h.rnd(3,15);
             return { q: "ABCD est un parallélogramme de centre O, et AC = "+(2*d)+" cm. Combien mesure AO (en cm) ?", r:d, pieges:[2*d,4*d,d+1],
                      correction: "Les diagonales d’un parallélogramme se coupent en leur milieu : AO = "+(2*d)+" ÷ 2 = "+d+" cm." };
           } },
         { nom: "Vrai ou faux",
+          tuto: function(h){
+            var c2=h.choix([
+              ["Dans tout parallélogramme, les diagonales ont la même longueur.","faux","C’est vrai seulement pour le rectangle (et le carré).","Contre-exemple : un parallélogramme « penché » a une diagonale plus longue que l’autre."],
+              ["Dans tout parallélogramme, les diagonales se coupent en leur milieu.","vrai","C’est une propriété de TOUS les parallélogrammes.","Le point d’intersection O est le centre de symétrie du parallélogramme."],
+              ["Dans tout parallélogramme, les côtés opposés sont parallèles.","vrai","C’est même la définition du parallélogramme.","Parallélo-gramme : les côtés opposés sont parallèles deux à deux."],
+              ["Dans tout parallélogramme, les diagonales sont perpendiculaires.","faux","C’est vrai seulement pour le losange (et le carré).","Contre-exemple : dans un rectangle non carré, les diagonales ne sont pas perpendiculaires."],
+              ["Un rectangle est un parallélogramme.","vrai","Ses côtés opposés sont parallèles.","Le rectangle est un parallélogramme particulier : il a en plus des angles droits."],
+              ["Un parallélogramme est toujours un rectangle.","faux","Un parallélogramme n’a pas forcément d’angle droit.","Contre-exemple : un parallélogramme « penché »."],
+              ["Un carré est un losange.","vrai","Le carré a ses quatre côtés de même longueur.","Le carré est à la fois un rectangle et un losange."],
+              ["Un losange est toujours un carré.","faux","Un losange n’a pas forcément d’angle droit.","Contre-exemple : un losange « aplati »."]]);
+            return { titre: "Vrai ou faux sur les parallélogrammes", r:c2[1], etapes: [
+              { dit: "On lit bien la phrase : "+c2[0], lignes: ["« "+c2[0]+" »"] },
+              { dit: "« Tout » ou « toujours » : il faut que ce soit vrai pour TOUS, sans exception.", lignes: ["Vrai = vrai [[pour tous]]"] },
+              { dit: c2[2], svg: paraT({diag:/diagonales/.test(c2[0])}), lignes: [c2[2]] },
+              { dit: c2[3], lignes: [c2[3]] },
+              { dit: "Astuce : un seul contre-exemple suffit pour dire « faux ».", lignes: ["!!1 contre-exemple → faux!!"] },
+              { dit: "La phrase est "+c2[1]+".", lignes: ["Réponse : {{"+c2[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c2=h.choix([["Dans tout parallélogramme, les diagonales ont la même longueur.","faux"],["Dans tout parallélogramme, les diagonales se coupent en leur milieu.","vrai"],
               ["Dans tout parallélogramme, les côtés opposés sont parallèles.","vrai"],["Dans tout parallélogramme, les diagonales sont perpendiculaires.","faux"],
@@ -132,6 +332,26 @@
 
       { groupe: "Parallélogrammes", nom: "Parallélogrammes particuliers", image: "▭ ◇ □", types: [
         { nom: "Quelle est sa nature ?",
+          tuto: function(h){
+            var i=h.rnd(0,QUADRI.length-1),c2=QUADRI[i];
+            var pourquoi=[
+              "Diagonales qui se coupent en leur milieu, rien de plus : parallélogramme.",
+              "Milieu + même longueur : c’est la propriété des diagonales du rectangle.",
+              "Milieu + perpendiculaires : c’est la propriété des diagonales du losange.",
+              "Milieu + perpendiculaires + même longueur : rectangle ET losange, donc carré.",
+              "Parallélogramme + un angle droit : c’est un rectangle.",
+              "Parallélogramme + deux côtés consécutifs égaux : c’est un losange.",
+              "Côtés opposés parallèles deux à deux : c’est la définition du parallélogramme.",
+              "Rectangle + deux côtés consécutifs égaux : c’est un carré.",
+              "Losange + un angle droit : c’est un carré."][i];
+            return { titre: "Reconnaître un parallélogramme particulier", r:c2[1], etapes: [
+              { dit: "On lit la propriété du quadrilatère. Quelle est sa nature ?", lignes: ["« "+c2[0]+" »"] },
+              { dit: "On connaît les diagonales des parallélogrammes particuliers.", svg: paraT({diag:true}),
+                lignes: ["Milieu → parallélogramme", "Milieu + même longueur → rectangle", "Milieu + perpendiculaires → losange", "Les trois → carré"] },
+              { dit: pourquoi, lignes: ["[["+pourquoi+"]]"] },
+              { dit: "Attention : un carré est à la fois un rectangle et un losange.", lignes: ["!!Carré = rectangle + losange!!"] },
+              { dit: "C’est un "+c2[1]+".", lignes: ["C’est un {{"+c2[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c2=h.choix(QUADRI);
             return { q: "Un quadrilatère vérifie : « "+c2[0]+" » C’est forcément un…", choix:["parallélogramme","rectangle","losange","carré"], r:c2[1],

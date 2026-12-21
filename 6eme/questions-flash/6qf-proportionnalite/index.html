@@ -17,6 +17,7 @@
 -->
 <main id="flash"></main>
 <script src="../commun/flash.js"></script>
+<script src="../commun/tuto-video.js"></script>
 <script src="../commun/domaines.js"></script>
 <script src="../commun/nombres.js"></script>
 <script>
@@ -111,6 +112,118 @@
       : {q:"Sur une carte, 1 cm représente "+u[0]+" "+u[1]+". "+reel+" "+u[1]+" en vrai, c’est combien de cm sur la carte ?",r:cm,pieges:[reel-u[0],reel*u[0],cm+1],
          correction:reel+" ÷ "+u[0]+" = "+cm+" cm."};
   }};
+
+  // ---------- Tutos « vidéo » (commun/tuto-video.js) : un exemple tiré au hasard avec h ----------
+  function maj(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+  FOIS_PLUS.tuto=function(h){
+    var o=h.choix(OBJETS),p=h.choix(o[1])/100,a=h.rnd(2,5),k=h.rnd(2,4),b=a*k,inverse=h.choix([true,false]);
+    if(inverse){var t=a;a=b;b=t}
+    var pa=A(p*a),r=A(p*b);
+    return { titre:"Fois plus, fois moins", r:r, etapes:[
+      { dit:"On connaît le prix de "+a+" "+o[0]+". On cherche le prix de "+b+" "+o[0]+".", lignes:[a+" "+o[0]+" → "+eur(pa),b+" "+o[0]+" → ?"] },
+      { dit:"On compare les quantités : "+b+", c’est "+k+" fois "+(inverse?"moins":"plus")+" que "+a+".", lignes:["[["+a+(inverse?" ÷ ":" × ")+k+" = "+b+"]]"] },
+      { dit:"Le prix "+(inverse?"est divisé":"est multiplié")+" par "+k+", lui aussi.", lignes:[eur(pa)+(inverse?" ÷ ":" × ")+k+" = "+eur(r)] },
+      { dit:"Piège : on n’ajoute pas "+Math.abs(b-a)+" € ! On "+(inverse?"divise":"multiplie")+".", lignes:["!!~~"+eur(pa)+(inverse?" − ":" + ")+Math.abs(b-a)+"~~ : faux !!"] },
+      { dit:b+" "+o[0]+" coûtent "+eur(r)+".", lignes:[b+" "+o[0]+" coûtent {{"+eur(r)+"}}"] } ] };
+  };
+  UNITE.tuto=function(h){
+    var o=h.choix(OBJETS),p=h.choix(o[1])/100,a=h.rnd(3,6),b;do{b=h.rnd(2,9)}while(b===a||b%a===0||a%b===0);
+    var pa=A(p*a),r=A(p*b);
+    return { titre:"Passage à l’unité", r:r, etapes:[
+      { dit:a+" "+o[0]+" coûtent "+eur(pa)+". Combien coûtent "+b+" "+o[0]+" ?", lignes:[a+" "+o[0]+" → "+eur(pa),b+" "+o[0]+" → ?"] },
+      { dit:"De "+a+" à "+b+", pas de « fois » simple. On cherche d’abord le prix d’un seul objet.", lignes:["!!Astuce : passer par 1 objet!!"] },
+      { dit:"On divise le prix par "+a+".", lignes:[maj(o[2])+" : "+eur(pa)+" ÷ "+a+" = [["+eur(p)+"]]"] },
+      { dit:"Puis on multiplie par "+b+".", lignes:[b+" × "+eur(p)+" = "+eur(r)] },
+      { dit:"Piège : ajouter ou enlever des euros ne marche pas. On divise, puis on multiplie.", lignes:["!!~~"+eur(pa)+(b>a?" + ":" − ")+Math.abs(b-a)+" €~~!!"] },
+      { dit:b+" "+o[0]+" coûtent "+eur(r)+".", lignes:[b+" "+o[0]+" coûtent {{"+eur(r)+"}}"] } ] };
+  };
+  ADDITIVITE.tuto=function(h){
+    var p=h.choix([1.5,2,2.5,3,3.5,4,6]),a=h.rnd(1,4),b=h.rnd(2,5),pa=A(p*a),pb=A(p*b),r=A(p*(a+b));
+    return { titre:"Additionner les quantités", r:r, etapes:[
+      { dit:"Des tomates : "+a+" kg coûtent "+eur(pa)+" et "+b+" kg coûtent "+eur(pb)+". Et "+(a+b)+" kg ?", lignes:[a+" kg → "+eur(pa),b+" kg → "+eur(pb),(a+b)+" kg → ?"] },
+      { dit:"On remarque que "+(a+b)+" kg, c’est "+a+" kg plus "+b+" kg.", lignes:["[["+(a+b)+" kg = "+a+" kg + "+b+" kg]]"] },
+      { dit:"Alors on additionne les prix.", lignes:[eur(pa)+" + "+eur(pb)+" = "+eur(r)] },
+      { dit:"Piège : on ne multiplie pas les deux prix entre eux !", lignes:["!!~~"+eur(pa)+" × "+eur(pb)+"~~!!"] },
+      { dit:(a+b)+" kg coûtent "+eur(r)+".", lignes:[(a+b)+" kg coûtent {{"+eur(r)+"}}"] } ] };
+  };
+  RECETTE.tuto=function(h){
+    var pers=h.choix([2,4,6]),k=h.choix([2,3,.5]),ing=h.choix([["g de farine",[100,150,200,250]],["œufs",[2,3,4]],["cL de lait",[20,25,30,50]],["g de sucre",[50,60,80,100]]]);
+    var q=h.choix(ing[1]);if(!Number.isInteger(q*k)||pers*k<2)k=2;var n=pers*k,r=q*k;
+    return { titre:"Recette", r:r, etapes:[
+      { dit:"Pour "+pers+" personnes, il faut "+q+" "+ing[0]+". Et pour "+n+" personnes ?", lignes:[pers+" personnes → "+q+" "+ing[0],n+" personnes → ?"] },
+      { dit:n+" personnes, c’est "+(k<1?"2 fois moins":k+" fois plus")+" que "+pers+".", lignes:["[["+pers+(k<1?" ÷ 2":" × "+k)+" = "+n+"]]"] },
+      { dit:"On fait pareil avec les ingrédients.", lignes:[q+(k<1?" ÷ 2":" × "+k)+" = "+r] },
+      { dit:"Piège : ajouter "+Math.abs(n-pers)+" ne marche pas. On "+(k<1?"divise":"multiplie")+" !", lignes:["!!~~"+q+(n>pers?" + ":" − ")+Math.abs(n-pers)+"~~!!"] },
+      { dit:"Pour "+n+" personnes : "+r+" "+ing[0]+".", lignes:["Pour "+n+" personnes : {{"+r+" "+ing[0]+"}}"] } ] };
+  };
+  ECHELLE.tuto=function(h){
+    var u=h.choix([[5,"km"],[2,"km"],[10,"km"],[50,"m"],[100,"m"],[20,"km"]]),cm=h.rnd(2,9),reel=cm*u[0],sens=h.choix([true,false]);
+    var svg='<svg viewBox="0 0 320 60">';
+    for(var i=0;i<cm;i++)svg+='<rect x="'+(10+i*300/9)+'" y="18" width="'+(300/9)+'" height="12" fill="'+(i%2?'#e8ecff':'#fbbf24')+'"/>';
+    svg+='<text x="'+(10+150/9)+'" y="50" font-size="13" fill="#e8ecff" text-anchor="middle">1 cm</text>'+
+         '<text x="'+(10+150/9)+'" y="13" font-size="12" fill="#fbbf24" text-anchor="middle">'+u[0]+' '+u[1]+'</text></svg>';
+    var et=[{ dit:"Sur la carte, 1 cm représente "+u[0]+" "+u[1]+" en vrai.", svg:svg, lignes:["1 cm → "+u[0]+" "+u[1]] }];
+    if(sens) et.push(
+      { dit:"On cherche la distance réelle pour "+cm+" cm.", lignes:[cm+" cm → ?"] },
+      { dit:cm+" cm, c’est "+cm+" fois 1 cm. Donc on multiplie par "+cm+".", lignes:["[["+cm+" × "+u[0]+" = "+reel+"]]"] },
+      { dit:"Piège : on n’ajoute pas, on multiplie. Et on garde l’unité : "+u[1]+".", lignes:["!!~~"+cm+" + "+u[0]+"~~ : faux !!"] },
+      { dit:cm+" cm sur la carte, c’est "+reel+" "+u[1]+" en vrai.", lignes:[cm+" cm → {{"+reel+" "+u[1]+"}}"] });
+    else et.push(
+      { dit:"On cherche combien de cm font "+reel+" "+u[1]+" en vrai.", lignes:["? cm → "+reel+" "+u[1]] },
+      { dit:"On cherche combien de fois "+u[0]+" il y a dans "+reel+" : on divise.", lignes:["[["+reel+" ÷ "+u[0]+" = "+cm+"]]"] },
+      { dit:"Piège : ne pas soustraire, ni multiplier. On divise.", lignes:["!!~~"+reel+" − "+u[0]+"~~ : faux !!"] },
+      { dit:reel+" "+u[1]+" en vrai, c’est "+cm+" cm sur la carte.", lignes:[reel+" "+u[1]+" → {{"+cm+" cm}}"] });
+    return { titre:"Échelles et cartes", r:sens?reel:cm, etapes:et };
+  };
+  COMPLETER.tuto=function(h){
+    var c=h.choix([2,3,4,5,6,1.5,2.5]),l1=h.melange([1,2,3,4,5,6,8,10]).slice(0,4).sort(function(a,b){return a-b}),l2=l1.map(function(x){return A(x*c)});
+    var i=h.rnd(1,3),haut=h.choix([true,false]),ti=h.choix(TITRES),t1=l1.slice(),t2=l2.slice(),r;
+    if(haut){r=l1[i];t1[i]=null}else{r=l2[i];t2[i]=null}
+    return { titre:"Compléter un tableau", r:r, etapes:[
+      { dit:"C’est un tableau de proportionnalité. On cherche le nombre caché.", lignes:[tableau(t1,t2,ti)] },
+      { dit:"On prend une colonne complète : "+nb(l1[0])+" et "+nb(l2[0])+". On divise le bas par le haut.", lignes:[nb(l2[0])+" ÷ "+nb(l1[0])+" = [["+nb(c)+"]]"] },
+      { dit:"Le coefficient est "+nb(c)+" : on passe du haut au bas en multipliant par "+nb(c)+".", lignes:["haut × "+nb(c)+" = bas"] },
+      haut ? { dit:"Ici, on connaît le bas : on fait le chemin inverse, on divise par "+nb(c)+".", lignes:[nb(l2[i])+" ÷ "+nb(c)+" = "+nb(r)] }
+           : { dit:"Ici, on connaît le haut : on multiplie par "+nb(c)+".", lignes:[nb(l1[i])+" × "+nb(c)+" = "+nb(r)] },
+      { dit:"Piège : on n’ajoute pas le même nombre à chaque colonne !", lignes:["!!Toujours × "+nb(c)+", jamais « + »!!"] },
+      { dit:"Le nombre caché est "+nb(r)+".", lignes:["? = {{"+nb(r)+"}}"] } ] };
+  };
+  COEFFICIENT.tuto=function(h){
+    var c=h.choix([2,3,4,5,6,7,8,1.5,2.5,0.5]),l1=h.melange([2,3,4,5,6,8,10]).slice(0,3).sort(function(a,b){return a-b}),l2=l1.map(function(x){return A(x*c)});
+    return { titre:"Coefficient de proportionnalité", r:c, etapes:[
+      { dit:"On cherche par quel nombre on multiplie la 1re ligne pour obtenir la 2e.", lignes:[tableau(l1,l2,h.choix(TITRES))] },
+      { dit:"On prend une colonne et on divise le bas par le haut.", lignes:[nb(l2[0])+" ÷ "+nb(l1[0])+" = [["+nb(c)+"]]"] },
+      { dit:"On vérifie avec une autre colonne.", lignes:[nb(l1[1])+" × "+nb(c)+" = "+nb(l2[1])+" ✓"] },
+      { dit:"Piège : le coefficient n’est pas la différence entre les deux nombres.", lignes:["!!~~"+nb(l2[0])+" − "+nb(l1[0])+" = "+nb(A(l2[0]-l1[0]))+"~~!!"] },
+      { dit:"Le coefficient de proportionnalité est "+nb(c)+".", lignes:["Coefficient : {{"+nb(c)+"}}"] } ] };
+  };
+  EST_PROP.tuto=function(h){
+    var c=h.rnd(2,6),l1=h.melange([1,2,3,4,5,6,8,10]).slice(0,3).sort(function(a,b){return a-b}),l2=l1.map(function(x){return x*c}),oui=h.choix([true,false]),ajoute=false;
+    if(!oui){if(h.choix([true,false])){ajoute=true;l2=l1.map(function(x){return x+c*l1[0]-l1[0]})}else l2[2]+=h.choix([1,-1,c])}
+    var q=l2.map(function(y,i){return nb(y)+" ÷ "+l1[i]+" = "+(A(y/l1[i])===c?"[["+nb(c)+"]]":"!!"+nb(A(y/l1[i]))+"!!")});
+    return { titre:"Tableau de proportionnalité ou pas ?", etapes:[
+      { dit:"Est-ce un tableau de proportionnalité ?", lignes:[tableau(l1,l2,h.choix(TITRES))] },
+      { dit:"Méthode : dans chaque colonne, on divise le bas par le haut.", lignes:q },
+      { dit:oui?"On trouve toujours "+c+" : on multiplie toujours par le même nombre.":"On ne trouve pas toujours le même nombre.", lignes:[oui?"Toujours × "+c:"Pas toujours le même nombre"] },
+      { dit:ajoute?"Piège : ici on ajoute toujours "+(c*l1[0]-l1[0])+". Ajouter, ce n’est pas proportionnel !":"Piège : une seule colonne qui ne va pas, et ce n’est plus proportionnel.",
+        lignes:[ajoute?"!!+ "+(c*l1[0]-l1[0])+" partout : pas proportionnel!!":"!!Il faut vérifier TOUTES les colonnes!!"] },
+      { dit:oui?"Oui, c’est un tableau de proportionnalité.":"Non, ce n’est pas un tableau de proportionnalité.", lignes:["Réponse : {{"+(oui?"Oui":"Non")+"}}"] } ] };
+  };
+  // explication de chaque situation de SITUATIONS (même ordre)
+  var POURQUOI=["2 fois plus de baguettes coûtent 2 fois plus cher.","2 fois plus d’essence coûte 2 fois plus cher.","Périmètre = 4 × côté : si le côté double, le périmètre double.",
+    "Prix = 2 × nombre de tickets.","À vitesse constante, en 2 fois plus de temps, on va 2 fois plus loin.","2 fois plus de farine donne 2 fois plus de crêpes.",
+    "Roues = 2 × vélos.","Salaire = 12 × nombre d’heures.","À 20 ans, on ne mesure pas 2 fois plus qu’à 10 ans.","Deux personnes de même taille n’ont pas le même poids.",
+    "Réviser 2 fois plus ne donne pas une note 2 fois plus grande.","Si le côté double, l’aire est multipliée par 4, pas par 2.","À cause des 4 € de départ, 2 fois plus loin ne coûte pas 2 fois plus.",
+    "À 16 h, il ne fait pas 2 fois plus chaud qu’à 8 h.","Avec le produit offert, 3 produits ne coûtent pas 3 fois le prix d’un.","À 12 ans, on ne chausse pas 2 fois plus grand qu’à 6 ans."];
+  PROP_OU_PAS.tuto=function(h){
+    var j=h.rnd(0,SITUATIONS.length-1),s=SITUATIONS[j];
+    return { titre:"Proportionnel ou pas ?", etapes:[
+      { dit:"Ces deux grandeurs sont-elles proportionnelles ?", lignes:[s[0]] },
+      { dit:"Méthode : si l’une est multipliée par 2, l’autre est-elle aussi multipliée par 2 ?", lignes:["[[× 2 d’un côté → × 2 de l’autre ?]]"] },
+      { dit:POURQUOI[j], lignes:[POURQUOI[j]] },
+      { dit:"Piège : quand l’une augmente, l’autre peut augmenter sans être proportionnelle.", lignes:["!!« Augmenter ensemble » ne suffit pas : il faut « × 2 → × 2 »!!"] },
+      { dit:s[1]?"Oui, ces grandeurs sont proportionnelles.":"Non, ces grandeurs ne sont pas proportionnelles.", lignes:["Réponse : {{"+(s[1]?"Oui":"Non")+"}}"] } ] };
+  };
 
   FLASH.chapitre({
     titre: "Proportionnalité",

@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
 <script>
@@ -24,6 +25,8 @@
   function p(x){return x<0?"("+n(x)+")":n(x)}
   function rel(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
   // la bonne expression, puis des fausses toutes différentes (au plus 6 propositions)
+  function sg(x){return x<0?" − "+n(-x):" + "+n(x)}
+  function pgcd(a,b){return b?pgcd(b,a%b):a}
   function choix(bonne,fausses){var l=[bonne];fausses.forEach(function(f){if(l.indexOf(f)<0&&l.length<6)l.push(f)});return l}
 
   FLASH.chapitre({
@@ -39,6 +42,19 @@
 
       { groupe: "Réduire, calculer", nom: "Réduire une expression", image: "3x²+2x", types: [
         { nom: "Termes en x et nombres",
+          tuto: function(h){
+            var a,b,c,d;
+            do{a=rel(h,-9,9);b=rel(h,-9,9);c=rel(h,-9,9);d=rel(h,-9,9)}while(a+c===0||b+d===0);
+            var E=A.terme(a,1,true)+A.terme(b,0,false)+A.terme(c,1,false)+A.terme(d,0,false),r=A.lin(a+c,b+d);
+            return { titre: "Réduire : les x avec les x", r:r, etapes: [
+              { dit: "On veut réduire cette expression : l’écrire avec le moins de termes possible.", lignes: ["Réduis : "+O.nw(E)] },
+              { dit: "On repère les termes en x et les nombres seuls. On garde le signe devant chaque terme.",
+                lignes: ["Termes en x : [["+A.terme(a,1,true)+"]] et [["+A.terme(c,1,true)+"]]","Nombres : [["+n(b)+"]] et [["+n(d)+"]]"] },
+              { dit: "On ajoute les coefficients des x : "+n(a)+" et "+n(c)+".", lignes: [O.nw(n(a)+sg(c)+" = "+n(a+c))+" → "+O.nw(A.lin(a+c,0))] },
+              { dit: "On ajoute les nombres seuls : "+n(b)+" et "+n(d)+".", lignes: [O.nw(n(b)+sg(d)+" = "+n(b+d))] },
+              { dit: "Piège : on ne mélange jamais les x et les nombres. 3x + 2 ne fait pas 5x !", lignes: ["!!3x + 2 ≠ 5x!!"] },
+              { dit: "L’expression réduite est "+r+".", lignes: [O.nw(E)+" = {{"+O.nw(r)+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-9,9),b=rel(h,-9,9),c=rel(h,-9,9),d=rel(h,-9,9);
             if(a+c===0)c++;
@@ -47,6 +63,18 @@
                      correction: "x : "+n(a)+" "+(c<0?"− "+(-c):"+ "+c)+" = "+n(a+c)+" ; nombres : "+n(b)+" "+(d<0?"− "+(-d):"+ "+d)+" = "+n(b+d)+". Donc "+r+"." };
           } },
         { nom: "Avec des x²",
+          tuto: function(h){
+            var a,b,c,d;
+            do{a=rel(h,-6,6);b=rel(h,-9,9);c=rel(h,-6,6);d=rel(h,-9,9)}while(a+c===0||b+d===0);
+            var e1=A.poly([a,b,0]),e2=A.poly([c,d,0]),E=e1+" + "+(e2[0]==="−"?"("+e2+")":e2),r=A.poly([a+c,b+d,0]);
+            return { titre: "Réduire avec des x²", r:r, etapes: [
+              { dit: "On veut réduire cette expression qui contient des x² et des x.", lignes: ["Réduis : "+O.nw(E)] },
+              { dit: "On enlève les parenthèses : avec un + devant, rien ne change.", lignes: ["= "+O.nw(A.terme(a,2,true)+A.terme(b,1,false)+A.terme(c,2,false)+A.terme(d,1,false))] },
+              { dit: "On regroupe les x² ensemble : "+n(a)+" et "+n(c)+".", lignes: ["x² : "+O.nw(n(a)+sg(c)+" = "+n(a+c))+" → [["+O.nw(A.terme(a+c,2,true))+"]]"] },
+              { dit: "Puis les x ensemble : "+n(b)+" et "+n(d)+".", lignes: ["x : "+O.nw(n(b)+sg(d)+" = "+n(b+d))+" → [["+O.nw(A.terme(b+d,1,true))+"]]"] },
+              { dit: "Piège : x² et x sont différents. On ne les ajoute jamais entre eux.", lignes: ["!!x² + x ≠ 2x² et ≠ 2x!!"] },
+              { dit: "L’expression réduite est "+r+".", lignes: [O.nw(E)+" = {{"+O.nw(r)+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-6,6),b=rel(h,-9,9),c=rel(h,-6,6),d=rel(h,-9,9);
             if(a+c===0)c++;if(b+d===0)d++;
@@ -56,6 +84,20 @@
                      correction: "On regroupe les x² ("+n(a)+" + "+p(c)+" = "+n(a+c)+") et les x ("+n(b)+" + "+p(d)+" = "+n(b+d)+") : "+r+". On ne mélange jamais les x² et les x." };
           } },
         { nom: "Produits",
+          tuto: function(h){
+            var a=rel(h,-7,7),b=rel(h,-7,7),forme=h.choix([0,1]);
+            while(Math.abs(a)===1)a=rel(h,-7,7);
+            var E=n(a)+"x × "+p(b)+(forme?"x":""),r=forme?A.poly([a*b,0,0]):A.lin(a*b,0);
+            return { titre: "Réduire un produit", r:r, etapes: [
+              { dit: "On veut réduire ce produit.", lignes: ["Réduis : "+O.nw(E)] },
+              { dit: "Dans un produit, on peut changer l’ordre : les nombres d’un côté, les lettres de l’autre.",
+                lignes: ["= "+O.nw("[["+n(a)+" × "+p(b)+"]] × "+(forme?"[[x × x]]":"[[x]]"))] },
+              { dit: "On multiplie les nombres. Attention à la règle des signes.", lignes: [O.nw(n(a)+" × "+p(b)+" = "+n(a*b))] },
+              forme ? { dit: "On multiplie les lettres : x fois x, c’est x au carré.", lignes: [O.nw("x × x = x²")] }
+                    : { dit: "Il n’y a qu’un seul x : il reste x.", lignes: ["la lettre : x"] },
+              { dit: forme?"Piège : x × x = x², et pas 2x.":"Piège : il n’y a qu’un x, donc pas de x² ici.", lignes: [forme?"!!x × x = x² (pas 2x)!!":"!!Un seul x → pas de x²!!"] },
+              { dit: "Le produit réduit est "+r+".", lignes: [O.nw(E)+" = {{"+O.nw(r)+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-7,7),b=rel(h,-7,7),forme=h.choix([0,1]);
             var q=forme?n(a)+"x × "+p(b)+"x":n(a)+"x × "+p(b),r=forme?A.poly([a*b,0,0]):A.lin(a*b,0);
@@ -66,12 +108,35 @@
 
       { groupe: "Réduire, calculer", nom: "Calculer pour une valeur", image: "x = −2", types: [
         { nom: "a x + b avec x négatif",
+          tuto: function(h){
+            var a=rel(h,-9,9),b=rel(h,-12,12),x=rel(h,-6,-1);
+            while(Math.abs(a)===1)a=rel(h,-9,9);
+            var v=a*x+b;
+            return { titre: "Calculer pour une valeur négative", r:v, etapes: [
+              { dit: "On veut calculer "+A.lin(a,b)+" pour x = "+n(x)+".", lignes: ["Calcule "+O.nw(A.lin(a,b))+" pour "+O.nw("x = "+n(x))] },
+              { dit: n(a)+"x veut dire "+n(a)+" fois x. On remplace x par "+n(x)+", entre parenthèses.", lignes: [O.nw(n(a)+" × [["+p(x)+"]]"+sg(b))] },
+              { dit: "Piège : sans parenthèses, on confond le signe moins avec une soustraction.", lignes: ["!!x négatif → toujours entre parenthèses!!"] },
+              { dit: "On calcule d’abord la multiplication : "+n(a)+" fois "+p(x)+" = "+n(a*x)+".", lignes: ["= "+O.nw("[["+n(a*x)+"]]"+sg(b))] },
+              { dit: "Puis l’addition : "+n(a*x)+sg(b)+" = "+n(v)+".", lignes: ["= "+O.nw(n(v))] },
+              { dit: "Pour x = "+n(x)+", l’expression vaut "+n(v)+".", lignes: ["{{"+O.nw(A.lin(a,b)+" = "+n(v))+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-9,9),b=rel(h,-12,12),x=rel(h,-6,-1);
             return { q: "Calcule "+A.lin(a,b)+" pour x = "+n(x)+".", r:a*x+b, pieges:[-a*x+b,a+x+b,a*x-b],
                      correction: n(a)+" × "+p(x)+(b<0?" − "+(-b):" + "+b)+" = "+n(a*x)+(b<0?" − "+(-b):" + "+b)+" = "+n(a*x+b)+"." };
           } },
         { nom: "x² avec x négatif",
+          tuto: function(h){
+            var x=rel(h,-6,-2),k=h.choix([1,2,3,-1]),b=rel(h,-9,9);
+            var e=A.poly([k,0,b]),v=k*x*x+b,kx=k===1?"":k===-1?"−":n(k)+" × ";
+            return { titre: "Calculer x² pour x négatif", r:v, etapes: [
+              { dit: "On veut calculer "+e+" pour x = "+n(x)+".", lignes: ["Calcule "+O.nw(e)+" pour "+O.nw("x = "+n(x))] },
+              { dit: "On commence par x². x² veut dire x fois x.", lignes: [O.nw("x² = "+p(x)+" × "+p(x))] },
+              { dit: "Moins fois moins donne plus : le carré est positif.", lignes: [O.nw("x² = [["+(x*x)+"]]")] },
+              { dit: "Piège : x² n’est pas 2 fois x. Et un carré n’est jamais négatif.", lignes: ["!!"+O.nw(p(x)+"² = "+(x*x))+", pas "+O.nw(n(2*x))+" ni "+O.nw(n(-x*x))+"!!"] },
+              { dit: "On remplace x² par "+(x*x)+" dans l’expression et on calcule.", lignes: [O.nw(kx+(x*x)+sg(b)+" = "+(k===1||k===-1?"":n(k*x*x)+sg(b)+" = ")+n(v))] },
+              { dit: "Pour x = "+n(x)+", l’expression vaut "+n(v)+".", lignes: ["{{"+O.nw(e+" = "+n(v))+"}}"] } ] };
+          },
           gen: function(h){
             var x=rel(h,-6,-1),k=h.choix([1,2,3,-1]),b=rel(h,-9,9);
             var e=A.poly([k,0,b]),v=k*x*x+b;
@@ -82,6 +147,23 @@
 
       { groupe: "Développer, factoriser", nom: "Simple distributivité", image: "−3(x−2)", types: [
         { nom: "Développer k(a x + b)",
+          tuto: function(h){
+            var k=rel(h,-9,9),a=rel(h,-6,6),b=rel(h,-9,9);
+            while(Math.abs(k)===1)k=rel(h,-9,9);
+            var K=n(k),E=K+"("+A.lin(a,b)+")",r=A.lin(k*a,k*b);
+            var svg='<svg viewBox="0 0 300 80"><path d="M42 50 Q90 8 135 46" fill="none" stroke="#fbbf24" stroke-width="2.5"/>'+
+              '<path d="M42 50 Q150 -6 245 46" fill="none" stroke="#7fdca8" stroke-width="2.5"/>'+
+              '<text x="38" y="70" font-size="24" fill="#fff" text-anchor="middle">'+K+'</text>'+
+              '<text x="135" y="70" font-size="24" fill="#fbbf24" text-anchor="middle">('+A.lin(a,0)+'</text>'+
+              '<text x="245" y="70" font-size="24" fill="#7fdca8" text-anchor="middle">'+(b<0?"− "+(-b):"+ "+b)+')</text></svg>';
+            return { titre: "Développer k(ax + b)", r:r, etapes: [
+              { dit: "On veut développer "+E+" : transformer le produit en somme.", lignes: ["Développe : "+O.nw(E)] },
+              { dit: "On distribue "+K+" : il multiplie chaque terme de la parenthèse.", svg: svg, lignes: [O.nw(E+" = "+K+" × "+A.lin(a,0)+" + "+K+" × "+p(b))] },
+              { dit: "Premier terme : "+K+" fois "+A.lin(a,0)+" = "+A.lin(k*a,0)+".", lignes: [O.nw(K+" × "+A.lin(a,0)+" = [["+A.lin(k*a,0)+"]]")] },
+              { dit: "Deuxième terme : "+K+" fois "+p(b)+" = "+n(k*b)+". Règle des signes !", lignes: [O.nw(K+" × "+p(b)+" = [["+n(k*b)+"]]")] },
+              { dit: "Piège : on multiplie AUSSI le deuxième terme, pas seulement le premier.", lignes: ["!!"+K+" multiplie les deux termes!!"] },
+              { dit: "La forme développée est "+r+".", lignes: [O.nw(E)+" = {{"+O.nw(r)+"}}"] } ] };
+          },
           gen: function(h){
             var k=rel(h,-9,9),a=rel(h,-6,6),b=rel(h,-9,9);
             var q=(k===-1?"−":n(k))+"("+A.lin(a,b)+")",r=A.lin(k*a,k*b);
@@ -89,6 +171,24 @@
                      correction: n(k)+" × "+A.lin(a,0).replace(/^/,"")+" = "+A.lin(k*a,0)+" et "+n(k)+" × "+p(b)+" = "+n(k*b)+" : "+r+"." };
           } },
         { nom: "Supprimer des parenthèses",
+          tuto: function(h){
+            var a,b=rel(h,-9,9),c=rel(h,-9,9),moins=h.choix([true,true,false]);
+            do{a=rel(h,-8,8)}while(a===1||a===-1||(moins?1-a:1+a)===0);
+            if((moins?c-b:c+b)===0)c=c>0?c+1:c-1;
+            var inter=A.lin(1,c)+(moins?" − (":" + (")+A.lin(a,b)+")",sans=moins?A.lin(-a,-b):A.lin(a,b);
+            var deux=A.terme(1,1,true)+A.terme(c,0,false)+(sans[0]==="−"?" − "+sans.slice(1).replace(/^ /,""):" + "+sans);
+            var ca=moins?1-a:1+a,cb=moins?c-b:c+b,r=A.lin(ca,cb);
+            return { titre: moins?"Supprimer des parenthèses précédées de −":"Supprimer des parenthèses précédées de +", r:r, etapes: [
+              { dit: "On veut réduire cette expression. Regarde le signe devant la parenthèse.", lignes: ["Réduis : "+O.nw(inter)] },
+              moins ? { dit: "Un signe moins devant une parenthèse change le signe de CHAQUE terme à l’intérieur.", lignes: [O.nw("[[− ("+A.lin(a,b)+")]] = "+sans)] }
+                    : { dit: "Un signe plus devant une parenthèse : on l’enlève sans rien changer.", lignes: [O.nw("[[+ ("+A.lin(a,b)+")]] = + "+A.lin(a,b))] },
+              { dit: "On réécrit l’expression sans parenthèses.", lignes: ["= "+O.nw(deux)] },
+              { dit: "On regroupe les x : "+(moins?"1 − "+p(a):"1 + "+p(a))+" = "+n(ca)+". Puis les nombres : "+n(cb)+".",
+                lignes: [O.nw("x : "+(moins?"1 − "+p(a):"1 + "+p(a))+" = "+n(ca)), O.nw("nombres : "+n(c)+(moins?" − ":" + ")+p(b)+" = "+n(cb))] },
+              { dit: moins?"Piège : on change le signe de tous les termes, pas seulement du premier.":"Piège : seul un signe moins devant la parenthèse change les signes.",
+                lignes: [moins?"!!− change TOUS les signes!!":"!!+ devant : on ne change rien!!"] },
+              { dit: "L’expression réduite est "+r+".", lignes: [O.nw(inter)+" = {{"+O.nw(r)+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-8,8),b=rel(h,-9,9),c=rel(h,-9,9),moins=h.choix([true,false]);
             var q=A.lin(1,c)+(moins?" − (":" + (")+A.lin(a,b)+")",r=moins?A.lin(1-a,c-b):A.lin(1+a,c+b);
@@ -96,6 +196,19 @@
                      correction: moins?"Un signe − devant une parenthèse change le signe de chaque terme : − ("+A.lin(a,b)+") = "+A.lin(-a,-b)+". Donc "+r+".":"Un signe + devant une parenthèse : on l’enlève sans rien changer. Donc "+r+"." };
           } },
         { nom: "Factoriser",
+          tuto: function(h){
+            var k=h.rnd(2,9),a,b;
+            do{a=rel(h,-5,5);b=rel(h,-9,9)}while(pgcd(Math.abs(a),Math.abs(b))!==1||(Math.abs(a)===1&&Math.abs(b)===1));
+            var e=A.lin(k*a,k*b),r=k+"("+A.lin(a,b)+")";
+            return { titre: "Factoriser par un nombre", r:r, etapes: [
+              { dit: "On veut factoriser : écrire l’expression comme un produit.", lignes: ["Factorise : "+O.nw(e)] },
+              { dit: "On cherche un nombre qui divise les deux termes : "+n(k*a)+" et "+n(k*b)+". C’est "+k+".",
+                lignes: [O.nw(A.lin(k*a,0)+" = [["+k+"]] × "+A.lin(a,0)), O.nw(n(k*b)+" = [["+k+"]] × "+p(b))] },
+              { dit: "On écrit "+k+" comme facteur commun dans chaque terme.", lignes: ["= "+O.nw("[["+k+"]] × "+A.lin(a,0)+" + [["+k+"]] × "+p(b))] },
+              { dit: "On met "+k+" devant et ce qui reste entre parenthèses.", lignes: ["= "+O.nw(k+"("+A.lin(a,b)+")")] },
+              { dit: "Astuce : on vérifie en développant. On doit retrouver l’expression de départ.", lignes: ["!!"+O.nw(k+" × "+A.lin(a,0)+" = "+A.lin(k*a,0))+" et "+O.nw(k+" × "+p(b)+" = "+n(k*b))+" ✓!!"] },
+              { dit: "La forme factorisée est "+r+".", lignes: [O.nw(e)+" = {{"+O.nw(r)+"}}"] } ] };
+          },
           gen: function(h){
             var k=h.rnd(2,9),a=rel(h,-5,5),b=rel(h,-9,9);
             if(Math.abs(a)===1&&Math.abs(b)===1)b=2;
@@ -104,6 +217,16 @@
                      correction: k+" est un facteur commun : "+e+" = "+k+" × "+A.lin(a,0)+" + "+k+" × "+p(b)+" = "+r+"." };
           } },
         { nom: "Factoriser par x",
+          tuto: function(h){
+            var a=rel(h,-9,9),b=rel(h,-9,9),e=A.poly([a,b,0]),r="x("+A.lin(a,b)+")";
+            return { titre: "Factoriser par x", r:r, etapes: [
+              { dit: "On veut factoriser "+e+" : l’écrire comme un produit.", lignes: ["Factorise : "+O.nw(e)] },
+              { dit: "x² veut dire x fois x. On écrit chaque terme comme un produit.", lignes: [O.nw(A.terme(a,2,true)+" = "+A.lin(a,0)+" × [[x]]"), O.nw(A.terme(b,1,true)+" = "+n(b)+" × [[x]]")] },
+              { dit: "Le facteur commun est x : il est dans les deux termes.", lignes: ["= "+O.nw("[[x]] × "+A.lin(a,0)+(b<0?" − ":" + ")+"[[x]] × "+Math.abs(b))] },
+              { dit: "On met x devant et ce qui reste entre parenthèses.", lignes: ["= "+O.nw(r)] },
+              { dit: "Piège : x² = x × x. Après avoir sorti un x, il reste un x dans la parenthèse.", lignes: ["!!x² ÷ x = x (il reste un x)!!"] },
+              { dit: "La forme factorisée est "+r+".", lignes: [O.nw(e)+" = {{"+O.nw(r)+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-9,9),b=rel(h,-9,9),e=A.poly([a,b,0]),r="x("+A.lin(a,b)+")";
             return { q: "Factorise : "+O.nw(e), choix:choix(r,["x("+A.lin(a,0)+" + "+b+"x)","x²("+A.lin(a,b)+")",A.lin(a,0)+"(x + "+n(b)+")","2x("+A.lin(a,b)+")"]), r:r, large:true,
@@ -113,6 +236,22 @@
 
       { groupe: "Développer, factoriser", nom: "Double distributivité (en étapes)", affiche: "Double distributivité · en étapes", nb: 8, image: "(x+2)(x+3)", types: [
         { nom: "(a x + b)(c x + d)",
+          tuto: function(h){
+            var a=h.choix([1,1,2,3,-1]),c=h.choix([1,1,2,-2]),b=rel(h,-7,7),d=rel(h,-7,7);
+            if(a*d+b*c===0)d+=d>0?1:-1;
+            var ax=A.lin(a,0),cx=A.lin(c,0),pc=cx[0]==="−"?"("+cx+")":cx,E="("+A.lin(a,b)+")("+A.lin(c,d)+")";
+            var quatre=A.terme(a*c,2,true)+A.terme(a*d,1,false)+A.terme(b*c,1,false)+A.terme(b*d,0,false),r=A.poly([a*c,a*d+b*c,b*d]);
+            return { titre: "Double distributivité", r:r, etapes: [
+              { dit: "On veut développer et réduire ce produit de deux parenthèses.", lignes: ["Développe et réduis : "+O.nw(E)] },
+              { dit: "Chaque terme de la 1re parenthèse multiplie chaque terme de la 2e : 4 produits.",
+                lignes: [O.nw("[["+ax+"]] × "+pc+" = "+A.terme(a*c,2,true))+" ; "+O.nw("[["+ax+"]] × "+p(d)+" = "+A.lin(a*d,0))] },
+              { dit: "Puis on fait de même avec "+n(b)+".",
+                lignes: [O.nw("[["+p(b)+"]] × "+pc+" = "+A.lin(b*c,0))+" ; "+O.nw("[["+p(b)+"]] × "+p(d)+" = "+n(b*d))] },
+              { dit: "On écrit les 4 termes avec leurs signes.", lignes: ["= "+O.nw(quatre)] },
+              { dit: "On réduit : on regroupe les termes en x. "+n(a*d)+" et "+n(b*c)+" donnent "+n(a*d+b*c)+".", lignes: [O.nw(A.lin(a*d,0)+A.terme(b*c,1,false)+" = "+A.lin(a*d+b*c,0))] },
+              { dit: "Piège : il faut bien 4 produits. N’oublie pas les deux du milieu !", lignes: ["!!4 produits, pas 2!!"] },
+              { dit: "La forme développée réduite est "+r+".", lignes: [O.nw(E)+" = {{"+O.nw(r)+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.choix([1,1,2,3,-1]),c=h.choix([1,1,2,-2]),b=rel(h,-7,7),d=rel(h,-7,7);
             if(a*d+b*c===0)d+=d>0?1:-1;
