@@ -232,10 +232,10 @@
     var et=[{dit:"Un nombre compris entre deux autres : plus grand que le premier et plus petit que le second.",lignes:["Quel nombre est compris entre "+nb(bas)+" et "+nb(haut)+" ?"],efface:true,duree:5}];
     if(entre1){
       et.push({dit:"On écrit les deux entiers avec un zéro après la virgule : "+e+",0 et "+(e+1)+",0.",lignes:[nbG(bas,1)+" et "+nbG(haut,1)],duree:4});
-      et.push({dit:"Entre les deux, il y a "+nb(A(e+.1))+" ; "+nb(A(e+.2))+" ; … ; "+nb(A(e+.9))+".",lignes:[O.nw(nb(e)+" &lt; "+nb(A(e+.1))+" &lt; "+nb(A(e+.2))+" &lt; … &lt; "+nb(A(e+.9))+" &lt; "+nb(e+1))],svg:seg(bas,haut,bonne,{n:10}),duree:5});
+      et.push({dit:"Entre les deux, il y a "+nb(A(e+.1))+" ; "+nb(A(e+.2))+" ; … ; "+nb(A(e+.9))+".",lignes:[(nb(e)+" &lt; "+nb(A(e+.1))+" &lt; "+nb(A(e+.2))+" &lt; … &lt; "+nb(A(e+.9))+" &lt; "+nb(e+1))],svg:seg(bas,haut,bonne,{n:10}),duree:5});
     }else{
       et.push({dit:"Astuce : on ajoute un zéro à la fin. Ça ne change pas les nombres.",lignes:[nb(bas)+" = "+nbG(bas,2)+" et "+nb(haut)+" = "+nbG(haut,2)],duree:5});
-      et.push({dit:"Entre "+nbD(bas,2)+" et "+nbD(haut,2)+", il y a "+nb(A(bas+.01))+" ; "+nb(A(bas+.02))+" ; … ; "+nb(A(bas+.09))+".",lignes:[O.nw(nbD(bas,2)+" &lt; "+nb(A(bas+.01))+" &lt; "+nb(A(bas+.02))+" &lt; … &lt; "+nb(A(bas+.09))+" &lt; "+nbD(haut,2))],svg:seg(bas,haut,bonne,{n:10}),duree:6});
+      et.push({dit:"Entre "+nbD(bas,2)+" et "+nbD(haut,2)+", il y a "+nb(A(bas+.01))+" ; "+nb(A(bas+.02))+" ; … ; "+nb(A(bas+.09))+".",lignes:[(nbD(bas,2)+" &lt; "+nb(A(bas+.01))+" &lt; "+nb(A(bas+.02))+" &lt; … &lt; "+nb(A(bas+.09))+" &lt; "+nbD(haut,2))],svg:seg(bas,haut,bonne,{n:10}),duree:6});
     }
     et.push({dit:"Il y a toujours des nombres entre deux décimaux différents.",lignes:["!!Entre "+nb(bas)+" et "+nb(haut)+", il n’y a pas « rien » : il y a même une infinité de nombres.!!"],duree:4});
     et.push({dit:"On en choisit un, par exemple "+nb(bonne)+".",lignes:["{{"+O.nw(nb(bas)+" &lt; "+nb(bonne)+" &lt; "+nb(haut))+"}}"],duree:4});

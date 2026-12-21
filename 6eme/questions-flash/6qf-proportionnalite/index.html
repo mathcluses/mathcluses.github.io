@@ -54,8 +54,8 @@
   var RECETTE={ nom:"Recette", gen:function(h){
     var pers=h.choix([2,4,6]),k=h.choix([2,3,.5]),ing=h.choix([["g de farine",[100,150,200,250]],["œufs",[2,3,4]],["cL de lait",[20,25,30,50]],["g de sucre",[50,60,80,100]]]);
     var q=h.choix(ing[1]),n=pers*k;if(!Number.isInteger(q*k)){k=2;n=pers*2}
-    return {q:"Pour "+pers+" personnes, il faut "+q+" "+ing[0]+". Combien en faut-il pour "+n+" personnes ?",r:q*k,pieges:[q+(n-pers),q*k+pers,q*n],
-            correction:n+" personnes, c’est "+(k<1?"2 fois moins":k+" fois plus")+" que "+pers+" : "+q+(k<1?" ÷ 2":" × "+k)+" = "+(q*k)+" "+ing[0]+"."};
+    return {q:"Pour "+pers+" personnes, il faut "+q+" "+ing[0]+". Combien en faut-il pour "+n+(n>1?" personnes ?":" personne ?"),r:q*k,pieges:[q+(n-pers),q*k+pers,q*n],
+            correction:n+(n>1?" personnes":" personne")+", c’est "+(k<1?"2 fois moins":k+" fois plus")+" que "+pers+" : "+q+(k<1?" ÷ 2":" × "+k)+" = "+(q*k)+" "+ing[0]+"."};
   }};
 
   // ---------- Tableaux ----------
