@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
 <script src="../../../6eme/questions-flash/commun/resolution.js"></script>
@@ -29,6 +30,30 @@
   // « x = 3 ou x = −4 » (solutions rangées dans l'ordre croissant)
   function sols(a,b){if(a===b)return "x = "+R.ecr(R.red(a),true);var u=a[0]/a[1],v=b[0]/b[1];if(u>v){var t=a;a=b;b=t}return "x = "+R.ecr(R.red(a),true)+" ou x = "+R.ecr(R.red(b),true)}
 
+  // ----- pour les TUTOS (commun/tuto-video.js) -----
+  function sg(b){return b<0?" − "+n(-b):" + "+n(b)}          // « + 5 » ou « − 5 »
+  function fr(num,den){return R.ecr(R.red([num,den]),true)}  // fraction simplifiée (ou entier)
+  function frT(num,den){var f=R.red([num,den]);return f[1]===1?n(f[0]):(f[0]<0?"moins ":"")+Math.abs(f[0])+" sur "+f[1]}   // pour les sous-titres
+  // résolution de a x + b = c x + d, expliquée en étapes
+  function tutoEq(a,b,c,d,titre,intro,piege){
+    var A1=a-c,D1=d-b,et=[{dit:intro||"On veut résoudre "+A.eq(a,b,c,d)+". On cherche la valeur de x.",lignes:[A.eq(a,b,c,d)]}];
+    if(c!==0)et.push({dit:"On regroupe les x à gauche : on "+(c>0?"enlève "+A.lin(c,0):"ajoute "+A.lin(-c,0))+" des deux côtés.",
+      lignes:["[["+(c>0?"− "+A.lin(c,0):"+ "+A.lin(-c,0))+"]] des deux côtés","⇔ "+A.eq(A1,b,0,d)]});
+    if(b!==0)et.push({dit:"On isole les x : on "+(b>0?"enlève "+b:"ajoute "+(-b))+" des deux côtés : "+n(d)+sg(-b)+" = "+n(D1)+".",
+      lignes:["[["+(b>0?"− "+b:"+ "+(-b))+"]] des deux côtés","⇔ "+A.eq(A1,0,0,D1)]});
+    if(A1!==1)et.push({dit:"On divise les deux côtés par "+n(A1)+", le nombre devant x.",
+      lignes:["[[÷ "+p(A1)+"]] des deux côtés","⇔ x = "+O.frac(n(D1),n(A1))]});
+    piege=piege||["Piège : ce qu’on fait d’un côté, on le fait toujours de l’autre côté.","Même opération des deux côtés"];
+    et.push({dit:piege[0],lignes:["!!"+piege[1]+"!!"]});
+    var fin=[],ent=D1%A1===0;
+    if(ent){var s=D1/A1;fin.push("Vérif : "+n(a)+" × "+p(s)+sg(b)+" = "+n(a*s+b)+(c===0?" ✓":" et "+n(c)+" × "+p(s)+sg(d)+" = "+n(c*s+d)))}
+    fin.push("x = {{"+fr(D1,A1)+"}}");
+    et.push({dit:(ent?"On vérifie : les deux côtés sont égaux. ":"")+"La solution est x = "+frT(D1,A1)+".",lignes:fin});
+    return {titre:titre,etapes:et};
+  }
+  // (x + a) écrit proprement
+  function fx(a){return "(x"+sg(a)+")"}
+
   FLASH.chapitre({
     niveau: "3e",
     titre: "Équations et mise en équations",
@@ -42,6 +67,16 @@
 
       { groupe: "Rappels", nom: "Calculer avec x", image: "4x + 5x", types: [
         { nom: "Additionner des x",
+          tuto: function(h){
+            var a=rel(h,-9,9),b,s;do{b=rel(h,-9,9);s=a+b}while(s===0);
+            var q=A.lin(a,0)+(b<0?" − "+A.lin(-b,0):" + "+A.lin(b,0)),r=A.lin(s,0);
+            return { titre:"Additionner des x", r:r, etapes:[
+              { dit:"On veut réduire "+q+".", lignes:[q] },
+              { dit:A.lin(a,0)+", c’est "+n(a)+" fois x. On compte combien de x on a en tout.", lignes:["[["+n(a)+"]] x"+(b<0?" − [["+n(-b)+"]] x":" + [["+n(b)+"]] x")] },
+              { dit:"On additionne les nombres devant x : "+n(a)+sg(b)+" = "+n(s)+".", lignes:[n(a)+sg(b)+" = [["+n(s)+"]]"] },
+              { dit:"Piège : on garde x, pas x². Des x plus des x, ça donne encore des x.", lignes:["!!x + x = 2x, pas x²!!"] },
+              { dit:"Donc "+q+" = "+r+".", lignes:[q+" = {{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-9,9),b=rel(h,-9,9);if(a+b===0)b++;
             var q=A.lin(a,0)+(b<0?" − "+A.lin(-b,0):" + "+A.lin(b,0)),r=A.lin(a+b,0);
@@ -49,12 +84,34 @@
                      correction: n(a)+" "+(b<0?"− "+(-b):"+ "+b)+" = "+n(a+b)+", donc "+r+"." };
           } },
         { nom: "Multiplier des x",
+          tuto: function(h){
+            var a=rel(h,-6,6),b=rel(h,-6,6);while(Math.abs(a)===1)a=rel(h,-6,6);
+            var q=A.lin(a,0)+" × "+(b<0?"("+A.lin(b,0)+")":A.lin(b,0)),r=A.poly([a*b,0,0]);
+            return { titre:"Multiplier des x", r:r, etapes:[
+              { dit:"On veut réduire "+q+".", lignes:[q] },
+              { dit:"On multiplie les nombres entre eux, et les x entre eux.", lignes:["("+n(a)+" × "+p(b)+") × (x × x)"] },
+              { dit:"Les nombres : "+n(a)+" × "+p(b)+" = "+n(a*b)+". Attention à la règle des signes.", lignes:[n(a)+" × "+p(b)+" = [["+n(a*b)+"]]"] },
+              { dit:"Les lettres : x × x = x², qu’on lit « x au carré ».", lignes:["x × x = [[x²]]"] },
+              { dit:"Piège : x × x ne fait pas 2x. 2x, c’est x + x.", lignes:["!!x × x = x² mais x + x = 2x!!"] },
+              { dit:"Donc "+q+" = "+r+".", lignes:[q+" = {{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-6,6),b=rel(h,-6,6),q=A.lin(a,0)+" × "+(b<0?"("+A.lin(b,0)+")":A.lin(b,0)),r=A.poly([a*b,0,0]);
             return { q: "Réduis : "+O.nw(q), choix:choix(r,[A.lin(a*b,0),A.poly([a+b,0,0]),A.poly([-a*b,0,0]),A.lin(a+b,0)]), r:r,
                      correction: n(a)+" × "+p(b)+" = "+n(a*b)+" et x × x = x² : "+r+"." };
           } },
         { nom: "Distributivité simple",
+          tuto: function(h){
+            var k=rel(h,-6,6);while(k===1||k===-1)k=rel(h,-6,6);var a=rel(h,-6,6),b=rel(h,-9,9);
+            var q=n(k)+"("+A.lin(a,b)+")",r=A.lin(k*a,k*b);
+            return { titre:"Développer k(ax + b)", r:r, etapes:[
+              { dit:"On veut développer "+q+" : enlever les parenthèses.", lignes:[q] },
+              { dit:"On multiplie "+n(k)+" par chaque terme de la parenthèse.", lignes:["[["+n(k)+"]] × "+A.lin(a,0)+" + [["+n(k)+"]] × "+p(b)] },
+              { dit:"Premier terme : "+n(k)+" × "+A.lin(a,0)+" = "+A.lin(k*a,0)+".", lignes:[n(k)+" × "+(a<0?"("+A.lin(a,0)+")":A.lin(a,0))+" = [["+A.lin(k*a,0)+"]]"] },
+              { dit:"Deuxième terme : "+n(k)+" × "+p(b)+" = "+n(k*b)+".", lignes:[n(k)+" × "+p(b)+" = [["+n(k*b)+"]]"] },
+              { dit:"Piège : on n’oublie pas de multiplier le 2e terme, et on applique la règle des signes.", lignes:["!!Chaque terme est multiplié !!"] },
+              { dit:"Donc "+q+" = "+r+".", lignes:[q+" = {{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var k=rel(h,-6,6);while(k===1)k=rel(h,-6,6);var a=rel(h,-6,6),b=rel(h,-9,9),avecX=h.choix([false,false,true]);
             var q=(avecX?A.lin(k,0):(k===-1?"−":n(k)))+"("+A.lin(a,b)+")",r=avecX?A.poly([k*a,k*b,0]):A.lin(k*a,k*b);
@@ -63,6 +120,27 @@
                      correction: "On multiplie chaque terme de la parenthèse par "+(avecX?A.lin(k,0):n(k))+" (règle des signes) : "+r+"." };
           } },
         { nom: "Factorisation simple",
+          tuto: function(h){
+            var a=h.rnd(1,6),b=rel(h,-9,9);if(a===1&&Math.abs(b)===1)b=2;
+            if(h.choix([0,1])){
+              var e=A.poly([a,b,0]),r="x("+A.lin(a,b)+")";
+              return { titre:"Factoriser par x", r:r, etapes:[
+                { dit:"On veut factoriser "+e+" : l’écrire comme un produit.", lignes:[e] },
+                { dit:"On écrit chaque terme comme un produit, pour voir ce qu’ils ont en commun.", lignes:[(a===1?"":n(a)+" × ")+"[[x]] × x"+(b<0?" − ":" + ")+n(Math.abs(b))+" × [[x]]"] },
+                { dit:"x est dans les deux termes : c’est le facteur commun.", lignes:["Facteur commun : [[x]]"] },
+                { dit:"On le met devant, et on écrit dans la parenthèse ce qui reste.", lignes:["x × ("+A.lin(a,b)+")"] },
+                { dit:"Astuce : on vérifie en redéveloppant. On doit retrouver "+e+".", lignes:["!!x("+A.lin(a,b)+") = "+e+" ✓!!"] },
+                { dit:"Donc "+e+" = x("+A.lin(a,b)+").", lignes:[e+" = {{"+r+"}}"] } ] };
+            }
+            var k=h.rnd(2,9),e2=A.lin(k*a,k*b),r2=k+"("+A.lin(a,b)+")";
+            return { titre:"Factoriser par un nombre", r:r2, etapes:[
+              { dit:"On veut factoriser "+e2+" : l’écrire comme un produit.", lignes:[e2] },
+              { dit:"On cherche un nombre qui divise "+(k*a)+" et "+Math.abs(k*b)+" : "+k+".", lignes:[(k*a)+" = [["+k+"]] × "+a+"   et   "+Math.abs(k*b)+" = [["+k+"]] × "+Math.abs(b)] },
+              { dit:"On écrit chaque terme avec ce facteur commun "+k+".", lignes:["[["+k+"]] × "+A.lin(a,0)+(b<0?" − ":" + ")+"[["+k+"]] × "+Math.abs(b)] },
+              { dit:"On met "+k+" devant, et ce qui reste dans la parenthèse.", lignes:[k+" × ("+A.lin(a,b)+")"] },
+              { dit:"Astuce : on vérifie en redéveloppant. On doit retrouver "+e2+".", lignes:["!!"+r2+" = "+e2+" ✓!!"] },
+              { dit:"Donc "+e2+" = "+r2+".", lignes:[e2+" = {{"+r2+"}}"] } ] };
+          },
           gen: function(h){
             var forme=h.choix([0,1]),k=forme?1:h.rnd(2,9),a=h.rnd(1,6),b=rel(h,-9,9);
             if(Math.abs(a)===1&&Math.abs(b)===1)b=2;
@@ -89,11 +167,22 @@
 
       { groupe: "Équations", nom: "Équations du 1er degré (en étapes)", affiche: "ax + b = cx + d · en étapes", nb: 6, image: "4x+8=18", types: [
         { nom: "a x + b = c",
+          tuto: function(h){
+            var a,b=rel(h,-15,15),x=rel(h,-8,10);do{a=rel(h,-9,9)}while(a===1);
+            return tutoEq(a,b,0,a*x+b,"Résoudre a x + b = c",null,
+              a<0?["Piège : on divise par "+n(a)+", avec son signe moins.","On divise par "+n(a)+", pas par "+(-a)]:["Piège : on s’occupe d’abord du "+n(b)+", puis on divise. Pas l’inverse !","D’abord ± , ensuite ÷"]);
+          },
           gen: function(h){
             var a=rel(h,-9,9),b=rel(h,-15,15),x=rel(h,-8,10);if(a===1)a=3;
             return R.question(A.eq(a,b,0,a*x+b),A.etapesEquation(a,b,0,a*x+b),"Résous :");
           } },
         { nom: "a x + b = c x + d",
+          tuto: function(h){
+            var a=h.rnd(2,9),c=rel(h,-6,8),b=rel(h,-12,12),x=rel(h,-6,8);
+            if(a===c||a-c===1)a=c+2+h.rnd(0,3);
+            return tutoEq(a,b,c,(a-c)*x+b,"Résoudre a x + b = c x + d",null,
+              c<0?["Piège : pour enlever "+A.lin(c,0)+", on ajoute "+A.lin(-c,0)+" des deux côtés.","Enlever "+A.lin(c,0)+" = ajouter "+A.lin(-c,0)]:["Piège : "+A.lin(a,0)+" − "+A.lin(c,0)+" = "+A.lin(a-c,0)+", pas "+A.lin(a+c,0)+".",A.lin(a,0)+" − "+A.lin(c,0)+" = "+A.lin(a-c,0)]);
+          },
           gen: function(h){
             var a=h.rnd(2,9),c=rel(h,-6,8),b=rel(h,-12,12),x=rel(h,-6,8);
             if(a===c||a-c===1)a=c+2+h.rnd(0,3);
@@ -105,17 +194,47 @@
       // « Je résous à ma façon » : l'élève choisit lui-même ce qu'il fait aux deux membres (commun/resolution.js)
       { groupe: "Équations", nom: "Je résous à ma façon", affiche: "À ma façon", nb: 5, image: "÷3 ⇔ x", types: [
         { nom: "a x + b = d", horsTest: true,
+          tuto: function(h){
+            var a,b=rel(h,-15,15),x=rel(h,-8,10);do{a=rel(h,-9,9)}while(a===1||a===-1);
+            return tutoEq(a,b,0,a*x+b,"Je choisis mes opérations","C’est toi qui choisis quoi faire aux deux membres de "+A.eq(a,b,0,a*x+b)+". Le but : x tout seul.",
+              ["Piège : on ne divise pas tout de suite. On "+(b>0?"enlève d’abord "+b:"ajoute d’abord "+(-b))+".","D’abord "+(b>0?"− "+b:"+ "+(-b))+", ensuite ÷"]);
+          },
           gen: function(h){ var a=rel(h,-9,9),b=rel(h,-15,15),x=rel(h,-8,10);if(a===1||a===-1)a=3*a; return RESOUDRE.question(a,b,0,a*x+b); } },
         { nom: "a x + b = c x + d", horsTest: true,
+          tuto: function(h){
+            var c=h.rnd(1,7),a=c+h.rnd(2,5),b=rel(h,-12,12),x=rel(h,-7,9);
+            return tutoEq(a,b,c,(a-c)*x+b,"Des x des deux côtés","Pour "+A.eq(a,b,c,(a-c)*x+b)+", on choisit d’abord d’enlever les x d’un côté.",
+              ["Astuce : on enlève le plus petit nombre de x ("+A.lin(c,0)+") : il reste des x positifs.","Astuce : enlever le moins de x possible"]);
+          },
           gen: function(h){ var c=h.rnd(1,7),a=c+h.rnd(1,5),b=rel(h,-12,12),x=rel(h,-7,9); return RESOUDRE.question(a,b,c,(a-c)*x+b); } },
         { nom: "Avec des nombres négatifs", horsTest: true,
+          tuto: function(h){
+            var a,c;do{a=rel(h,-9,9);c=rel(h,-9,9)}while(a===c||a-c===1||(a>0&&c>=0));var b=rel(h,-12,12),x=rel(h,-8,8);
+            return tutoEq(a,b,c,(a-c)*x+b,"Équation avec des négatifs",null,
+              ["Piège : enlever un nombre négatif, c’est ajouter son opposé. Attention aux signes.","Enlever −5 = ajouter 5"]);
+          },
           gen: function(h){ var a,c;do{a=rel(h,-9,9);c=rel(h,-9,9)}while(a===c||(a>0&&c>=0)); var b=rel(h,-12,12),x=rel(h,-8,8); return RESOUDRE.question(a,b,c,(a-c)*x+b); } },
         { nom: "Solution fractionnaire", horsTest: true,
+          tuto: function(h){
+            var a,c,b,d;do{a=rel(h,-9,9);c=h.choix([0,0,rel(h,-6,6)]);b=rel(h,-12,12);d=rel(h,-15,15)}while(a===c||Math.abs(a-c)<2||(d-b)%(a-c)===0);
+            return tutoEq(a,b,c,d,"Une solution en fraction",null,
+              ["Piège : la division ne tombe pas juste ? On garde une fraction, simplifiée si possible.","Pas de valeur approchée : une fraction"]);
+          },
           gen: function(h){ var a,c,b,d;do{a=rel(h,-9,9);c=h.choix([0,0,rel(h,-6,6)]);b=rel(h,-12,12);d=rel(h,-15,15)}while(a===c||Math.abs(a-c)<2||(d-b)%(a-c)===0); return RESOUDRE.question(a,b,c,d); } }
       ]},
 
       { groupe: "Équations", nom: "Est-ce une solution ?", image: "x = 3 ?", types: [
         { nom: "Tester un nombre",
+          tuto: function(h){
+            var a=rel(h,-6,6),b=rel(h,-9,9),c=rel(h,-6,6),x=rel(h,-5,5);if(a===c)c++;
+            var d=(a-c)*x+b,t=h.choix([x,x,x+1,-x]),g=a*t+b,dr=c*t+d,ok=g===dr;
+            return { titre:"Tester si un nombre est solution", r:ok?"oui":"non", etapes:[
+              { dit:"x = "+n(t)+" est-il solution de "+A.eq(a,b,c,d)+" ?", lignes:[A.eq(a,b,c,d)+"   avec x = [["+n(t)+"]]"] },
+              { dit:"On remplace x par "+n(t)+" dans le membre de gauche, et on calcule.", lignes:["Gauche : "+n(a)+" × "+p(t)+sg(b)+" = "+n(a*t)+sg(b)+" = [["+n(g)+"]]"] },
+              { dit:"Puis on remplace x par "+n(t)+" dans le membre de droite.", lignes:["Droite : "+n(c)+" × "+p(t)+sg(d)+" = "+n(c*t)+sg(d)+" = [["+n(dr)+"]]"] },
+              { dit:"Piège : un nombre négatif se met entre parenthèses, et on multiplie avant d’ajouter.", lignes:["!!× avant + et −!!"] },
+              { dit:ok?"Les deux membres sont égaux : "+n(t)+" est solution.":"Les deux membres sont différents : "+n(t)+" n’est pas solution.", lignes:[n(g)+(ok?" = ":" ≠ ")+n(dr)+" → {{"+(ok?"oui":"non")+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-6,6),b=rel(h,-9,9),c=rel(h,-6,6),x=rel(h,-5,5);
             if(a===c)c++;
@@ -124,6 +243,17 @@
                      correction: "À gauche : "+n(a)+" × "+p(t)+(b<0?" − "+(-b):" + "+b)+" = "+n(g)+". À droite : "+n(c)+" × "+p(t)+(d<0?" − "+(-d):" + "+d)+" = "+n(dr)+". "+(g===dr?"Égal : oui.":"Différent : non.") };
           } },
         { nom: "Tester dans une équation produit",
+          tuto: function(h){
+            var a=rel(h,-9,9),b=rel(h,-9,9);if(a===b)b++;
+            var t=h.choix([-a,-b,a,b+1]),v=(t+a)*(t+b),ok=v===0,e=fx(a)+fx(b)+" = 0";
+            return { titre:"Tester dans une équation produit", r:ok?"oui":"non", etapes:[
+              { dit:"x = "+n(t)+" est-il solution de "+e+" ?", lignes:[e+"   avec x = [["+n(t)+"]]"] },
+              { dit:"On remplace x par "+n(t)+" dans chaque parenthèse.", lignes:["("+n(t)+sg(a)+") × ("+n(t)+sg(b)+")"] },
+              { dit:"On calcule chaque facteur : "+n(t+a)+" et "+n(t+b)+".", lignes:["= [["+n(t+a)+"]] × [["+p(t+b)+"]]"] },
+              { dit:"Puis le produit : "+n(t+a)+" × "+p(t+b)+" = "+n(v)+".", lignes:["= "+n(v)] },
+              { dit:"Astuce : un produit vaut 0 seulement si un des facteurs vaut 0.", lignes:["!!Un facteur nul → produit nul!!"] },
+              { dit:ok?"On trouve 0 : "+n(t)+" est solution.":"On ne trouve pas 0 : "+n(t)+" n’est pas solution.", lignes:[n(v)+(ok?" = 0":" ≠ 0")+" → {{"+(ok?"oui":"non")+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-9,9),b=rel(h,-9,9);if(a===b)b++;
             var t=h.choix([-a,-b,a,b+1]),v=(t+a)*(t+b);
@@ -134,6 +264,17 @@
 
       { groupe: "Équations produits", nom: "Équations produits", image: "a × b = 0", types: [
         { nom: "(x + a)(x + b) = 0",
+          tuto: function(h){
+            var a=rel(h,-9,9),b=rel(h,-9,9);if(a===b)b=-b||1;
+            var e=fx(a)+fx(b)+" = 0",bon=sols([-a,1],[-b,1]);
+            return { titre:"Résoudre une équation produit", r:bon, etapes:[
+              { dit:"On veut résoudre "+e+". C’est un produit égal à 0.", lignes:[e] },
+              { dit:"Règle : si un produit est nul, alors l’un au moins de ses facteurs est nul.", lignes:["[[A × B = 0]] ⇔ A = 0 ou B = 0"] },
+              { dit:"Donc x"+sg(a)+" = 0, ou x"+sg(b)+" = 0.", lignes:["x"+sg(a)+" = 0   ou   x"+sg(b)+" = 0"] },
+              { dit:"On résout chaque petite équation.", lignes:["x = [["+n(-a)+"]]   ou   x = [["+n(-b)+"]]"] },
+              { dit:"Piège : x"+sg(a)+" = 0 donne x = "+n(-a)+". On change le signe !", lignes:["!!x"+sg(a)+" = 0 → x = "+n(-a)+", pas "+n(a)+"!!"] },
+              { dit:"L’équation a deux solutions : "+n(-a)+" et "+n(-b)+".", lignes:["{{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-9,9),b=rel(h,-9,9);if(a===b)b=-b||1;
             var bon=sols([-a,1],[-b,1]);
@@ -142,6 +283,18 @@
                      correction: "Si a × b = 0, alors a = 0 ou b = 0. Donc x "+(a<0?"− "+(-a):"+ "+a)+" = 0 ou x "+(b<0?"− "+(-b):"+ "+b)+" = 0 : "+bon+"." };
           } },
         { nom: "(ax + b)(cx + d) = 0",
+          tuto: function(h){
+            var a=h.rnd(2,5),b=rel(h,-12,12),c=h.choix([1,2,3]),d=rel(h,-9,9);
+            var e="("+A.lin(a,b)+")("+A.lin(c,d)+") = 0",bon=sols([-b,a],[-d,c]);
+            function res(u,v){return A.lin(u,v)+" = 0 ⇔ "+A.lin(u,0)+" = "+n(-v)+(u===1?"":" ⇔ x = "+O.frac(n(-v),u)+(R.red([-v,u])[1]!==u?" = "+fr(-v,u):""))}
+            return { titre:"Équation produit (ax + b)(cx + d) = 0", r:bon, etapes:[
+              { dit:"On veut résoudre "+e+".", lignes:[e] },
+              { dit:"Un produit est nul si l’un de ses facteurs est nul.", lignes:["[["+A.lin(a,b)+" = 0]]   ou   [["+A.lin(c,d)+" = 0]]"] },
+              { dit:"Premier facteur : on "+(b>0?"enlève "+b:"ajoute "+(-b))+" des deux côtés, puis on divise par "+a+".", lignes:[res(a,b)] },
+              { dit:"Deuxième facteur : même méthode.", lignes:[res(c,d)] },
+              { dit:"Piège : la solution peut être une fraction. On la simplifie si possible.", lignes:["!!Fraction simplifiée !!"] },
+              { dit:"Les solutions sont "+frT(-b,a)+" et "+frT(-d,c)+".", lignes:["{{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(2,5),b=rel(h,-12,12),c=h.choix([1,2,3]),d=rel(h,-9,9);
             var s1=[-b,a],s2=[-d,c],bon=sols(s1,s2);
@@ -150,6 +303,15 @@
                      correction: A.lin(a,b)+" = 0 donne x = "+O.frac(n(-b),a)+" ; "+A.lin(c,d)+" = 0 donne x = "+(c===1?n(-d):O.frac(n(-d),c))+". Donc "+bon+"." };
           } },
         { nom: "Nombre de solutions",
+          tuto: function(h){
+            var a=rel(h,-9,9),b=h.choix([a,a,rel(h,-9,9)]),un=a===b,e=fx(a)+fx(b)+" = 0",r=un?"1 solution":"2 solutions";
+            return { titre:"Combien de solutions ?", r:r, etapes:[
+              { dit:"Combien de solutions a "+e+" ?", lignes:[e] },
+              { dit:"Un produit est nul si l’un des facteurs est nul : chaque facteur donne une solution.", lignes:["x"+sg(a)+" = 0   ou   x"+sg(b)+" = 0"] },
+              { dit:"On trouve x = "+n(-a)+" et x = "+n(-b)+".", lignes:["x = [["+n(-a)+"]]   ou   x = [["+n(-b)+"]]"] },
+              { dit:"Piège : si les deux facteurs sont identiques, on trouve deux fois le même nombre.", lignes:["!!Même facteur → une seule solution!!"] },
+              { dit:un?"Ici, c’est le même nombre : une seule solution.":"Ici, ce sont deux nombres différents : deux solutions.", lignes:["{{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-9,9),b=h.choix([a,rel(h,-9,9)]),r=a===b?"1 solution":"2 solutions";
             return { q: "Combien de solutions a l’équation (x "+(a<0?"− "+(-a):"+ "+a)+")(x "+(b<0?"− "+(-b):"+ "+b)+") = 0 ?", choix:["1 solution","2 solutions","aucune solution"], r:r,
@@ -159,6 +321,16 @@
 
       { groupe: "Problèmes", nom: "Mise en équation", image: "?", types: [
         { nom: "L’âge de Pierre",
+          tuto: function(h){
+            var k=h.choix([3,7,8,12]),bon="x − "+k+" = (x + "+k+") ÷ 2";
+            return { titre:"Mettre une phrase en équation", r:bon, etapes:[
+              { dit:"Léa dit : « Il y a "+k+" ans, j’avais la moitié de l’âge que j’aurai dans "+k+" ans. »", lignes:["On note [[x]] l’âge de Léa aujourd’hui."] },
+              { dit:"Il y a "+k+" ans, elle avait "+k+" ans de moins.", lignes:["Il y a "+k+" ans : [[x − "+k+"]]"] },
+              { dit:"Dans "+k+" ans, elle aura "+k+" ans de plus.", lignes:["Dans "+k+" ans : [[x + "+k+"]]"] },
+              { dit:"Le premier âge est la moitié du second : on divise le second par 2.", lignes:["x − "+k+" = (x + "+k+") ÷ 2"] },
+              { dit:"Piège : on divise tout x + "+k+" par 2, donc il faut des parenthèses.", lignes:["!!(x + "+k+") ÷ 2 et pas x + "+k+" ÷ 2!!"] },
+              { dit:"En résolvant, on trouve x = "+(3*k)+" : Léa a "+(3*k)+" ans.", lignes:["{{"+bon+"}}","Vérif : "+(2*k)+" est la moitié de "+(4*k)+" ✓"] } ] };
+          },
           gen: function(h){
             var k=h.choix([10,5,4,6]),x=3*k+h.choix([0,0])*0;   // il y a k ans : moitié de l'âge dans k ans → x − k = (x + k)/2 → x = 3k
             var bon="x − "+k+" = (x + "+k+") ÷ 2";
@@ -167,6 +339,16 @@
                      correction: "Il y a "+k+" ans : x − "+k+". Dans "+k+" ans : x + "+k+". Le premier est la moitié du second : "+bon+" (et Pierre a "+x+" ans)." };
           } },
         { nom: "Nombre mystère",
+          tuto: function(h){
+            var k=h.rnd(2,5),b=h.rnd(1,15),x=h.rnd(2,15),mot={2:"double",3:"triple",4:"quadruple",5:"quintuple"}[k],t=k*x+b,bon=k+"x + "+b+" = "+t;
+            return { titre:"Le nombre mystère", r:bon, etapes:[
+              { dit:"« J’ajoute "+b+" au "+mot+" d’un nombre et j’obtiens "+t+". » On note x ce nombre.", lignes:["Le nombre : [[x]]"] },
+              { dit:"Le "+mot+" de x, c’est "+k+" fois x.", lignes:["Le "+mot+" : [["+k+"x]]"] },
+              { dit:"On ajoute "+b+" à ce "+mot+".", lignes:[k+"x + "+b] },
+              { dit:"Et on obtient "+t+" : on écrit le signe égal.", lignes:[k+"x + "+b+" = "+t] },
+              { dit:"Piège : on multiplie d’abord, puis on ajoute. "+k+"(x + "+b+") voudrait dire l’inverse.", lignes:["!!"+k+"x + "+b+" ≠ "+k+"(x + "+b+")!!"] },
+              { dit:"L’équation est "+bon+". Sa solution : x = "+x+".", lignes:["{{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var k=h.rnd(2,5),b=h.rnd(1,15),x=h.rnd(2,15),mot={2:"double",3:"triple",4:"quadruple",5:"quintuple"}[k];
             var bon=k+"x + "+b+" = "+(k*x+b);
@@ -175,6 +357,21 @@
                      correction: "Le "+mot+" de x : "+k+"x ; on ajoute "+b+" : "+bon+" (et x = "+x+")." };
           } },
         { nom: "Deux champs de même aire",
+          tuto: function(h){
+            var base=h.choix([40,50,70,90,140]),c=base/2;
+            var svg='<svg viewBox="0 0 320 120" role="img" aria-label="carré et triangle"><rect x="20" y="20" width="80" height="80" fill="none" stroke="#7fdca8" stroke-width="3"/>'+
+              '<text x="60" y="114" text-anchor="middle" fill="#e8ecff" font-size="14">x</text><text x="8" y="64" fill="#e8ecff" font-size="14">x</text>'+
+              '<path d="M150 100 L300 100 L150 20 Z" fill="none" stroke="#fbbf24" stroke-width="3"/><path d="M150 90 h10 v10" fill="none" stroke="#fbbf24"/>'+
+              '<text x="225" y="116" text-anchor="middle" fill="#e8ecff" font-size="14">'+base+' m</text><text x="138" y="64" fill="#e8ecff" font-size="14">x</text></svg>';
+            return { titre:"Deux aires égales", r:c, etapes:[
+              { dit:"Un carré de côté x et un triangle rectangle de base "+base+" m et de hauteur x ont la même aire.", svg:svg, lignes:["On cherche [[x]]."] },
+              { dit:"Aire du carré : côté × côté, donc x². Aire du triangle : base × hauteur ÷ 2.", lignes:["Carré : x²","Triangle : "+base+" × x ÷ 2 = "+c+"x"] },
+              { dit:"Les aires sont égales : on écrit l’équation, puis on met tout du même côté.", lignes:["x² = "+c+"x  ⇔  x² − "+c+"x = 0"] },
+              { dit:"On factorise par x : on obtient une équation produit.", lignes:["[[x(x − "+c+") = 0]]"] },
+              { dit:"Un produit est nul si un facteur est nul : x = 0 ou x = "+c+".", lignes:["x = 0   ou   x = "+c] },
+              { dit:"Piège : x = 0 est impossible pour un champ. On garde x = "+c+" m.", lignes:["!!x = 0 : pas de champ !!"] },
+              { dit:"Le côté x mesure "+c+" m.", lignes:["x = {{"+c+" m}}"] } ] };
+          },
           gen: function(h){
             var base=h.choix([60,80,100,120]),c=base/2;   // carré de côté x et triangle rectangle (base, hauteur x) : x² = base × x ÷ 2 → x = base/2
             return { q: "Un champ carré de côté x et un champ en triangle rectangle de base "+base+" m et de hauteur x ont la même aire. Combien mesure x (en m) ?", r:c, pieges:[base,base*2,Math.round(Math.sqrt(base)*10)/10],

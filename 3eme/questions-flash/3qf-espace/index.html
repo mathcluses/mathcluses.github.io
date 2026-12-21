@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/interactif.js"></script>
 <script>
 (function(){
@@ -23,7 +24,243 @@
   function arr(x,p){var m=Math.pow(10,p);return Math.round(x*m)/m}
   var PI=Math.PI;
 
-  FLASH.chapitre({
+  // ----- TUTOS « vidéo » (commun/tuto-video.js) : un tuto par type, rattaché par le nom du type -----
+  var CL="#e8ecff",JA="#fbbf24";
+  function tx(x,y,t,col,anc){return '<text x="'+x+'" y="'+y+'" fill="'+(col||CL)+'" font-size="13" font-family="sans-serif" text-anchor="'+(anc||"middle")+'">'+t+'</text>'}
+  function svgPave(L,l,H){
+    return '<svg viewBox="0 0 220 122"><g fill="none" stroke="'+CL+'" stroke-width="2"><rect x="40" y="40" width="110" height="60"/>'+
+      '<polyline points="40,40 75,15 185,15 185,75 150,100"/><line x1="150" y1="40" x2="185" y2="15"/></g>'+
+      '<g stroke="'+CL+'" stroke-width="1.5" stroke-dasharray="4 4"><line x1="75" y1="75" x2="40" y2="100"/><line x1="75" y1="75" x2="75" y2="15"/><line x1="75" y1="75" x2="185" y2="75"/></g>'+
+      tx(95,117,L+" cm")+tx(34,74,H+" cm",CL,"end")+tx(172,98,l+" cm",CL,"start")+'</svg>';
+  }
+  function svgCyl(R,H){
+    return '<svg viewBox="0 -8 220 133"><g fill="none" stroke="'+CL+'" stroke-width="2"><ellipse cx="100" cy="25" rx="55" ry="13"/>'+
+      '<line x1="45" y1="25" x2="45" y2="105"/><line x1="155" y1="25" x2="155" y2="105"/><path d="M45 105 A55 13 0 0 0 155 105"/></g>'+
+      '<path d="M45 105 A55 13 0 0 1 155 105" fill="none" stroke="'+CL+'" stroke-width="1.5" stroke-dasharray="4 4"/>'+
+      '<line x1="100" y1="25" x2="155" y2="25" stroke="'+JA+'" stroke-width="3"/><circle cx="100" cy="25" r="3" fill="'+JA+'"/>'+
+      tx(127,8,"r = "+R,JA)+tx(162,70,"h = "+H,CL,"start")+'</svg>';
+  }
+  function svgBoule(lab,plein,diam){
+    return '<svg viewBox="0 0 220 120"><circle cx="110" cy="60" r="48" fill="'+(plein?"rgba(251,191,36,.25)":"none")+'" stroke="'+CL+'" stroke-width="2"/>'+
+      '<ellipse cx="110" cy="60" rx="48" ry="12" fill="none" stroke="'+CL+'" stroke-width="1.2" stroke-dasharray="4 4"/>'+
+      (lab?(diam?'<line x1="62" y1="60" x2="158" y2="60" stroke="'+JA+'" stroke-width="3"/>'+tx(110,42,lab,JA)
+                :'<line x1="110" y1="60" x2="158" y2="60" stroke="'+JA+'" stroke-width="3"/>'+tx(134,42,lab,JA)):'')+
+      '<circle cx="110" cy="60" r="3" fill="'+JA+'"/></svg>';
+  }
+  function svgSection(R,d,r){
+    var k=50/R,cx=110,cy=68,yH=Math.round((cy-d*k)*10)/10,xM=Math.round((cx+r*k)*10)/10,rx=Math.round(r*k*10)/10;
+    return '<svg viewBox="0 0 220 128"><circle cx="'+cx+'" cy="'+cy+'" r="50" fill="none" stroke="'+CL+'" stroke-width="2"/>'+
+      '<ellipse cx="'+cx+'" cy="'+yH+'" rx="'+rx+'" ry="'+Math.round(rx*2.5)/10+'" fill="rgba(251,191,36,.2)" stroke="'+JA+'" stroke-width="1.5"/>'+
+      '<g stroke-width="2.5"><line x1="'+cx+'" y1="'+cy+'" x2="'+cx+'" y2="'+yH+'" stroke="#93c5fd"/><line x1="'+cx+'" y1="'+yH+'" x2="'+xM+'" y2="'+yH+'" stroke="'+JA+'"/>'+
+      '<line x1="'+cx+'" y1="'+cy+'" x2="'+xM+'" y2="'+yH+'" stroke="#4ade80"/></g>'+
+      '<polyline points="'+cx+','+(yH+7)+' '+(cx+7)+','+(yH+7)+' '+(cx+7)+','+yH+'" fill="none" stroke="'+CL+'" stroke-width="1.2"/>'+
+      tx(cx-6,cy+14,"O",CL,"end")+tx(cx-6,yH-2,"H",CL,"end")+tx(xM+6,yH-2,"M",CL,"start")+
+      tx(cx-8,(cy+yH)/2+5,"d = "+d,"#93c5fd","end")+tx(cx+(xM-cx)/2,Math.round(yH-rx/4-3),"r ?",JA)+tx(cx+(xM-cx)/2+14,(cy+yH)/2+14,"R = "+R,"#4ade80","start")+'</svg>';
+  }
+  function deL(c){return c.indexOf("d’")===0?c.replace(/^d’/,"de l’"):c.replace(/^de /,"du ")}
+
+  var TUTOS={
+    "Convertir des volumes": function(h){
+      var c=h.choix([["dm³","L",1],["cm³","mL",1],["m³","L",1000],["L","cm³",1000],["dm³","cm³",1000],["cm³","L",0.001],["m³","dm³",1000],["mL","L",0.001]]);
+      var v=h.choix([1,2,3.5,5,12,25,250,1500]),r=v*c[2];
+      var op=c[2]===1?"Les deux unités sont égales.":c[2]>1?"On multiplie par 1 000.":"On divise par 1 000.";
+      var calc=c[2]===1?n(v)+" "+c[0]+" = "+n(v)+" "+c[1]:c[2]>1?n(v)+" × 1 000 = "+n(r):n(v)+" ÷ 1 000 = "+n(r);
+      return { titre:"Convertir des volumes", r:r, etapes:[
+        { dit:"On veut convertir "+n(v)+" "+c[0]+" en "+c[1]+".", lignes:[n(v)+" "+c[0]+" = … "+c[1]] },
+        { dit:"D’abord, les égalités à connaître par cœur.", lignes:["1 dm³ = [[1 L]]","1 cm³ = [[1 mL]]","1 m³ = 1 000 dm³ = 1 000 L"] },
+        { dit:"Pour les volumes, on passe d’une unité à la suivante en multipliant par 1 000.", lignes:["!!Volumes : × 1 000 par unité (pas × 10)!!"] },
+        { dit:"Ici, 1 "+c[0]+" = "+n(c[2])+" "+c[1]+". "+op, lignes:["1 "+c[0]+" = [["+n(c[2])+" "+c[1]+"]]",calc] },
+        { dit:"Donc "+n(v)+" "+c[0]+" = "+n(r)+" "+c[1]+".", lignes:[n(v)+" "+c[0]+" = {{"+n(r)+" "+c[1]+"}}"] } ] };
+    },
+    "Convertir des aires": function(h){
+      var c=h.choix([["m²","dm²",100],["m²","cm²",10000],["dm²","cm²",100],["cm²","mm²",100],["cm²","m²",0.0001],["km²","m²",1000000]]);
+      var v=h.choix([1,2,3,5,1.5,12]),r=v*c[2],gros=c[2]>1,f=Math.round(gros?c[2]:1/c[2]),k=Math.round(Math.log(f)/Math.log(100));
+      var calc=gros?n(v)+" × "+n(f)+" = "+n(r):n(v)+" ÷ "+n(f)+" = "+n(r);
+      return { titre:"Convertir des aires", r:r, etapes:[
+        { dit:"On veut convertir "+n(v)+" "+c[0]+" en "+c[1]+".", lignes:[n(v)+" "+c[0]+" = … "+c[1]] },
+        { dit:"Un carré de 1 m de côté contient 10 × 10 = 100 petits carrés de 1 dm de côté.", lignes:["1 m² = 10 dm × 10 dm = [[100 dm²]]"] },
+        { dit:"Pour les aires, on multiplie donc par 100 à chaque unité : deux chiffres par unité.", lignes:["!!Aires : × 100 par unité (pas × 10)!!"] },
+        { dit:"De "+c[0]+" à "+c[1]+", on "+(gros?"descend":"monte")+" de "+k+" unité"+(k>1?"s":"")+" : on "+(gros?"multiplie":"divise")+" par "+n(f)+".",
+          lignes:[c[0]+" → "+c[1]+" : "+k+" unité"+(k>1?"s":"")+" → [["+(gros?"× ":"÷ ")+n(f)+"]]",calc] },
+        { dit:"Donc "+n(v)+" "+c[0]+" = "+n(r)+" "+c[1]+".", lignes:[n(v)+" "+c[0]+" = {{"+n(r)+" "+c[1]+"}}"] } ] };
+    },
+    "Quelle formule ?": function(h){
+      var F=[["d’un pavé droit","L × l × h","Le pavé droit est un prisme : sa base est un rectangle d’aire L × l.","droit"],
+             ["d’un cylindre","π × r² × h","Le cylindre est un solide droit : sa base est un disque d’aire π × r².","droit"],
+             ["d’un cône","1/3 × π × r² × h","Le cône est pointu : sa base est un disque d’aire π × r².","pointu"],
+             ["d’une pyramide","1/3 × aire de la base × h","La pyramide est pointue : une base et un sommet.","pointu"],
+             ["d’une boule","4/3 × π × r³","La boule n’a pas de base : sa formule est à part.","boule"],
+             ["d’un prisme droit","aire de la base × h","Le prisme droit a deux bases identiques : c’est un solide droit.","droit"]];
+      var f=F[h.rnd(0,F.length-1)];
+      return { titre:"Choisir la bonne formule de volume", r:f[1], etapes:[
+        { dit:"On cherche la formule du volume "+f[0]+".", lignes:["Volume "+f[0]+" = ?"] },
+        { dit:"Il y a trois familles de solides à retenir.", lignes:["Solides droits : V = [[aire de la base × h]]","Solides pointus : V = [[1/3 × aire de la base × h]]","Boule : V = [[4/3 × π × r³]]"] },
+        { dit:f[2], lignes:[f[3]==="droit"?"→ solide droit":f[3]==="pointu"?"→ solide pointu":"→ cas de la boule"] },
+        { dit:"Piège : un solide pointu a 3 fois moins de volume que le solide droit de même base et de même hauteur.", lignes:["!!Cône, pyramide : ne pas oublier le 1/3!!"] },
+        { dit:"Volume "+f[0]+" : "+f[1]+".", lignes:["V = {{"+f[1]+"}}"] } ] };
+    },
+    "Volume d’un pavé ou d’un prisme": function(h){
+      var L=h.rnd(2,10),l=h.rnd(2,8),H=h.rnd(2,10),B=L*l,r=B*H;
+      return { titre:"Volume d’un pavé droit", r:r, etapes:[
+        { dit:"Un pavé droit mesure "+L+" cm sur "+l+" cm, et "+H+" cm de haut. Quel est son volume ?", svg:svgPave(L,l,H), lignes:["V = ?"] },
+        { dit:"Comme pour tout prisme droit : volume = aire de la base × hauteur.", lignes:["V = [[aire de la base × h]] = L × l × h"] },
+        { dit:"L’aire de la base : "+L+" × "+l+" = "+B+" cm².", lignes:["Base : "+L+" × "+l+" = "+B+" cm²"] },
+        { dit:"On multiplie par la hauteur : "+B+" × "+H+" = "+r+".", lignes:["V = "+B+" × "+H+" = "+n(r)] },
+        { dit:"Piège : on multiplie les trois longueurs, on ne les additionne pas. L’unité est le cm³.", lignes:["!!× et pas + ; un volume s’exprime en cm³!!"] },
+        { dit:"Le volume du pavé est "+r+" cm³.", lignes:["V = {{"+n(r)+" cm³}}"] } ] };
+    },
+    "Volume d’une pyramide": function(h){
+      var c=h.rnd(2,9),H=3*h.rnd(1,5),B=c*c,r=B*H/3;
+      return { titre:"Volume d’une pyramide", r:r, etapes:[
+        { dit:"Une pyramide a une base carrée de côté "+c+" cm et une hauteur de "+H+" cm. Son volume ?", lignes:["Base : carré de côté "+c+" cm ; hauteur "+H+" cm"] },
+        { dit:"La pyramide est pointue : V = 1/3 × aire de la base × hauteur.", lignes:["V = [[1/3]] × aire de la base × h"] },
+        { dit:"La base est un carré : "+c+" × "+c+" = "+B+" cm².", lignes:["Aire de la base = "+c+" × "+c+" = "+B+" cm²"] },
+        { dit:"On multiplie par la hauteur : "+B+" × "+H+" = "+(B*H)+".", lignes:[B+" × "+H+" = "+n(B*H)] },
+        { dit:"Piège : ne pas oublier le 1/3. On divise par 3.", lignes:["!!Ne pas oublier le 1/3!!",n(B*H)+" ÷ 3 = "+n(r)] },
+        { dit:"Le volume de la pyramide est "+r+" cm³.", lignes:["V = {{"+n(r)+" cm³}}"] } ] };
+    },
+    "Volume d’un cylindre (arrondi)": function(h){
+      var R=h.rnd(1,6),H=h.rnd(2,12),k=R*R*H,v=arr(PI*k,1);
+      return { titre:"Volume d’un cylindre", r:v, etapes:[
+        { dit:"Un cylindre a un rayon de "+R+" cm et une hauteur de "+H+" cm. Son volume, au dixième ?", svg:svgCyl(R,H), lignes:["r = "+R+" cm ; h = "+H+" cm"] },
+        { dit:"Volume d’un cylindre : aire du disque de base × hauteur.", lignes:["V = [[π × r²]] × h"] },
+        { dit:"r² = "+R+" × "+R+" = "+(R*R)+". Piège : r², ce n’est pas 2 × r.", lignes:["r² = "+R+" × "+R+" = "+(R*R),"!!r² = r × r, pas 2 × r!!"] },
+        { dit:"V = π × "+(R*R)+" × "+H+", soit "+k+" × π.", lignes:["V = π × "+(R*R)+" × "+H+" = "+n(k)+" × π"] },
+        { dit:"À la calculatrice, puis on arrondit au dixième.", lignes:[n(k)+" × π ≈ "+n(arr(PI*k,4))+"…"] },
+        { dit:"Le volume est environ "+n(v)+" cm³.", lignes:["V ≈ {{"+n(v)+" cm³}}"] } ] };
+    },
+    "Sphère ou boule ?": function(h){
+      var c=h.choix([["Une bille en verre, pleine.","la boule"],["La surface d’une bulle de savon.","la sphère"],["Un boulet de canon plein.","la boule"],
+                     ["L’enveloppe d’un ballon de basket.","la sphère"],["Une pomme entière, avec son intérieur.","la boule"],["La surface de la Lune.","la sphère"]]);
+      var b=c[1]==="la boule";
+      return { titre:"Sphère ou boule ?", r:c[1], etapes:[
+        { dit:"« "+c[0]+" » Est-ce une sphère ou une boule ?", lignes:[c[0]] },
+        { dit:"La sphère, c’est seulement la surface, comme une peau très fine.", svg:svgBoule("",false), lignes:["Sphère = [[la surface seulement]]"] },
+        { dit:"La boule, c’est la sphère avec tout son intérieur.", svg:svgBoule("",true), lignes:["Boule = [[surface + intérieur]]"] },
+        { dit:"Astuce : une aire va avec la sphère, un volume avec la boule.", lignes:["!!Aire → sphère ; volume → boule!!"] },
+        { dit:b?"Ici, l’objet est plein : c’est une boule.":"Ici, on parle seulement de la surface : c’est une sphère.", svg:svgBoule("",b), lignes:[c[0]+" → {{"+c[1]+"}}"] } ] };
+    },
+    "Aire de la sphère": function(h){
+      var R=h.rnd(1,10),k=4*R*R,v=arr(PI*k,1);
+      return { titre:"Aire d’une sphère", r:v, etapes:[
+        { dit:"Quelle est l’aire d’une sphère de rayon "+R+" cm, au dixième de cm² ?", svg:svgBoule("r = "+R,false), lignes:["r = "+R+" cm"] },
+        { dit:"Formule de l’aire d’une sphère : 4 × π × r².", lignes:["A = [[4 × π × r²]]"] },
+        { dit:"r² = "+R+" × "+R+" = "+(R*R)+".", lignes:["r² = "+R+" × "+R+" = "+(R*R)] },
+        { dit:"4 × "+(R*R)+" = "+k+", donc A = "+k+" × π.", lignes:["A = 4 × π × "+(R*R)+" = "+n(k)+" × π"] },
+        { dit:"Piège : l’aire utilise r², au carré. Le cube r³, c’est pour le volume.", lignes:["!!Aire : r² (cm²) ; volume : r³ (cm³)!!"] },
+        { dit:"À la calculatrice, l’aire vaut environ "+n(v)+" cm².", lignes:[n(k)+" × π ≈ "+n(arr(PI*k,4))+"…","A ≈ {{"+n(v)+" cm²}}"] } ] };
+    },
+    "Volume de la boule": function(h){
+      var R=h.rnd(1,9),c3=R*R*R,v=arr(4/3*PI*c3,1);
+      return { titre:"Volume d’une boule", r:v, etapes:[
+        { dit:"Quel est le volume d’une boule de rayon "+R+" cm, au dixième de cm³ ?", svg:svgBoule("r = "+R,true), lignes:["r = "+R+" cm"] },
+        { dit:"Formule du volume d’une boule : 4/3 × π × r³.", lignes:["V = [[4/3 × π × r³]]"] },
+        { dit:"r³ = "+R+" × "+R+" × "+R+" = "+c3+".", lignes:["r³ = "+R+" × "+R+" × "+R+" = "+n(c3)] },
+        { dit:"On calcule 4 × π × "+c3+", puis on divise par 3.", lignes:["V = 4 × π × "+n(c3)+" ÷ 3"] },
+        { dit:"Piège : c’est r³ et non r², et 4/3 et non 4.", lignes:["!!Volume : 4/3 et r³!!"] },
+        { dit:"À la calculatrice, le volume vaut environ "+n(v)+" cm³.", lignes:["V ≈ "+n(arr(4/3*PI*c3,4))+"…","V ≈ {{"+n(v)+" cm³}}"] } ] };
+    },
+    "Rayon ou diamètre ?": function(h){
+      var D=2*h.rnd(2,15),aire=h.rnd(0,1),R=D/2,rep=aire?"4 × π × "+R+"²":"4/3 × π × "+R+"³",faux=aire?"4 × π × "+D+"²":"4/3 × π × "+D+"³";
+      return { titre:"Rayon ou diamètre ?", r:rep, etapes:[
+        { dit:"Une boule a un diamètre de "+D+" cm. Quel calcul donne "+(aire?"l’aire de sa surface":"son volume")+" ?", svg:svgBoule("D = "+D,!aire,true), lignes:["Diamètre : "+D+" cm"] },
+        { dit:"Les formules utilisent le rayon r, pas le diamètre.", lignes:[aire?"A = 4 × π × [[r]]²":"V = 4/3 × π × [[r]]³"] },
+        { dit:"Le rayon, c’est la moitié du diamètre : "+D+" ÷ 2 = "+R+" cm.", svg:svgBoule("r = "+R,!aire), lignes:["r = "+D+" ÷ 2 = [["+R+" cm]]"] },
+        { dit:"Piège : mettre "+D+" dans la formule, à la place du rayon.", lignes:["~~"+faux+"~~","!!On remplace r par "+R+", pas par "+D+"!!"] },
+        { dit:"Le bon calcul est "+rep+".", lignes:[(aire?"A = ":"V = ")+"{{"+rep+"}}"] } ] };
+    },
+    "km/h et m/s": function(h){
+      var c=h.choix([[18,5],[36,10],[54,15],[72,20],[90,25],[108,30],[144,40],[180,50]]),m=c[0]*1000,e;
+      var rappel={ dit:"Rappel : 1 km = 1 000 m et 1 h = 3 600 s.", lignes:["1 km = [[1 000 m]]","1 h = [[3 600 s]]"] };
+      var piege={ dit:"Piège : en m/s, le nombre est plus petit qu’en km/h.", lignes:["!!km/h → m/s : ÷ 3,6 ; m/s → km/h : × 3,6!!"] };
+      if(h.rnd(0,1)) e=[
+        { dit:"On veut convertir "+c[0]+" km/h en m/s.", lignes:[c[0]+" km/h = … m/s"] }, rappel,
+        { dit:c[0]+" km/h, c’est "+n(m)+" m parcourus en 3 600 s.", lignes:[c[0]+" km/h = "+n(m)+" m en 3 600 s"] },
+        { dit:"En 1 s : "+n(m)+" ÷ 3 600 = "+c[1]+" m. Cela revient à diviser par 3,6.", lignes:[n(m)+" ÷ 3 600 = "+c[1],"ou [["+c[0]+" ÷ 3,6 = "+c[1]+"]]"] }, piege,
+        { dit:c[0]+" km/h = "+c[1]+" m/s.", lignes:[c[0]+" km/h = {{"+c[1]+" m/s}}"] } ];
+      else e=[
+        { dit:"On veut convertir "+c[1]+" m/s en km/h.", lignes:[c[1]+" m/s = … km/h"] }, rappel,
+        { dit:"En 1 h, il y a 3 600 s : "+c[1]+" × 3 600 = "+n(m)+" m parcourus en 1 h.", lignes:[c[1]+" × 3 600 = "+n(m)+" m en 1 h"] },
+        { dit:n(m)+" m = "+c[0]+" km. Cela revient à multiplier par 3,6.", lignes:[n(m)+" m = "+c[0]+" km","ou [["+c[1]+" × 3,6 = "+c[0]+"]]"] }, piege,
+        { dit:c[1]+" m/s = "+c[0]+" km/h.", lignes:[c[1]+" m/s = {{"+c[0]+" km/h}}"] } ];
+      return { titre:"Convertir km/h et m/s", etapes:e };
+    },
+    "Débit": function(h){
+      var d=h.choix([6,8,10,12,15,20]),t=h.rnd(3,12),V=d*t;
+      var def={ dit:"Le débit, c’est le volume qui coule pendant une unité de temps.", lignes:["Débit en L/min = [[litres par minute]]"] };
+      var piege={ dit:"Piège : la durée doit être dans la même unité que le débit, ici en minutes.", lignes:["!!Mêmes unités : L/min et min!!"] };
+      if(h.rnd(0,1)) return { titre:"Débit : calculer un volume", r:V, etapes:[
+        { dit:"Un robinet a un débit de "+d+" L/min. Quel volume coule en "+t+" min ?", lignes:[d+" L/min pendant "+t+" min"] }, def,
+        { dit:"Chaque minute, il coule "+d+" L. Donc volume = débit × durée.", lignes:["Volume = [[débit × durée]]"] },
+        { dit:"Volume = "+d+" × "+t+" = "+V+".", lignes:["Volume = "+d+" × "+t+" = "+V] }, piege,
+        { dit:"Il coule "+V+" L d’eau.", lignes:["Volume = {{"+V+" L}}"] } ] };
+      return { titre:"Débit : calculer un débit", r:d, etapes:[
+        { dit:"Un robinet remplit un bac de "+V+" L en "+t+" min. Quel est son débit ?", lignes:[V+" L en "+t+" min"] }, def,
+        { dit:"On cherche combien de litres coulent en 1 minute : débit = volume ÷ durée.", lignes:["Débit = [[volume ÷ durée]]"] },
+        { dit:"Débit = "+V+" ÷ "+t+" = "+d+".", lignes:["Débit = "+V+" ÷ "+t+" = "+d] }, piege,
+        { dit:"Le débit est "+d+" L/min.", lignes:["Débit = {{"+d+" L/min}}"] } ] };
+    },
+    "Énergie (kWh)": function(h){
+      var P=h.choix([[500,0.5],[1000,1],[1500,1.5],[2000,2],[2500,2.5],[3000,3]]),t=h.choix([2,3,4,6]),E=arr(P[1]*t,4);
+      return { titre:"Énergie en kWh", r:E, etapes:[
+        { dit:"Un appareil de "+n(P[0])+" W fonctionne pendant "+t+" h. Quelle énergie consomme-t-il, en kWh ?", lignes:["P = "+n(P[0])+" W ; durée : "+t+" h"] },
+        { dit:"L’énergie, c’est la puissance multipliée par la durée.", lignes:["E = [[P × t]]"] },
+        { dit:"On veut des kWh : on convertit d’abord les watts en kilowatts. 1 kW = 1 000 W.", lignes:[n(P[0])+" W = "+n(P[0])+" ÷ 1 000 = [["+n(P[1])+" kW]]"] },
+        { dit:"E = "+n(P[1])+" × "+t+" = "+n(E)+".", lignes:["E = "+n(P[1])+" kW × "+t+" h = "+n(E)+" kWh"] },
+        { dit:"Piège : "+n(P[0])+" × "+t+" donne des wattheures (Wh), pas des kWh.", lignes:["!!"+n(P[0])+" × "+t+" = "+n(P[0]*t)+" Wh, pas des kWh!!"] },
+        { dit:"L’appareil consomme "+n(E)+" kWh.", lignes:["E = {{"+n(E)+" kWh}}"] } ] };
+    },
+    "Masse volumique": function(h){
+      var c=h.choix([["d’huile",0.9],["d’eau",1],["de lait",1.03],["d’éthanol",0.8],["de miel",1.4]]),m=arr(c[1]*1000,4);
+      if(h.rnd(0,1)) return { titre:"Calculer une masse volumique", r:c[1], etapes:[
+        { dit:"1 L "+c[0]+" a une masse de "+n(m)+" g. Quelle est sa masse volumique, en g/cm³ ?", lignes:["1 L → "+n(m)+" g"] },
+        { dit:"La masse volumique, c’est la masse d’une unité de volume.", lignes:["Masse volumique = [[masse ÷ volume]]"] },
+        { dit:"On veut des g/cm³ : il faut le volume en cm³. 1 L = 1 000 cm³.", lignes:["1 L = [[1 000 cm³]]"] },
+        { dit:n(m)+" ÷ 1 000 = "+n(c[1])+".", lignes:[n(m)+" g ÷ 1 000 cm³ = "+n(c[1])+" g/cm³"] },
+        { dit:"Piège : diviser par 1 donnerait des g/L, pas des g/cm³.", lignes:["!!Convertir d’abord les L en cm³!!"] },
+        { dit:"La masse volumique "+deL(c[0])+" est "+n(c[1])+" g/cm³.", lignes:["Masse volumique = {{"+n(c[1])+" g/cm³}}"] } ] };
+      var V=h.choix([2,3,5,10]),M=arr(c[1]*V,2);
+      return { titre:"Masse et masse volumique", r:M, etapes:[
+        { dit:"La masse volumique "+deL(c[0])+" est "+n(c[1])+" kg/L. Quelle est la masse de "+V+" L "+c[0]+" ?", lignes:[n(c[1])+" kg/L ; volume : "+V+" L"] },
+        { dit:n(c[1])+" kg/L veut dire : 1 litre a une masse de "+n(c[1])+" kg.", lignes:["1 L → [["+n(c[1])+" kg]]"] },
+        { dit:"Donc masse = masse volumique × volume.", lignes:["Masse = [[masse volumique × volume]]"] },
+        { dit:"Masse = "+n(c[1])+" × "+V+" = "+n(M)+".", lignes:["Masse = "+n(c[1])+" × "+V+" = "+n(M)] },
+        { dit:"Piège : on multiplie, on ne divise pas. "+V+" L pèsent plus que 1 L !", lignes:["!!On multiplie, on ne divise pas!!"] },
+        { dit:V+" L "+c[0]+" ont une masse de "+n(M)+" kg.", lignes:["Masse = {{"+n(M)+" kg}}"] } ] };
+    },
+    "Quelle est la section ?": function(h){
+      var c=h.choix([["Une sphère coupée par un plan","un cercle","Une sphère coupée par un plan donne toujours un cercle."],
+                     ["Un cube coupé par un plan parallèle à une face","un carré","Parallèle à une face : on retrouve la forme de la face, un carré."],
+                     ["Un pavé droit coupé par un plan parallèle à une face","un rectangle","Parallèle à une face : on retrouve la forme de la face, un rectangle."],
+                     ["Un cylindre coupé par un plan parallèle à sa base","un cercle","Parallèle à la base : un cercle, de même rayon que la base."],
+                     ["Un cylindre coupé par un plan parallèle à son axe","un rectangle","Parallèle à l’axe : on coupe le cylindre « en long », on obtient un rectangle."],
+                     ["Un cône coupé par un plan parallèle à sa base","un cercle","Parallèle à la base : un cercle plus petit que la base, une réduction."],
+                     ["Une pyramide à base carrée coupée par un plan parallèle à sa base","un carré","Parallèle à la base : une réduction de la base, donc un carré."]]);
+      return { titre:"Section d’un solide par un plan", r:c[1], etapes:[
+        { dit:c[0]+". Quelle est la section ?", lignes:[c[0]] },
+        { dit:"Règle : un plan parallèle à une face, ou à la base, donne la même forme que cette face.", lignes:["Plan parallèle à une face → [[même forme]]"] },
+        { dit:"Cas à part : la sphère donne toujours un cercle. Le cylindre coupé parallèlement à son axe donne un rectangle.", lignes:["Sphère → cercle","Cylindre, parallèle à l’axe → rectangle"] },
+        { dit:"Piège : pour un cône ou une pyramide, la section est plus petite que la base. C’est une réduction.", lignes:["!!Cône, pyramide : réduction de la base!!"] },
+        { dit:c[2], lignes:["La section est {{"+c[1]+"}}."] } ] };
+    },
+    "Rayon de la section d’une sphère": function(h){
+      var t=h.choix([[3,4,5],[6,8,10],[5,12,13],[9,12,15],[8,15,17],[12,16,20]]),cas=h.rnd(0,1),R=t[2],d=t[cas],r=t[1-cas],c2=R*R-d*d;
+      return { titre:"Rayon de la section d’une sphère", r:r, etapes:[
+        { dit:"Une sphère de rayon "+R+" cm est coupée par un plan à "+d+" cm de son centre O. Rayon de la section ?", svg:svgSection(R,d,r), lignes:["R = "+R+" cm ; OH = "+d+" cm"] },
+        { dit:"H est le centre du cercle de section, M un point de ce cercle. Le triangle OHM est rectangle en H.", lignes:["OHM [[rectangle en H]]"] },
+        { dit:"L’hypoténuse est [OM] : c’est un rayon de la sphère, OM = "+R+" cm.", lignes:["Hypoténuse : OM = "+R+" cm"] },
+        { dit:"Pythagore : OM² = OH² + HM², donc HM² = OM² − OH².", lignes:["HM² = "+R+"² − "+d+"² = "+(R*R)+" − "+(d*d)+" = "+c2] },
+        { dit:"HM = √"+c2+" = "+r+".", lignes:["HM = √"+c2+" = "+r] },
+        { dit:"Piège : on ne calcule pas "+R+" − "+d+". Il faut le théorème de Pythagore.", lignes:["!!Pas R − d : on utilise Pythagore!!"] },
+        { dit:"Le rayon du cercle de section est "+r+" cm.", lignes:["r = {{"+r+" cm}}"] } ] };
+    }
+  };
+  function avecTutos(def){
+    def.sections.forEach(function(s){ s.types.forEach(function(t){ if(TUTOS[t.nom]) t.tuto=TUTOS[t.nom]; }); });
+    return def;
+  }
+
+  FLASH.chapitre(avecTutos({
     niveau: "3e",
     titre: "Espace et formules",
     image: '<span class="ill-dec">4/3 πr³</span>',
@@ -158,7 +395,7 @@
           } }
       ]}
     ]
-  });
+  }));
 })();
 </script>
 </body>

@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script>
 (function(){
@@ -31,6 +32,16 @@
       '<text x="32" y="90" text-anchor="end">'+l1+'</text><text x="120" y="160" text-anchor="middle">'+l2+'</text><text x="140" y="78">'+l3+'</text></svg>';
   }
   var ET={avant:"donc"};
+  // figure des tutos (fond sombre) : angle droit en D ; hyp:true → hypoténuse [EF] en jaune
+  function figT(D,E,F,l1,l2,l3,hyp){
+    return '<svg viewBox="0 0 280 165" role="img" aria-label="triangle rectangle">'+
+      '<path d="M50 135 L50 30 L230 135 Z" fill="none" stroke="#e8ecff" stroke-width="3" stroke-linejoin="round"/>'+
+      (hyp?'<path d="M50 30 L230 135" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>':'')+
+      '<path d="M50 121 h14 v14" fill="none" stroke="#7fdca8" stroke-width="2.5"/>'+
+      '<g fill="#e8ecff" font-size="17" font-family="sans-serif">'+
+      '<text x="32" y="152" font-weight="700">'+D+'</text><text x="40" y="24" font-weight="700">'+E+'</text><text x="236" y="152" font-weight="700">'+F+'</text>'+
+      '<text x="42" y="88" text-anchor="end">'+l1+'</text><text x="140" y="156" text-anchor="middle">'+l2+'</text><text x="148" y="74" fill="'+(hyp?'#fbbf24':'#e8ecff')+'">'+l3+'</text></g></svg>';
+  }
 
   FLASH.chapitre({
     niveau: "4e",
@@ -48,12 +59,30 @@
           gen: function(h){
             var a=h.rnd(2,25);
             return { q: a+"² = ?", r:a*a, pieges:[2*a,a*a+a,a*a-1], correction: a+"² = "+a+" × "+a+" = "+(a*a)+" (et pas "+a+" × 2)." };
+          },
+          tuto: function(h){
+            var a=h.rnd(3,15);
+            return { titre:"Calculer un carré", r:a*a, etapes:[
+              { dit:"On veut calculer "+a+"². On lit : "+a+" au carré.", lignes:[a+"² = ?"] },
+              { dit:"Le carré d’un nombre, c’est ce nombre multiplié par lui-même.", lignes:["[["+a+"²]] = "+a+" × "+a] },
+              { dit:"On calcule le produit.", lignes:[a+" × "+a+" = "+(a*a)] },
+              { dit:"Piège : le petit 2 ne veut pas dire « fois 2 ».", lignes:["!!"+a+"² ≠ "+a+" × 2 = "+(2*a)+"!!"] },
+              { dit:"Donc "+a+"² = "+(a*a)+".", lignes:["{{"+a+"² = "+(a*a)+"}}"] } ] };
           } },
         { nom: "Racine carrée",
           gen: function(h){
             var a=h.rnd(2,20);
             return { q: "√"+(a*a)+" = ?", r:a, pieges:[a*a/2,a+1,a*a],
                      correction: a+" × "+a+" = "+(a*a)+", donc √"+(a*a)+" = "+a+"." };
+          },
+          tuto: function(h){
+            var a=h.rnd(3,15),c=a*a;
+            return { titre:"Calculer une racine carrée", r:a, etapes:[
+              { dit:"On veut calculer √"+c+". On lit : racine carrée de "+c+".", lignes:["√"+c+" = ?"] },
+              { dit:"C’est le nombre positif qui, multiplié par lui-même, donne "+c+".", lignes:["? × ? = "+c] },
+              { dit:"On cherche dans les carrés connus.", lignes:[(a-1)+" × "+(a-1)+" = "+((a-1)*(a-1)),"[["+a+" × "+a+" = "+c+"]]"] },
+              { dit:"Piège : ce n’est pas la moitié de "+c+".", lignes:["!!√"+c+" ≠ "+c+" ÷ 2!!"] },
+              { dit:"Donc √"+c+" = "+a+".", lignes:["{{√"+c+" = "+a+"}}"] } ] };
           } },
         { nom: "Encadrer une racine",
           gen: function(h){
@@ -61,6 +90,16 @@
             var l=[a+" et "+(a+1),(a-1)+" et "+a,(a+1)+" et "+(a+2),Math.floor(x/2)+" et "+(Math.floor(x/2)+1)].filter(function(v,i,t){return t.indexOf(v)===i});
             return { q: "Entre quels entiers consécutifs se trouve √"+x+" ?", choix:l, r:l[0],
                      correction: a+"² = "+(a*a)+" &lt; "+x+" &lt; "+((a+1)*(a+1))+" = "+(a+1)+"², donc √"+x+" est entre "+a+" et "+(a+1)+"." };
+          },
+          tuto: function(h){
+            var a=h.rnd(3,10),x=a*a+h.rnd(1,2*a),b=a+1;
+            return { titre:"Encadrer une racine carrée", r:a+" et "+b, etapes:[
+              { dit:"√"+x+" ne tombe pas juste. On va l’encadrer par deux entiers qui se suivent.", lignes:["? &lt; √"+x+" &lt; ?"] },
+              { dit:"On cherche les deux carrés parfaits qui entourent "+x+".", lignes:[a+"² = "+(a*a)+" et "+b+"² = "+(b*b)] },
+              { dit:x+" est entre "+(a*a)+" et "+(b*b)+".", lignes:[(a*a)+" &lt; [["+x+"]] &lt; "+(b*b)] },
+              { dit:"On prend les racines carrées : l’ordre ne change pas.", lignes:["√"+(a*a)+" &lt; √"+x+" &lt; √"+(b*b)] },
+              { dit:"Piège : on encadre √"+x+", pas "+x+" ÷ 2.", lignes:["!!Pas "+Math.floor(x/2)+" et "+(Math.floor(x/2)+1)+"!!"] },
+              { dit:"Donc √"+x+" est entre "+a+" et "+b+".", lignes:["{{"+a+" &lt; √"+x+" &lt; "+b+"}}"] } ] };
           } }
       ]},
 
@@ -71,6 +110,15 @@
             var l=[E+F,D+E,D+F];
             return { q: "Le triangle "+D+E+F+" est rectangle en "+D+". Quelle est son hypoténuse ?", choix:l, r:E+F,
                      correction: "L’hypoténuse est le côté opposé à l’angle droit (en "+D+") : ["+E+F+"]. C’est le plus long côté." };
+          },
+          tuto: function(h){
+            var t=triangle(h),D=t[0],E=t[1],F=t[2];
+            return { titre:"Repérer l’hypoténuse", r:E+F, etapes:[
+              { dit:"Le triangle "+D+E+F+" est rectangle en "+D+". Où est l’hypoténuse ?", svg:figT(D,E,F,"","",""), lignes:["Rectangle en "+D] },
+              { dit:"On repère l’angle droit : il est au sommet "+D+".", lignes:["Angle droit : [["+D+"]]"] },
+              { dit:"L’hypoténuse est le côté opposé à l’angle droit : il ne touche pas "+D+".", svg:figT(D,E,F,"","","",true), lignes:["Côté en face de "+D+" : ["+E+F+"]"] },
+              { dit:"C’est toujours le plus long côté du triangle.", lignes:["!!Les côtés ["+D+E+"] et ["+D+F+"] touchent l’angle droit : ce ne sont pas l’hypoténuse.!!"] },
+              { dit:"L’hypoténuse est ["+E+F+"].", lignes:["Hypoténuse : {{["+E+F+"]}}"] } ] };
           } },
         { nom: "Écrire l’égalité de Pythagore",
           gen: function(h){
@@ -79,6 +127,16 @@
             var l=[bon,D+E+"² = "+E+F+"² + "+D+F+"²",D+F+"² = "+D+E+"² + "+E+F+"²",E+F+" = "+D+E+" + "+D+F];
             return { q: "Le triangle "+D+E+F+" est rectangle en "+D+". Quelle égalité est vraie ?", choix:l, r:bon, large:true,
                      correction: "Le carré de l’hypoténuse ["+E+F+"] est égal à la somme des carrés des deux autres côtés : "+bon+"." };
+          },
+          tuto: function(h){
+            var t=triangle(h),D=t[0],E=t[1],F=t[2],bon=E+F+"² = "+D+E+"² + "+D+F+"²";
+            return { titre:"Écrire l’égalité de Pythagore", r:bon, etapes:[
+              { dit:"Le triangle "+D+E+F+" est rectangle en "+D+".", svg:figT(D,E,F,"","",""), lignes:["Rectangle en "+D] },
+              { dit:"D’abord, on trouve l’hypoténuse : le côté opposé à l’angle droit.", svg:figT(D,E,F,"","","",true), lignes:["Hypoténuse : [["+E+F+"]]"] },
+              { dit:"Le carré de l’hypoténuse est égal à la somme des carrés des deux autres côtés.", lignes:["[["+E+F+"]]² = … + …"] },
+              { dit:"Les deux autres côtés sont "+D+E+" et "+D+F+".", lignes:[E+F+"² = "+D+E+"² + "+D+F+"²"] },
+              { dit:"Piège : l’hypoténuse est seule d’un côté du signe =. Et il faut les carrés !", lignes:["!!~~"+E+F+" = "+D+E+" + "+D+F+"~~!!"] },
+              { dit:"L’égalité de Pythagore est : "+bon+".", lignes:["{{"+bon+"}}"] } ] };
           } }
       ]},
 
@@ -103,6 +161,17 @@
             q.q="Le triangle "+D+E+F+" est rectangle en "+D+", "+D+E+" = "+a+"&nbsp;cm et "+D+F+" = "+b+"&nbsp;cm. Calcule "+E+F+"."+figure(D,E,F,a+" cm",b+" cm","?");
             q.correction=E+F+"² = "+D+E+"² + "+D+F+"² = "+a+"² + "+b+"² = "+(c*c)+", donc "+E+F+" = √"+(c*c)+" = "+c+" cm.";
             return q;
+          },
+          tuto: function(h){
+            var tr=h.choix(TRIPLETS),a=tr[0],b=tr[1],c=tr[2],t=triangle(h),D=t[0],E=t[1],F=t[2];
+            return { titre:"Calculer l’hypoténuse", r:c, etapes:[
+              { dit:"Le triangle "+D+E+F+" est rectangle en "+D+". "+D+E+" = "+a+" cm et "+D+F+" = "+b+" cm. On cherche "+E+F+".",
+                svg:figT(D,E,F,a+" cm",b+" cm","?",true), lignes:[E+F+" = ?"] },
+              { dit:"Le triangle est rectangle en "+D+" : on écrit l’égalité de Pythagore.", lignes:["[["+E+F+"]]² = "+D+E+"² + "+D+F+"²"] },
+              { dit:"On remplace par les longueurs.", lignes:[E+F+"² = "+a+"² + "+b+"²"] },
+              { dit:"On calcule les carrés, puis on additionne.", lignes:[E+F+"² = "+(a*a)+" + "+(b*b),E+F+"² = "+(c*c)] },
+              { dit:"Piège : "+(c*c)+" est le carré de "+E+F+". Il reste à prendre la racine carrée !", lignes:["!!"+E+F+" ≠ "+(c*c)+" cm!!"] },
+              { dit:c+" × "+c+" = "+(c*c)+", donc "+E+F+" = "+c+" cm.", lignes:[E+F+" = √"+(c*c)+" = {{"+c+" cm}}"] } ] };
           } }
       ]},
 
@@ -130,6 +199,18 @@
             q.q="Le triangle "+D+E+F+" est rectangle en "+D+", "+E+F+" = "+c+"&nbsp;cm et "+D+F+" = "+b+"&nbsp;cm. Calcule "+D+E+"."+figure(D,E,F,"?",b+" cm",c+" cm");
             q.correction=D+E+"² = "+E+F+"² − "+D+F+"² = "+(c*c)+" − "+(b*b)+" = "+(a*a)+", donc "+D+E+" = "+a+" cm.";
             return q;
+          },
+          tuto: function(h){
+            var tr=h.choix(TRIPLETS),a=tr[0],b=tr[1],c=tr[2],t=triangle(h),D=t[0],E=t[1],F=t[2];
+            return { titre:"Calculer un côté de l’angle droit", r:a, etapes:[
+              { dit:"Le triangle "+D+E+F+" est rectangle en "+D+". "+E+F+" = "+c+" cm et "+D+F+" = "+b+" cm. On cherche "+D+E+".",
+                svg:figT(D,E,F,"?",b+" cm",c+" cm",true), lignes:[D+E+" = ?"] },
+              { dit:"L’hypoténuse est ["+E+F+"]. On écrit l’égalité de Pythagore.", lignes:["[["+E+F+"]]² = "+D+E+"² + "+D+F+"²"] },
+              { dit:"On remplace les longueurs connues.", lignes:[c+"² = "+D+E+"² + "+b+"²"] },
+              { dit:"On isole "+D+E+"² : on soustrait "+b+"².", lignes:[D+E+"² = "+c+"² − "+b+"²"] },
+              { dit:"Piège : ici, on soustrait. On n’ajoute pas !", lignes:["!!~~"+D+E+"² = "+c+"² + "+b+"²~~!!"] },
+              { dit:"On calcule.", lignes:[D+E+"² = "+(c*c)+" − "+(b*b)+" = "+(a*a)] },
+              { dit:"On prend la racine carrée : "+D+E+" = "+a+" cm.", lignes:[D+E+" = √"+(a*a)+" = {{"+a+" cm}}"] } ] };
           } }
       ]},
 
@@ -140,6 +221,18 @@
             var t=triangle(h);
             return { q: "Le triangle "+t.join("")+" a pour côtés "+a+" cm, "+b+"&nbsp;cm et "+c+" cm. Est-il rectangle ?", choix:["oui","non"], r:ok?"oui":"non",
                      correction: "Le plus grand côté : "+c+"² = "+(c*c)+". Les deux autres : "+a+"² + "+b+"² = "+(a*a+b*b)+". "+(ok?"Égalité : le triangle est rectangle (réciproque de Pythagore).":"Pas égal : le triangle n’est pas rectangle.") };
+          },
+          tuto: function(h){
+            var tr=h.choix(TRIPLETS),ok=h.choix([true,false]),a=tr[0],b=tr[1],c=ok?tr[2]:tr[2]+h.choix([1,-1]);
+            var g=c*c,s=a*a+b*b;
+            return { titre:"Le triangle est-il rectangle ?", r:ok?"oui":"non", etapes:[
+              { dit:"Un triangle a pour côtés "+a+" cm, "+b+" cm et "+c+" cm. Est-il rectangle ?", lignes:["Côtés : "+a+" ; "+b+" ; "+c] },
+              { dit:"On repère le plus grand côté : "+c+" cm. On calcule son carré.", lignes:["[["+c+"]]² = "+g] },
+              { dit:"On calcule la somme des carrés des deux autres côtés.", lignes:[a+"² + "+b+"² = "+(a*a)+" + "+(b*b)+" = "+s] },
+              { dit:"On compare les deux résultats.", lignes:[g+(ok?" = ":" ≠ ")+s] },
+              { dit:"Astuce : on compare des carrés, pas les longueurs elles-mêmes.", lignes:["!!"+a+" + "+b+" = "+(a+b)+" ne sert à rien!!"] },
+              { dit:ok?"Il y a égalité : d’après la réciproque de Pythagore, le triangle est rectangle.":"Pas d’égalité : le triangle n’est pas rectangle.",
+                lignes:[ok?"{{Oui, il est rectangle.}}":"{{Non, il n’est pas rectangle.}}"] } ] };
           } },
         { nom: "Quel côté comparer ?",
           gen: function(h){
@@ -147,6 +240,16 @@
             var l=[c+"²",tr[0]+"²",tr[1]+"²"];
             return { q: "Pour savoir si un triangle de côtés "+tr[0]+", "+tr[1]+" et "+c+" est rectangle, on compare la somme des carrés des deux petits côtés avec…", choix:l, r:l[0],
                      correction: "On compare avec le carré du plus grand côté : "+c+"²." };
+          },
+          tuto: function(h){
+            var tr=h.choix(TRIPLETS),a=tr[0],b=tr[1],c=tr[2],l=h.melange?h.melange(tr):tr;
+            return { titre:"Quel côté comparer ?", r:c+"²", etapes:[
+              { dit:"Un triangle a pour côtés "+l.join(", ")+". On veut savoir s’il est rectangle.", lignes:["Côtés : "+l.join(" ; ")] },
+              { dit:"S’il est rectangle, l’hypoténuse est le plus long côté.", lignes:["Plus grand côté : [["+c+"]]"] },
+              { dit:"On compare donc le carré du plus grand côté…", lignes:[c+"²"] },
+              { dit:"… avec la somme des carrés des deux petits côtés.", lignes:[c+"² et "+a+"² + "+b+"²"] },
+              { dit:"Piège : ne prends pas le dernier nombre écrit. Prends le plus grand !", lignes:["!!Toujours le plus grand côté!!"] },
+              { dit:"On compare avec "+c+"².", lignes:["{{"+c+"²}}"] } ] };
           } }
       ]}
     ]

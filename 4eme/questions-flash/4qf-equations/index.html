@@ -29,7 +29,7 @@
 
   // ----- pour les TUTOS (commun/tuto-video.js) -----
   // « 3 × (−2) + 5 = −1 » : calcul de a·t + b
-  function calc(a,b,t){return n(a)+" × "+p(t)+(b?(b<0?" − "+(-b):" + "+b):"")+" = "+n(a*t+b)}
+  function calc(a,b,t){return (a===1?p(t):a===-1?"−"+p(t):n(a)+" × "+p(t))+(b?(b<0?" − "+(-b):" + "+b):"")+" = "+n(a*t+b)}
   // opération qui fait disparaître le terme b (ou le terme b x si v="x") : « − 5 », « + 2x »
   function contraire(b,v){v=v||"";var m=Math.abs(b),t=v?(m===1?v:m+v):String(m);return b>0?"− "+t:"+ "+t}
   function verbe(b,v){v=v||"";var m=Math.abs(b),t=v?(m===1?v:m+v):String(m);return (b>0?"enlève ":"ajoute ")+t}
@@ -74,7 +74,7 @@
               { dit: "Méthode : on remplace x par "+n(t)+" de chaque côté, et on calcule les deux côtés séparément.", lignes: ["On remplace [[x]] par [["+n(t)+"]]"] },
               { dit: "À gauche : "+calc(a,b,t)+".", lignes: ["Gauche : "+calc(a,b,t)] },
               { dit: "À droite : "+calc(c,d,t)+".", lignes: ["Droite : "+calc(c,d,t)] },
-              { dit: "Piège : la multiplication passe avant l’addition. Et on met un nombre négatif entre parenthèses.", lignes: ["!!"+A.lin(a,0)+" devient "+n(a)+" × "+p(t)+"!!"] },
+              { dit: "Piège : la multiplication passe avant l’addition. Et on met un nombre négatif entre parenthèses.", lignes: ["!!D’abord ×, ensuite + ou − ; un négatif entre parenthèses!!"] },
               { dit: ok?"Les deux côtés sont égaux : "+n(t)+" est solution.":"Les deux côtés sont différents : "+n(t)+" n’est pas solution.",
                 lignes: [ok?n(g)+" = "+n(dr)+" → {{oui, c’est une solution}}":n(g)+" ≠ "+n(dr)+" → {{non, ce n’est pas une solution}}"] } ] };
           },
@@ -187,7 +187,7 @@
             var a=h.rnd(2,9),c=rel(h,-6,8),b=rel(h,-12,12),x=rel(h,-6,8);
             if(a===c||a-c===1)a=c+2+h.rnd(0,3);
             return tutoEq(a,b,c,(a-c)*x+b,{ titre: "Des x des deux côtés",
-              piege: { dit: "Piège : pour enlever "+A.lin(c,0)+", on l’enlève des deux côtés. On ne l’ajoute pas à gauche.", ligne: "Faux : "+A.lin(a+c,0)+"…" } });
+              piege: { dit: "Piège : on "+verbe(c,"x")+" des DEUX côtés. Le faire d’un seul côté rend l’égalité fausse.", ligne: "Même opération à gauche ET à droite" } });
           },
           gen: function(h){
             var a=h.rnd(2,9),c=rel(h,-6,8),b=rel(h,-12,12),x=rel(h,-6,8);

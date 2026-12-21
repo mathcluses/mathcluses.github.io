@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
 <script>
@@ -32,6 +33,38 @@
             html:function(){return '<ol class="prog">'+(nom?'<li class="tt">'+nom+'</li>':"")+et.map(function(e){return "<li>"+e+"</li>"}).join("")+"</ol>"}};
   }
 
+
+  // ----- pour les TUTOS (commun/tuto-video.js) -----
+  function op(b){return b>0?" + "+b:" − "+(-b)}
+  function r2(v){return Math.round(v*100)/100}
+  function etTuto(P){return P.et.slice(1).join(" → ")}
+  // un programme du type 1 ou 2 calculé pas à pas sur x
+  function tutoCalcul(h,P,x,deci){
+    var m=r2(P.a*x),s=r2(P.a*x+P.b),r=r2(P.f(x)),E=[];
+    E.push({ dit:"On applique les étapes du programme dans l’ordre, une par une.", lignes:["Programme : "+etTuto(P),"Nombre choisi : [["+n(x)+"]]"] });
+    E.push({ dit:"Étape 1 : on multiplie "+n(x)+" par "+P.a+".", lignes:[n(x)+" × "+P.a+" = "+n(m)] });
+    if(deci)E.push({ dit:"Astuce : on calcule "+P.a+" × "+n(Math.abs(x)*10)+", puis on divise par 10."+(x<0?" Et le signe est −.":""),
+      lignes:["!!"+P.a+" × "+n(Math.round(Math.abs(x)*10))+" = "+n(Math.round(P.a*Math.abs(x)*10))+" puis ÷ 10 → "+n(Math.abs(m))+"!!"] });
+    E.push({ dit:"Étape 2 : on "+(P.b>0?"ajoute "+P.b:"soustrait "+(-P.b))+" au résultat.", lignes:[n(m)+op(P.b)+" = "+n(s)] });
+    if(P.c>1){
+      E.push({ dit:"Étape 3 : on multiplie TOUT le résultat par "+P.c+".", lignes:[np(s)+" × "+P.c+" = "+n(r)] });
+      E.push({ dit:"Piège : on ne change pas l’ordre des étapes. On termine bien par × "+P.c+".", lignes:["!!Toujours dans l’ordre du programme!!"] });
+    } else if(!deci) E.push({ dit:"Piège : on fait d’abord la multiplication, puis "+(P.b>0?"l’addition":"la soustraction")+". Pas l’inverse !", lignes:["!!Toujours dans l’ordre du programme!!"] });
+    E.push({ dit:"En choisissant "+n(x)+", on obtient "+n(r)+".", lignes:["Résultat : {{"+n(r)+"}}"] });
+    return E;
+  }
+  function tableurSvg(col,v){
+    var c=["A","B"],t='<svg viewBox="0 0 220 84">';
+    for(var j=0;j<3;j++)for(var i=0;i<3;i++){
+      var x=10+i*70,y=6+j*24,w=i?70:30;x=i?40+(i-1)*70:10;
+      var tete=(i===0||j===0),cible=(j===2&&i>0&&c[i-1]===col);
+      t+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="24" fill="'+(cible?"#fbbf24":tete?"#334":"#1e2238")+'" stroke="#8890b8"/>';
+      var txt=i===0?(j?String(j):""):(j===0?c[i-1]:(cible?String(v):""));
+      t+='<text x="'+(x+w/2)+'" y="'+(y+17)+'" text-anchor="middle" font-size="14" fill="'+(cible?"#111":"#e8ecff")+'">'+txt+'</text>';
+    }
+    return t+'</svg>';
+  }
+
   FLASH.chapitre({
     niveau: "3e",
     titre: "Équations et programmes",
@@ -45,18 +78,38 @@
 
       { groupe: "Programmes de calcul", nom: "Faire tourner le programme", image: "▶ 4", types: [
         { nom: "Avec un nombre entier",
+          tuto: function(h){
+            var P=prog(h),x=h.rnd(-5,8);
+            return { titre:"Faire tourner un programme de calcul", r:P.f(x), etapes: tutoCalcul(h,P,x,false) };
+          },
           gen: function(h){
             var P=prog(h),x=h.rnd(-5,8),r=P.f(x);
             return { q: "Voici un programme de calcul :"+P.html()+"Quel résultat obtient-on en choisissant "+n(x)+" ?", r:r, pieges:[P.a*x+P.b,P.c*P.a*x+P.b,P.c*(P.a+x+P.b),P.c*(P.a*(x+P.b))].filter(function(v){return v!==r}),
                      correction: n(x)+" × "+P.a+" = "+n(P.a*x)+" ; "+n(P.a*x)+(P.b>0?" + "+P.b:" − "+(-P.b))+" = "+n(P.a*x+P.b)+(P.c>1?" ; "+np(P.a*x+P.b)+" × "+P.c+" = "+n(r):"")+"." };
           } },
         { nom: "Avec un décimal",
+          tuto: function(h){
+            var P=prog(h),x=h.choix([0.5,1.5,2.5,-0.5,0.1,1.2]);
+            return { titre:"Un programme avec un nombre décimal", r:r2(P.f(x)), etapes: tutoCalcul(h,P,x,true) };
+          },
           gen: function(h){
             var P=prog(h),x=h.choix([0.5,1.5,2.5,-0.5,0.1,1.2]),r=Math.round(P.f(x)*100)/100;
             return { q: "Voici un programme de calcul :"+P.html()+"Quel résultat obtient-on en choisissant "+n(x)+" ?", r:r, pieges:[Math.round((P.a*x+P.b)*100)/100,Math.round(P.c*(P.a+x+P.b)*100)/100].filter(function(v){return Math.abs(v-r)>1e-9}),
                      correction: n(x)+" × "+P.a+" = "+n(Math.round(P.a*x*100)/100)+" ; puis "+(P.b>0?"+ "+P.b:"− "+(-P.b))+(P.c>1?" puis × "+P.c:"")+" : "+n(r)+"." };
           } },
         { nom: "Avec un tableur",
+          tuto: function(h){
+            var P=prog(h),col=h.choix(["A","B"]),v=h.rnd(2,9);
+            var bon="="+P.a+"*"+col+"2"+(P.b>0?"+"+P.b:"-"+(-P.b));
+            return { titre:"Écrire une formule dans un tableur", r:bon, etapes: [
+              { dit:"Programme : multiplier par "+P.a+", puis "+(P.b>0?"ajouter "+P.b:"soustraire "+(-P.b))+". Le nombre choisi est dans la cellule "+col+"2.",
+                svg:tableurSvg(col,v), lignes:["Nombre choisi → cellule [["+col+"2]]"] },
+              { dit:"Une formule de tableur commence toujours par le signe =.", lignes:["[[=]] …"] },
+              { dit:"Dans la formule, « le nombre choisi » s’écrit "+col+"2.", lignes:["nombre choisi → "+col+"2"] },
+              { dit:"La multiplication s’écrit avec une étoile : *.", lignes:[P.a+" × "+col+"2 → [["+P.a+"*"+col+"2]]"] },
+              { dit:"Piège : sans le =, le tableur affiche du texte. Et "+P.a+col+"2 sans étoile ne marche pas.", lignes:["!!Toujours = au début, et * pour multiplier!!"] },
+              { dit:"Avec "+v+" dans "+col+"2, la cellule affichera "+n(P.a*v+P.b)+". La formule est "+bon+".", lignes:["{{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var P=prog(h),col=h.choix(["A","B"]);P.c=1;
             var bon="="+P.a+"*"+col+"2"+(P.b>0?"+"+P.b:"-"+(-P.b));
@@ -68,6 +121,18 @@
 
       { groupe: "Programmes de calcul", nom: "Avec x", image: "x → ?", types: [
         { nom: "Écrire en fonction de x",
+          tuto: function(h){
+            var P=prog(h),E=[];
+            E.push({ dit:"On appelle x le nombre choisi. On écrit chaque étape avec x.", lignes:["Programme : "+etTuto(P),"Départ : [[x]]"] });
+            E.push({ dit:"On multiplie x par "+P.a+" : on écrit "+P.a+"x.", lignes:["× "+P.a+" → "+A.lin(P.a,0)] });
+            E.push({ dit:"On "+(P.b>0?"ajoute "+P.b:"soustrait "+(-P.b))+".", lignes:[(P.b>0?"+ ":"− ")+Math.abs(P.b)+" → "+A.lin(P.a,P.b)] });
+            if(P.c>1){
+              E.push({ dit:"On multiplie TOUT le résultat par "+P.c+" : il faut des parenthèses.", lignes:["× "+P.c+" → "+P.exp] });
+              E.push({ dit:"Piège : "+P.c+" × "+A.lin(P.a,0)+(P.b>0?" + ":" − ")+Math.abs(P.b)+" sans parenthèses, c’est faux.", lignes:["!!Les parenthèses sont obligatoires!!","On peut développer : "+P.exp+" = "+A.lin(P.A,P.B)] });
+            } else E.push({ dit:"Piège : on multiplie d’abord, donc pas de parenthèses : ce n’est pas "+P.a+"(x"+op(P.b)+").", lignes:["!!"+A.lin(P.a,P.b)+" ≠ "+P.a+"(x"+op(P.b)+")!!"] });
+            E.push({ dit:"Le résultat du programme est "+P.exp+".", lignes:["Résultat : {{"+P.exp+"}}"] });
+            return { titre:"Écrire un programme en fonction de x", r:P.exp, etapes:E };
+          },
           gen: function(h){
             var P=prog(h),bon=P.exp;
             var faux=[P.c>1?n(P.c)+"x"+(P.b>0?" + ":" − ")+Math.abs(P.b)+" × "+P.a:A.lin(P.b,P.a),A.lin(P.a+P.b,0),P.c>1?A.lin(P.a,P.c*P.b):A.lin(P.a,-P.b),P.c>1?A.lin(P.c*P.a,P.b):P.a+"(x"+(P.b>0?" + ":" − ")+Math.abs(P.b)+")"];
@@ -75,12 +140,34 @@
                      correction: "x → "+A.lin(P.a,0)+" → "+A.lin(P.a,P.b)+(P.c>1?" → "+bon+" = "+A.lin(P.A,P.B):"")+"." };
           } },
         { nom: "Trouver le nombre de départ",
+          tuto: function(h){
+            var P=prog(h),x=h.rnd(-6,9),r=P.f(x);
+            return { titre:"Trouver le nombre de départ", r:x, etapes: [
+              { dit:"On veut obtenir "+n(r)+". On appelle x le nombre de départ.", lignes:["Programme : "+etTuto(P),"Résultat voulu : [["+n(r)+"]]"] },
+              { dit:"Le programme donne "+A.lin(P.A,P.B)+". On écrit l’équation.", lignes:(P.c>1?[P.exp+" = "+A.lin(P.A,P.B)]:[]).concat([A.lin(P.A,P.B)+" = "+n(r)]) },
+              { dit:"On "+(P.B>0?"soustrait "+P.B:"ajoute "+(-P.B))+" des deux côtés.", lignes:[A.lin(P.A,0)+" = "+n(r)+(P.B>0?" − "+P.B:" + "+(-P.B))+" = "+n(r-P.B)] },
+              { dit:"On divise les deux côtés par "+P.A+".", lignes:["x = "+n(r-P.B)+" ÷ "+P.A+" = "+n(x)] },
+              { dit:"Piège : on ne fait pas tourner le programme avec "+n(r) +" ! On cherche le nombre de départ.", lignes:["!!On résout une équation!!"] },
+              { dit:"Vérification : avec "+n(x)+", le programme donne bien "+n(r)+".", lignes:["Nombre de départ : {{"+n(x)+"}}"] } ] };
+          },
           gen: function(h){
             var P=prog(h),x=h.rnd(-6,9),r=P.f(x);
             return { q: "Quel nombre faut-il choisir au départ pour obtenir "+n(r)+" ?"+P.html(), r:x, pieges:[P.f(r),r-P.B,-x,x+1].filter(function(v){return v!==x&&v%1===0}),
                      correction: "On résout "+A.lin(P.A,P.B)+" = "+n(r)+" : "+A.lin(P.A,0)+" = "+n(r-P.B)+" donc x = "+n(x)+"." };
           } },
         { nom: "Deux programmes, même résultat",
+          tuto: function(h){
+            var P,Q,x;
+            do{P=prog(h,"A");Q=prog(h,"B");x=(Q.B-P.B)/(P.A-Q.A)}while(P.A===Q.A||x%1!==0||Math.abs(x)>12);
+            var d=P.A-Q.A;
+            return { titre:"Deux programmes qui donnent le même résultat", r:x, etapes: [
+              { dit:"On appelle x le nombre choisi. On écrit le résultat de chaque programme.", lignes:["A : "+etTuto(P)+" → "+A.lin(P.A,P.B),"B : "+etTuto(Q)+" → "+A.lin(Q.A,Q.B)] },
+              { dit:"Même résultat : on écrit que les deux expressions sont égales.", lignes:["[["+A.lin(P.A,P.B)+" = "+A.lin(Q.A,Q.B)+"]]"] },
+              { dit:"On regroupe les x à gauche et les nombres à droite.", lignes:[A.lin(P.A,0)+" − "+A.lin(Q.A,0)+" = "+n(Q.B)+" − "+np(P.B),A.lin(d,0)+" = "+n(Q.B-P.B)] },
+              { dit:"Piège : un terme qui change de côté change de signe.", lignes:["!!On soustrait la même chose des deux côtés!!"] },
+              d===1?{ dit:"On a directement x = "+n(x)+".", lignes:["x = [["+n(x)+"]]"] }:{ dit:"On divise les deux côtés par "+n(d)+".", lignes:["x = "+n(Q.B-P.B)+" ÷ "+np(d)+" = "+n(x)] },
+              { dit:"Vérification : avec "+n(x)+", les deux programmes donnent "+n(P.f(x))+".", lignes:["Nombre à choisir : {{"+n(x)+"}}"] } ] };
+          },
           gen: function(h){
             var P,Q,x;
             do{P=prog(h,"Programme A");Q=prog(h,"Programme B");x=(Q.B-P.B)/(P.A-Q.A)}while(P.A===Q.A||x%1!==0||Math.abs(x)>12);
@@ -88,6 +175,17 @@
                      correction: "On résout "+A.lin(P.A,P.B)+" = "+A.lin(Q.A,Q.B)+" : on trouve x = "+n(x)+". Vérification : les deux donnent "+n(P.f(x))+"." };
           } },
         { nom: "Prouver que le résultat est toujours…",
+          tuto: function(h){
+            var k=h.rnd(2,6),b=h.rnd(1,9),t=h.rnd(2,9);
+            return { titre:"Prouver avec le calcul littéral", r:b, etapes: [
+              { dit:"Programme : ×"+k+", +"+(k*b)+", ÷"+k+", puis on soustrait le nombre de départ. On essaie avec "+t+".",
+                lignes:[t+" → "+(k*t)+" → "+(k*t+k*b)+" → "+(t+b)+" → "+b] },
+              { dit:"Piège : un essai ne prouve rien ! Pour prouver, on prend un nombre quelconque x.", lignes:["!!Des exemples ne suffisent pas!!"] },
+              { dit:"On multiplie x par "+k+", puis on ajoute "+(k*b)+".", lignes:["x → "+k+"x → "+k+"x + "+(k*b)] },
+              { dit:"On divise chaque terme par "+k+".", lignes:["("+k+"x + "+(k*b)+") ÷ "+k+" = [[x + "+b+"]]"] },
+              { dit:"On soustrait le nombre de départ x : les x s’annulent.", lignes:["x + "+b+" − x = "+b] },
+              { dit:"Quel que soit le nombre choisi, on obtient toujours "+b+".", lignes:["Résultat : toujours {{"+b+"}}"] } ] };
+          },
           gen: function(h){
             var k=h.rnd(2,6),b=h.rnd(1,9);
             var et=["Choisir un nombre","Le multiplier par "+k,"Ajouter "+(k*b),"Diviser par "+k,"Soustraire le nombre de départ"];
@@ -99,6 +197,16 @@
 
       { groupe: "Programmes de calcul", nom: "Obtenir 0 (équation produit)", image: "(x+a)(x−b)", types: [
         { nom: "Écrire le produit",
+          tuto: function(h){
+            var a=h.rnd(1,9),b=h.rnd(1,9),bon="(x + "+a+")(x − "+b+")";
+            return { titre:"Écrire un produit en fonction de x", r:bon, etapes: [
+              { dit:"On choisit un nombre x. Le programme calcule deux résultats, puis les multiplie.", lignes:["Départ : [[x]]"] },
+              { dit:"Premier résultat : on ajoute "+a+" à x.", lignes:["1er résultat : x + "+a] },
+              { dit:"Second résultat : on soustrait "+b+" à x.", lignes:["2e résultat : x − "+b] },
+              { dit:"On multiplie les deux résultats. Chacun va entre parenthèses.", lignes:["(x + "+a+") × (x − "+b+")"] },
+              { dit:"Piège : sans parenthèses, la multiplication passe avant. x + "+a+" × x − "+b+" est faux !", lignes:["!!Parenthèses obligatoires!!"] },
+              { dit:"On peut enlever le signe × entre les parenthèses.", lignes:["Résultat : {{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(1,9),b=h.rnd(1,9);
             var et=["Choisir un nombre","Lui ajouter "+a+" : on obtient un premier résultat","Lui soustraire "+b+" : on obtient un second résultat","Multiplier les deux résultats"];
@@ -108,6 +216,16 @@
                      correction: "Les deux résultats sont x + "+a+" et x − "+b+" ; leur produit : "+bon+"." };
           } },
         { nom: "Quels nombres donnent 0 ?",
+          tuto: function(h){
+            var a=h.rnd(1,9),b=h.rnd(1,9);while(b===a)b=h.rnd(1,9);
+            return { titre:"Quels nombres donnent 0 ?", r:n(-a)+" et "+b, etapes: [
+              { dit:"Le programme donne (x + "+a+")(x − "+b+"). On veut obtenir 0.", lignes:["(x + "+a+")(x − "+b+") = 0"] },
+              { dit:"Règle : un produit est nul si l’un de ses facteurs est nul.", lignes:["[[x + "+a+" = 0]]  ou  [[x − "+b+" = 0]]"] },
+              { dit:"Premier facteur : x + "+a+" = 0 donne x = "+n(-a)+".", lignes:["x + "+a+" = 0 → x = "+n(-a)] },
+              { dit:"Second facteur : x − "+b+" = 0 donne x = "+b+".", lignes:["x − "+b+" = 0 → x = "+b] },
+              { dit:"Piège : il y a DEUX solutions, et attention aux signes : x + "+a+" = 0 donne "+n(-a)+", pas "+a+".", lignes:["!!Deux solutions, attention aux signes!!"] },
+              { dit:"Vérification : ("+n(-a)+" + "+a+") vaut 0, donc le produit vaut 0.", lignes:["On choisit {{"+n(-a)+" et "+b+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(1,9),b=h.rnd(1,9);while(b===a)b=h.rnd(1,9);
             var et=["Choisir un nombre","Lui ajouter "+a+" : premier résultat","Lui soustraire "+b+" : second résultat","Multiplier les deux résultats"];

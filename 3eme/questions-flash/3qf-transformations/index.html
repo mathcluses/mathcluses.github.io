@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -43,6 +44,18 @@
 
       { groupe: "Rappels", nom: "Reconnaître une transformation", image: "↔ ↻", types: [
         { nom: "Quelle transformation ?",
+          tuto: function(h){
+            var c=h.choix([["On « plie » la figure le long d’une droite.","la symétrie axiale","plier le long d’une droite"],["On fait un demi-tour autour d’un point.","la symétrie centrale","demi-tour autour d’un point"],
+                           ["On fait glisser la figure, sans la tourner.","la translation","glisser sans tourner"],["On fait tourner la figure autour d’un point, d’un certain angle.","la rotation","tourner d’un angle"],
+                           ["On agrandit ou on réduit la figure à partir d’un point.","l’homothétie","agrandir ou réduire"],["La figure est déplacée selon une flèche (un vecteur).","la translation","suivre une flèche"]]);
+            return { titre: "Reconnaître une transformation", r:c[1], etapes: [
+              { dit: "Pour reconnaître une transformation, on regarde comment la figure bouge.", lignes: ["« "+c[0]+" »"] },
+              { dit: "Plier le long d’une droite : symétrie axiale. Demi-tour autour d’un point : symétrie centrale.", lignes: ["Plier le long d’une droite → symétrie axiale","Demi-tour autour d’un point → symétrie centrale"] },
+              { dit: "Glisser selon une flèche, sans tourner : translation. Tourner d’un angle autour d’un point : rotation.", lignes: ["Glisser selon une flèche → translation","Tourner d’un angle → rotation"] },
+              { dit: "Agrandir ou réduire à partir d’un point : homothétie.", lignes: ["Agrandir ou réduire → homothétie"] },
+              { dit: "Piège : la symétrie centrale, c’est une rotation de 180°, un demi-tour.", lignes: ["!!Demi-tour = symétrie centrale (rotation de 180°)!!"] },
+              { dit: "Ici, le mot-clé est : "+c[2]+". C’est donc "+c[1]+".", lignes: ["Mot-clé : [["+c[2]+"]]","C’est {{"+c[1]+"}}."] } ] };
+          },
           gen: function(h){
             var c=h.choix([["On « plie » la figure le long d’une droite.","la symétrie axiale"],["On fait un demi-tour autour d’un point.","la symétrie centrale"],
                            ["On fait glisser la figure, sans la tourner.","la translation"],["On fait tourner la figure autour d’un point, d’un certain angle.","la rotation"],
@@ -50,6 +63,18 @@
             return { q: c[0]+" C’est…", choix:TRANSF, r:c[1], large:true, correction: "C’est "+c[1]+"." };
           } },
         { nom: "Ce qui est conservé",
+          tuto: function(h){
+            var t=h.choix(["la symétrie axiale","la symétrie centrale","la translation","la rotation","une homothétie de rapport 3","une homothétie de rapport 0,5"]),prop=h.choix(["les longueurs","les angles","les aires"]);
+            var hom=t.indexOf("homothétie")>=0,oui=!hom||prop==="les angles",k=t.indexOf("0,5")>=0?0.5:3;
+            return { titre: "Ce qu’une transformation conserve", r:oui?"oui":"non", etapes: [
+              { dit: "Est-ce que "+t+" conserve "+prop+" ?", lignes: ["Transformation : [["+t+"]]","Propriété : [["+prop+"]]"] },
+              { dit: "Symétries, translation et rotation déplacent la figure sans la déformer.", lignes: ["Symétries, translation, rotation :","longueurs, angles, aires → conservés"] },
+              { dit: "Une homothétie agrandit ou réduit la figure : elle ne conserve que les angles.", lignes: ["Homothétie de rapport k : angles conservés","longueurs × |k| ; aires × k²"] },
+              hom?{ dit: "Ici k = "+n(k)+" : les longueurs sont multipliées par "+n(k)+" et les aires par "+n(k*k)+".", lignes: ["Longueurs × "+n(k)+" ; aires × "+n(k*k)+" ; angles : [[inchangés]]"] }
+                 :{ dit: "Ici, la figure image est superposable à la figure de départ : même forme, même taille.", lignes: ["Figure image [[superposable]] à la figure de départ"] },
+              { dit: "Piège : une homothétie garde la forme, donc les angles, mais pas la taille.", lignes: ["!!Homothétie : même forme, pas même taille!!"] },
+              { dit: "Donc la réponse est "+(oui?"oui":"non")+".", lignes: [(t.charAt(0)==="u"?"Est-ce qu’":"Est-ce que ")+t+" conserve "+prop+" ? {{"+(oui?"oui":"non")+"}}"] } ] };
+          },
           gen: function(h){
             var t=h.choix(["la symétrie axiale","la symétrie centrale","la translation","la rotation","une homothétie de rapport 3","une homothétie de rapport 0,5"]),prop=h.choix(["les longueurs","les angles","les aires"]);
             var hom=t.indexOf("homothétie")>=0,oui=!hom||prop==="les angles";
@@ -57,6 +82,23 @@
                      correction: hom?"Une homothétie conserve les angles (et l’alignement, le parallélisme), mais pas les longueurs ni les aires (sauf si k = 1 ou −1).":"Symétries, translations et rotations conservent les longueurs, les angles et les aires." };
           } },
         { nom: "Rotation dans un carré",
+          tuto: function(h){
+            var L=["A","B","C","D"],P=[[40,140],[160,140],[160,20],[40,20]],i=h.rnd(0,3),c=h.choix([["90° dans le sens inverse des aiguilles d’une montre",1],["90° dans le sens des aiguilles d’une montre",3],["180°",2]]);
+            var j=(i+c[1])%4,r=L[j],R=84.85,len=Math.round(R*(c[1]===2?Math.PI:Math.PI/2)),sw=c[1]===3?1:0;
+            var chaine=c[1]===1?L[i]+" → "+r:c[1]===3?L[i]+" → "+r:L[i]+" → "+L[(i+1)%4]+" → "+r;
+            var base='<svg viewBox="0 0 200 170"><polygon points="40,140 160,140 160,20 40,20" fill="none" stroke="#e8ecff" stroke-width="2"/><line x1="40" y1="140" x2="160" y2="20" stroke="#e8ecff" stroke-dasharray="4 4"/><line x1="160" y1="140" x2="40" y2="20" stroke="#e8ecff" stroke-dasharray="4 4"/>'+
+                     '<g fill="#e8ecff" font-weight="700"><text x="24" y="158">A</text><text x="166" y="158">B</text><text x="166" y="18">C</text><text x="24" y="18">D</text><text x="96" y="74">O</text></g>';
+            var fig=base+'<circle cx="'+P[i][0]+'" cy="'+P[i][1]+'" r="7" fill="#fbbf24"/><path id="arc" d="M'+P[i][0]+','+P[i][1]+' A'+R+','+R+' 0 0 '+sw+' '+P[j][0]+','+P[j][1]+'" fill="none" stroke="#fb923c" stroke-width="3" stroke-dasharray="'+len+'" stroke-dashoffset="'+len+'"/><circle id="fin" cx="'+P[j][0]+'" cy="'+P[j][1]+'" r="7" fill="#4ade80" opacity="0"/></svg>';
+            return { titre: "Rotation dans un carré", r:r, etapes: [
+              { dit: "ABCD est un carré de centre O. On cherche l’image de "+L[i]+" par la rotation de centre O, d’angle "+(c[1]===2?"180°":"90°")+".", svg: base+'</svg>', lignes: ["Image de [["+L[i]+"]] : rotation de centre O, "+c[0]] },
+              { dit: "90°, c’est un quart de tour : on avance d’un sommet. 180°, c’est un demi-tour : on va au sommet opposé.", lignes: ["90° = un quart de tour → 1 sommet","180° = un demi-tour → 2 sommets"] },
+              { dit: "Sens inverse des aiguilles d’une montre : A, B, C, D. Sens des aiguilles : A, D, C, B.", lignes: ["Sens inverse des aiguilles : A → B → C → D → A","Sens des aiguilles : A → D → C → B → A"] },
+              { dit: "On part de "+L[i]+" et on tourne autour de O.", svg: fig, dureeAnime: 2,
+                anime: function(s,e){ var a=s.querySelector("#arc"),f=s.querySelector("#fin"); if(a)a.setAttribute("stroke-dashoffset",len*(1-e)); if(f)f.setAttribute("opacity",e>.95?1:0) },
+                lignes: [chaine] },
+              { dit: "Piège : regarde bien le sens ! Vers la gauche ou vers la droite, on n’arrive pas au même point.", lignes: ["!!Le sens de rotation change la réponse!!"] },
+              { dit: "L’image de "+L[i]+" est "+r+".", lignes: ["Image de "+L[i]+" : {{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var L=["A","B","C","D"],i=h.rnd(0,3),c=h.choix([["90° dans le sens inverse des aiguilles d’une montre",1],["90° dans le sens des aiguilles d’une montre",3],["180°",2]]);
             var r=L[(i+c[1])%4];
@@ -69,6 +111,17 @@
 
       { groupe: "Homothétie", nom: "Le rapport k", image: "k = 2", types: [
         { nom: "Agrandissement, réduction ?",
+          tuto: function(h){
+            var k=h.choix([2,3,1.5,4,0.5,0.25,0.8,-2,-0.5,-1,-4,-3]);
+            var r=k>1?"un agrandissement":k>0?"une réduction":"un retournement";
+            return { titre: "Agrandissement, réduction ou retournement", r:r, etapes: [
+              { dit: "On regarde le rapport k de l’homothétie. Ici, k = "+n(k)+".", lignes: ["k = [["+n(k)+"]]"] },
+              { dit: "D’abord le signe : si k est négatif, la figure passe de l’autre côté du centre. C’est un retournement.", lignes: ["k < 0 → retournement"] },
+              { dit: "Si k est positif : plus grand que 1, on agrandit ; entre 0 et 1, on réduit.", lignes: ["k > 1 → agrandissement","0 < k < 1 → réduction"] },
+              { dit: "Ici, "+n(k)+(k<0?" est négatif.":k>1?" est positif et plus grand que 1.":" est entre 0 et 1."), lignes: [k<0?n(k)+" < 0":k>1?n(k)+" > 1":"0 < "+n(k)+" < 1"] },
+              { dit: "Piège : on regarde le signe de k avant sa taille. Un rapport de −2 retourne la figure.", lignes: ["!!D’abord le signe de k, ensuite sa taille!!"] },
+              { dit: "Une homothétie de rapport "+n(k)+" donne "+r+".", lignes: ["Rapport "+n(k)+" : {{"+r+"}}"+(k<0?(Math.abs(k)>1?" (avec agrandissement)":Math.abs(k)<1?" (avec réduction)":" (symétrie centrale)"):"")] } ] };
+          },
           gen: function(h){
             var k=h.choix([2,3,1.5,4,0.5,0.25,0.8,-2,-0.5,-1,-4,-3]);
             var r=k>1?"un agrandissement":k>0?"une réduction":"un retournement";
@@ -77,12 +130,35 @@
                      correction: "k > 1 : agrandissement ; 0 < k < 1 : réduction ; k < 0 : la figure est retournée de l’autre côté du centre"+plus+"." };
           } },
         { nom: "Longueur image",
+          tuto: function(h){
+            var k=h.choix([2,3,1.5,0.5,-2,-0.5,-3,2.5]),L=h.rnd(2,12),a=Math.abs(k),r=a*L,m=Math.max(L,r),u=260/m;
+            var svg='<svg viewBox="0 0 300 80"><line x1="20" y1="22" x2="'+(20+L*u)+'" y2="22" stroke="#e8ecff" stroke-width="4"/><text x="20" y="14" fill="#e8ecff" font-size="13">départ : '+L+' cm</text>'+
+                    '<line x1="20" y1="62" x2="'+(20+r*u)+'" y2="62" stroke="#4ade80" stroke-width="4"/><text x="20" y="54" fill="#4ade80" font-size="13">image : ? cm</text></svg>';
+            return { titre: "Longueur de l’image par une homothétie", r:r, etapes: [
+              { dit: "Un segment mesure "+L+" cm. On cherche son image par une homothétie de rapport "+n(k)+".", svg: svg, lignes: ["Départ : "+L+" cm ; k = "+n(k)] },
+              { dit: "Règle : les longueurs sont multipliées par |k|, c’est-à-dire k sans son signe.", lignes: ["longueur image = [[|k|]] × longueur de départ"] },
+              { dit: k<0?"Ici k est négatif : on enlève le signe. |"+n(k)+"| = "+n(a)+".":"Ici k est positif : |k| = k = "+n(a)+".", lignes: ["|k| = "+n(a)] },
+              { dit: "On calcule : "+L+" × "+n(a)+" = "+n(r)+".", lignes: [L+" × "+n(a)+" = [["+n(r)+"]]"] },
+              { dit: "Piège : on multiplie, on n’ajoute pas. Et une longueur n’est jamais négative.", lignes: ["!!On multiplie par |k| ; une longueur est toujours positive!!"] },
+              { dit: "L’image mesure "+n(r)+" cm.", lignes: ["Longueur image = {{"+n(r)+" cm}}"] } ] };
+          },
           gen: function(h){
             var k=h.choix([2,3,1.5,0.5,-2,-0.5,-3,2.5]),L=h.rnd(2,12),r=Math.abs(k)*L;
             return { q: "Un segment mesure "+L+" cm. Combien mesure son image par une homothétie de rapport "+n(k)+" (en cm) ?", r:r, pieges:[L+k,L*k*k,L/Math.abs(k)].filter(function(v){return v>0&&Math.abs(v-r)>1e-9}),
                      correction: "Les longueurs sont multipliées par "+(k<0?"|k| = "+n(-k):n(k))+" : "+L+" × "+n(Math.abs(k))+" = "+n(r)+" cm."+(k<0?" (Une longueur n’est jamais négative.)":"") };
           } },
         { nom: "Retrouver le rapport",
+          tuto: function(h){
+            var k=h.choix([2,3,4,0.5,0.25,1.5]),L=h.choix([2,4,6,8]),I=L*k;
+            return { titre: "Retrouver le rapport d’une homothétie", r:k, etapes: [
+              { dit: "Un segment de "+L+" cm a pour image un segment de "+n(I)+" cm. On cherche le rapport k.", lignes: ["Départ : "+L+" cm → image : "+n(I)+" cm"] },
+              { dit: "Règle : longueur image = k × longueur de départ.", lignes: [n(I)+" = [[k]] × "+L] },
+              { dit: "Pour trouver k, on divise : longueur image ÷ longueur de départ.", lignes: ["k = image ÷ départ"] },
+              { dit: "On calcule : "+n(I)+" ÷ "+L+" = "+n(k)+".", lignes: ["k = "+n(I)+" ÷ "+L+" = [["+n(k)+"]]"] },
+              { dit: "On vérifie : "+L+" × "+n(k)+" = "+n(I)+". C’est bon !", lignes: ["Vérification : "+L+" × "+n(k)+" = "+n(I)+" ✓"] },
+              { dit: "Piège : on divise l’image par le départ, pas l’inverse.", lignes: ["!!Image ÷ départ, pas départ ÷ image!!"] },
+              { dit: "Le rapport est "+n(k)+(k>1?" : c’est un agrandissement.":" : c’est une réduction."), lignes: ["k = {{"+n(k)+"}}"+(k>1?" (agrandissement)":" (réduction)")] } ] };
+          },
           gen: function(h){
             var k=h.choix([2,3,4,0.5,0.25,1.5]),L=h.choix([2,4,6,8]),I=L*k;
             return { q: "Par une homothétie de rapport positif, un segment de "+L+" cm a pour image un segment de "+n(I)+" cm. Quel est le rapport ?", r:k, pieges:[1/k,I-L,k*k].filter(function(v){return Math.abs(v-k)>1e-9}),
@@ -92,18 +168,51 @@
 
       { groupe: "Homothétie", nom: "Aires et volumes", image: "k² k³", types: [
         { nom: "Aire de l’image",
+          tuto: function(h){
+            var k=h.choix([2,3,0.5,-2,-0.5,10]),A=h.choix([4,8,12,16,20,36]),r=k*k*A,p=k<0?"("+n(k)+")":n(k);
+            var svg='<svg viewBox="0 0 300 100"><rect x="20" y="50" width="40" height="40" fill="none" stroke="#e8ecff" stroke-width="2"/><text x="70" y="75" fill="#fbbf24" font-size="14">côtés × 2</text>'+
+                    '<rect x="160" y="10" width="80" height="80" fill="none" stroke="#4ade80" stroke-width="2"/><line x1="200" y1="10" x2="200" y2="90" stroke="#4ade80" stroke-dasharray="3 3"/><line x1="160" y1="50" x2="240" y2="50" stroke="#4ade80" stroke-dasharray="3 3"/><text x="248" y="55" fill="#4ade80" font-size="14">aire × 4</text></svg>';
+            return { titre: "Aire de l’image par une homothétie", r:r, etapes: [
+              { dit: "Un carré a une aire de "+A+" cm². On cherche l’aire de son image par une homothétie de rapport "+n(k)+".", lignes: ["Aire de départ : "+A+" cm² ; k = "+n(k)] },
+              { dit: "Les longueurs sont multipliées par |k|. Une aire, c’est longueur × longueur : elle est multipliée par k².", svg: svg, lignes: ["longueurs × |k|","aires × [[k²]]"] },
+              { dit: "On calcule k² : "+p+" × "+p+" = "+n(k*k)+".", lignes: ["k² = "+p+" × "+p+" = "+n(k*k)] },
+              { dit: "Puis on multiplie l’aire : "+A+" × "+n(k*k)+" = "+n(r)+".", lignes: [A+" × "+n(k*k)+" = [["+n(r)+"]]"] },
+              { dit: "Piège : ne pas multiplier par k seulement ! Et k² est toujours positif.", lignes: ["~~"+A+" × "+n(Math.abs(k))+" = "+n(Math.abs(k)*A)+"~~ : il manque le carré","!!Aires × k², jamais négatif!!"] },
+              { dit: "L’aire de l’image est "+n(r)+" cm².", lignes: ["Aire image = {{"+n(r)+" cm²}}"] } ] };
+          },
           gen: function(h){
             var k=h.choix([2,3,0.5,-2,-0.5,10]),A=h.choix([4,8,12,16,20,36]),r=k*k*A;
             return { q: "Un carré a une aire de "+A+" cm². Quelle est l’aire de son image par une homothétie de rapport "+n(k)+" (en cm²) ?", r:r, pieges:[Math.abs(k)*A,Math.abs(k*k*k)*A,A+k*k].filter(function(v){return Math.abs(v-r)>1e-9}),
                      correction: "Les aires sont multipliées par k² = "+n(k*k)+" : "+A+" × "+n(k*k)+" = "+n(r)+" cm²." };
           } },
         { nom: "Volume de l’image",
+          tuto: function(h){
+            var k=h.choix([2,3,0.5,10]),V=h.choix([8,16,24,40,80]),k3=k*k*k,r=k3*V;
+            return { titre: "Volume de l’image : × k³", r:r, etapes: [
+              { dit: "Un solide a un volume de "+V+" cm³. On l’agrandit ou le réduit avec le rapport "+n(k)+".", lignes: ["Volume de départ : "+V+" cm³ ; k = "+n(k)] },
+              { dit: "Un volume, c’est longueur × largeur × hauteur. Chacune est multipliée par k : le volume est multiplié par k³.", lignes: ["volumes × [[k³]] = k × k × k"] },
+              { dit: "On calcule k³ : "+n(k)+" × "+n(k)+" × "+n(k)+" = "+n(k3)+".", lignes: ["k³ = "+n(k)+" × "+n(k)+" × "+n(k)+" = "+n(k3)] },
+              { dit: "Puis on multiplie le volume : "+V+" × "+n(k3)+" = "+n(r)+".", lignes: [V+" × "+n(k3)+" = [["+n(r)+"]]"] },
+              { dit: "Piège : k³, ce n’est pas 3 × k ! C’est k multiplié trois fois par lui-même.", lignes: ["!!k³ = k × k × k, pas 3 × k!!"] },
+              { dit: "Le nouveau volume est "+n(r)+" cm³.", lignes: ["Volume image = {{"+n(r)+" cm³}}"] } ] };
+          },
           gen: function(h){
             var k=h.choix([2,3,0.5,10]),V=h.choix([8,16,24,40,80]),r=k*k*k*V;
             return { q: "Un solide a un volume de "+V+" cm³. On l’agrandit ou le réduit avec le rapport "+n(k)+". Quel est le nouveau volume (en cm³) ?", r:r, pieges:[k*V,k*k*V,3*k*V].filter(function(v){return Math.abs(v-r)>1e-9}),
                      correction: "Les volumes sont multipliés par k³ = "+n(k*k*k)+" : "+V+" × "+n(k*k*k)+" = "+n(r)+" cm³." };
           } },
         { nom: "Par combien ?",
+          tuto: function(h){
+            var k=h.choix([2,3,4,5,10]),g=h.choix(["les longueurs","les aires","les volumes"]),r=g==="les longueurs"?k:g==="les aires"?k*k:k*k*k;
+            var calc=g==="les longueurs"?"k = "+k:g==="les aires"?"k² = "+k+" × "+k+" = "+r:"k³ = "+k+" × "+k+" × "+k+" = "+r;
+            function m(x,t){return x===g?"[["+t+"]]":t}
+            return { titre: "Longueurs, aires, volumes : par combien ?", r:r, etapes: [
+              { dit: "On agrandit une figure avec le rapport "+k+". Par combien sont multipliées "+g+" ?", lignes: ["Rapport k = "+k+" ; "+g+" ?"] },
+              { dit: "À retenir : longueurs × k, aires × k², volumes × k³.", lignes: [m("les longueurs","Longueurs → × k"),m("les aires","Aires → × k²"),m("les volumes","Volumes → × k³")] },
+              { dit: "Ici, on parle de "+g.replace(/^les /,"")+" : on calcule "+calc.split(" =")[0]+".", lignes: [calc] },
+              { dit: "Astuce : le petit chiffre est celui de l’unité. cm² pour les aires, donc k². cm³ pour les volumes, donc k³.", lignes: ["!!cm² → k² ; cm³ → k³!!"] },
+              { dit: g.charAt(4).toUpperCase()+g.slice(5)+" sont multipliées par "+r+".", lignes: [g.charAt(0).toUpperCase()+g.slice(1)+" sont multipliées par {{"+r+"}}."] } ] };
+          },
           gen: function(h){
             var k=h.choix([2,3,4,5,10]),g=h.choix(["les longueurs","les aires","les volumes"]),r=g==="les longueurs"?k:g==="les aires"?k*k:k*k*k;
             return { q: "On agrandit une figure avec le rapport "+k+". Par combien sont multipliées "+g+" ?", r:r, pieges:[k,k*k,k*k*k,3*k].filter(function(v){return v!==r}),
@@ -113,6 +222,24 @@
 
       { groupe: "Homothétie", nom: "Sur un quadrillage", image: "O → A'", types: [
         { nom: "Construire l’image d’un point",
+          tuto: function(h){
+            var Oc,Pt,k,img;
+            do{Oc=[h.rnd(2,6),h.rnd(2,6)];k=h.choix([2,-1,0.5,-2,3]);Pt=[Oc[0]+h.rnd(-3,3),Oc[1]+h.rnd(-3,3)];img=[Oc[0]+k*(Pt[0]-Oc[0]),Oc[1]+k*(Pt[1]-Oc[1])]}
+            while((Pt[0]===Oc[0]&&Pt[1]===Oc[1])||!dedans(img)||img[0]%1||img[1]%1);
+            var dx=Pt[0]-Oc[0],dy=Pt[1]-Oc[1];
+            function car(v,p,m){var a=Math.abs(v);return a===0?"0 carreau":a+(a>1?" carreaux":" carreau")+" vers "+(v>0?p:m)}
+            function traj(x,y){return car(x,"la droite","la gauche")+", "+car(y,"le haut","le bas")}
+            function X(x){return 15+x*30}function Y(y){return 15+(8-y)*30}
+            var pO=[Oc[0],Oc[1],"O","#ffd166"],pM=[Pt[0],Pt[1],"M","#fff"];
+            var f1=grille([pO,pM]),f2=grille([pO,pM,[img[0],img[1],"M’","#4ade80"]]).replace("</svg>",'<line x1="'+X(Oc[0])+'" y1="'+Y(Oc[1])+'" x2="'+X(img[0])+'" y2="'+Y(img[1])+'" stroke="#4ade80" stroke-width="2" stroke-dasharray="5 4"/></svg>');
+            return { titre: "Image d’un point par une homothétie", etapes: [
+              { dit: "On cherche l’image M’ de M par l’homothétie de centre O et de rapport "+n(k)+".", svg: f1, lignes: ["Centre O ; rapport k = "+n(k)] },
+              { dit: "On compte le trajet de O à M sur le quadrillage.", lignes: ["De O à M : [["+traj(dx,dy)+"]]"] },
+              { dit: "On multiplie ce trajet par "+n(k)+".", lignes: ["× "+n(k)+" → "+traj(k*dx,k*dy)] },
+              { dit: k<0?"Piège : k est négatif ! On repart de O, mais dans l’autre sens.":k<1?"Astuce : k = 0,5, on fait la moitié du trajet.":"Piège : on part toujours de O, jamais de M !",
+                lignes: [k<0?"!!k < 0 : de l’autre côté de O!!":k<1?"!!k = 0,5 : la moitié du trajet!!":"!!On part de O, pas de M!!"] },
+              { dit: "On part de O et on fait ce nouveau trajet : on arrive au point M’.", svg: f2, lignes: ["O, M et M’ sont alignés : on arrive en {{M’}} (en vert)."] } ] };
+          },
           gen: function(h){
             var Oc,Pt,k,img;
             do{Oc=[h.rnd(2,6),h.rnd(2,6)];k=h.choix([2,-1,0.5,-2,3]);Pt=[Oc[0]+h.rnd(-3,3),Oc[1]+h.rnd(-3,3)];img=[Oc[0]+k*(Pt[0]-Oc[0]),Oc[1]+k*(Pt[1]-Oc[1])]}

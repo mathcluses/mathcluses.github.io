@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -25,6 +26,41 @@
   // évènements sur un dé à 6 faces : [texte, liste des faces]
   var EV=[["un 6",[6]],["un nombre pair",[2,4,6]],["un nombre impair",[1,3,5]],["un nombre supérieur ou égal à 3",[3,4,5,6]],
           ["un nombre inférieur à 3",[1,2]],["un multiple de 3",[3,6]],["la face 1 ou la face 2",[1,2]],["un nombre premier",[2,3,5]],["un nombre supérieur à 4",[5,6]]];
+
+  // ---------- outils des tutos ----------
+  var C={r:"#f87171",b:"#60a5fa",v:"#4ade80",j:"#fbbf24",t:"#e8ecff",g:"#64748b"};
+  function liste(a){return a.length<2?String(a[0]):a.slice(0,-1).join(", ")+" ou "+a[a.length-1]}
+  function sur(a,b){var f=red(a,b);return f[1]===1?String(f[0]):f[0]+" sur "+f[1]}
+  // les 6 faces d'un dé : coul(f) → couleur de fond (ou rien)
+  function svgDe(coul){
+    var s='<svg viewBox="0 0 320 64">';
+    for(var f=1;f<=6;f++){var x=8+(f-1)*52,c=coul?coul(f):"";
+      s+='<rect x="'+x+'" y="8" width="44" height="44" rx="8" fill="'+(c||"none")+'" stroke="'+C.t+'" stroke-width="2"/>'+
+         '<text x="'+(x+22)+'" y="38" text-anchor="middle" font-size="22" font-weight="bold" fill="'+(c?"#111827":C.t)+'">'+f+'</text>';}
+    return s+'</svg>';
+  }
+  // une urne : l = [[couleur, nombre], …]
+  function svgUrne(l){
+    var boules=[];l.forEach(function(x){for(var i=0;i<x[1];i++)boules.push(x[0])});
+    var par=8,lig=Math.ceil(boules.length/par),H=Math.max(1,lig)*26+30;
+    var s='<svg viewBox="0 0 320 '+(H+10)+'"><path d="M60 8 L60 '+H+' Q60 '+(H+6)+' 70 '+(H+6)+' L250 '+(H+6)+' Q260 '+(H+6)+' 260 '+H+' L260 8" fill="none" stroke="'+C.t+'" stroke-width="3"/>';
+    boules.forEach(function(c,i){var li=Math.floor(i/par),co=i%par,nb=Math.min(par,boules.length-li*par);
+      var x=160-(nb-1)*12.5+co*25,y=H-12-li*26;
+      s+='<circle cx="'+x+'" cy="'+y+'" r="10" fill="'+c+'"/>';});
+    return s+'</svg>';
+  }
+  // tableau à double entrée : lignes L, colonnes K (étiquettes), fond(i,j) → couleur ou ""
+  function svgTab(L,K,fond,txt){
+    var w=Math.min(44,Math.floor(270/(K.length+1))),h=Math.min(30,Math.floor(200/(L.length+1)));
+    var W=(K.length+1)*w+4,Hh=(L.length+1)*h+4,s='<svg viewBox="0 0 '+W+' '+Hh+'" style="max-height:220px">',fs=Math.min(14,h*.55);
+    K.forEach(function(k,j){s+='<text x="'+(2+(j+1.5)*w)+'" y="'+(2+h*.68)+'" text-anchor="middle" font-size="'+fs+'" font-weight="bold" fill="'+C.j+'">'+k+'</text>'});
+    L.forEach(function(l,i){s+='<text x="'+(2+w/2)+'" y="'+(2+(i+1.68)*h)+'" text-anchor="middle" font-size="'+fs+'" font-weight="bold" fill="'+C.j+'">'+l+'</text>';
+      K.forEach(function(k,j){var c=fond?fond(i,j):"";
+        s+='<rect x="'+(2+(j+1)*w)+'" y="'+(2+(i+1)*h)+'" width="'+w+'" height="'+h+'" fill="'+(c||"none")+'" stroke="'+C.g+'"/>';
+        if(txt)s+='<text x="'+(2+(j+1.5)*w)+'" y="'+(2+(i+1.68)*h)+'" text-anchor="middle" font-size="'+(fs*.85)+'" fill="'+(c?"#111827":C.t)+'">'+txt(i,j)+'</text>';});});
+    return s+'</svg>';
+  }
+  function etiq(lettre,nb){var l=[];for(var i=1;i<=nb;i++)l.push(lettre+i);return l}
 
   FLASH.chapitre({
     niveau: "3e",
@@ -45,6 +81,19 @@
             var a=h.choix([true,false]),e=h.choix(a?oui:non);
             return { q: "« "+e[0].charAt(0).toUpperCase()+e[0].slice(1)+" » est-il une expérience aléatoire ?", choix:["oui","non"], r:a?"oui":"non",
                      correction: (a?"Oui : ":"Non : ")+e[1]+"." };
+          },
+          tuto: function(h){
+            var ex=h.choix([["tirer au sort un élève de la classe",true,"on ne sait pas quel élève sera choisi"],["faire tourner une roue de loterie",true,"on ne sait pas sur quel secteur elle s’arrêtera"],
+                            ["lancer un dé à 4 faces",true,"on ne peut pas prévoir la face obtenue"],["calculer le périmètre d’un carré de côté 3 cm",false,"on obtient toujours 12 cm"],
+                            ["lancer une pièce qui a deux faces « pile »",false,"on obtient toujours pile"],["compter les mois d’une année",false,"il y en a toujours 12"]]);
+            var rep=ex[1]?"oui":"non";
+            return { titre:"Reconnaître une expérience aléatoire", r:rep, etapes:[
+              { dit:"Une expérience est aléatoire quand on ne peut pas prévoir son résultat.", lignes:["Aléatoire = résultat [[imprévisible]]"] },
+              { dit:"On connaît les issues possibles, mais pas celle qui va sortir.", lignes:["On connaît les issues possibles…","… mais pas celle qui sortira."] },
+              { dit:"Exemple : « "+ex[0]+" ».", lignes:["« "+ex[0].charAt(0).toUpperCase()+ex[0].slice(1)+" »"] },
+              { dit:"Peut-on prévoir le résultat ? "+(ex[1]?"Non : ":"Oui : ")+ex[2]+".", lignes:["Résultat prévisible ? "+(ex[1]?"non":"oui")+" : "+ex[2]+"."] },
+              { dit:"Attention : si le résultat est toujours le même, ce n’est pas aléatoire.", lignes:["!!Toujours le même résultat → pas aléatoire!!"] },
+              { dit:"Donc la réponse est "+rep+".", lignes:["Expérience aléatoire ? {{"+rep+"}}"] } ] };
           } },
         { nom: "Évènement contraire",
           gen: function(h){
@@ -54,6 +103,17 @@
             var l=[bon].concat(O.melange(paires.filter(function(p,i){return i!==k}).map(function(p){return p[1]})).slice(0,3));
             return { q: "On lance un dé à 6 faces. A : « "+paires[k][0]+" ». Quel est l’évènement contraire Ā ?", choix:l, r:bon, large:true,
                      correction: "Ā est réalisé exactement quand A ne l’est pas : « "+bon+" »." };
+          },
+          tuto: function(h){
+            var e=h.choix(EV),A=e[1],B=[1,2,3,4,5,6].filter(function(f){return A.indexOf(f)<0});
+            return { titre:"Trouver l’évènement contraire", etapes:[
+              { dit:"On lance un dé à 6 faces. Il y a 6 issues possibles.", svg:svgDe(), lignes:["Issues : 1 ; 2 ; 3 ; 4 ; 5 ; 6"] },
+              { dit:"A : « obtenir "+e[0]+" ». A est réalisé avec "+liste(A)+".", svg:svgDe(function(f){return A.indexOf(f)>=0?C.j:""}),
+                lignes:["A : « obtenir "+e[0]+" » → [["+A.join(" ; ")+"]]"] },
+              { dit:"L’évènement contraire Ā est réalisé exactement quand A ne l’est pas.", lignes:["Ā = toutes les [[autres]] issues"] },
+              { dit:"On prend les issues restantes : "+liste(B)+".", svg:svgDe(function(f){return A.indexOf(f)>=0?C.j:C.b}), lignes:["Issues restantes : "+B.join(" ; ")] },
+              { dit:"Piège : A et Ā ensemble doivent donner les 6 issues, sans en oublier ni en répéter.", lignes:["!!A et Ā : chaque issue une seule fois!!"] },
+              { dit:"Donc Ā : « obtenir "+liste(B)+" ».", lignes:["Ā : {{« obtenir "+liste(B)+" »}}"] } ] };
           } },
         { nom: "Fréquence ou probabilité ?",
           gen: function(h){
@@ -63,12 +123,35 @@
                      ["Une urne contient 3 boules rouges sur 10. 3/10 est, pour une boule tirée au hasard,…","une probabilité","On le calcule sans faire de tirage : c’est une probabilité."]];
             var c=h.choix(cas);
             return { q: c[0], choix:["une fréquence","une probabilité"], r:c[1], correction: c[2] };
+          },
+          tuto: function(h){
+            var f=h.choix([true,false]),N=h.choix([20,50,100]),k=h.rnd(3,N/2),r=h.rnd(1,5),t=r+h.rnd(2,6),ex,rep=f?"une fréquence":"une probabilité";
+            ex=f?"On a lancé une pièce "+N+" fois : pile est sorti "+k+" fois. "+k+" ÷ "+N+" = "+n(k/N)
+                :"Une urne contient "+r+" boule"+(r>1?"s":"")+" rouge"+(r>1?"s":"")+" sur "+t+". La chance de tirer une rouge est "+F(r,t);
+            return { titre:"Fréquence ou probabilité ?", r:rep, etapes:[
+              { dit:"Une fréquence se calcule à partir d’essais réellement faits.", lignes:["Fréquence : on a [[fait les essais]]","effectif ÷ effectif total"] },
+              { dit:"Une probabilité se calcule sans faire l’expérience, en raisonnant.", lignes:["Probabilité : on [[raisonne]], sans essayer"] },
+              { dit:"Voici un exemple.", lignes:[ex+"."] },
+              { dit:f?"Ici, on a vraiment lancé la pièce : ce sont des résultats observés.":"Ici, on n’a fait aucun tirage : on a juste compté les boules.",
+                lignes:[f?"Essais réellement faits : oui":"Essais réellement faits : non"] },
+              { dit:"Astuce : une fréquence change d’une série d’essais à l’autre, pas une probabilité.", lignes:["!!La fréquence varie, la probabilité ne varie pas!!"] },
+              { dit:"Donc c’est "+rep+".", lignes:["C’est {{"+rep+"}}."] } ] };
           } },
         { nom: "Calculer une fréquence",
           gen: function(h){
             var tot=h.choix([20,50,100,200]),e=h.rnd(2,tot/2);
             return { q: "On lance un dé "+tot+" fois et on obtient "+e+" fois la face 4. Quelle est la fréquence de la face 4 ?", r:e/tot, pieges:[0.17,tot/e>=1?Math.round(tot/e*100)/100:2,e,e/1000].filter(function(x){return Math.abs(x-e/tot)>1e-9}),
                      correction: "Fréquence = effectif ÷ effectif total = "+e+" ÷ "+tot+" = "+n(e/tot)+"." };
+          },
+          tuto: function(h){
+            var tot=h.choix([20,25,40,50]),e=h.rnd(2,Math.floor(tot/2)),fa=h.rnd(1,6);
+            return { titre:"Calculer une fréquence", r:e/tot, etapes:[
+              { dit:"La fréquence, c’est l’effectif divisé par l’effectif total.", lignes:["fréquence = "+F("effectif","effectif total")] },
+              { dit:"Exemple : on lance un dé "+tot+" fois et la face "+fa+" sort "+e+" fois.", lignes:["Face "+fa+" : "+e+" fois sur "+tot+" lancers"] },
+              { dit:"L’effectif est "+e+". L’effectif total est "+tot+".", lignes:["effectif : [["+e+"]] ; effectif total : [["+tot+"]]"] },
+              { dit:"On divise "+e+" par "+tot+".", lignes:["fréquence = "+F(e,tot)+" = "+e+" ÷ "+tot] },
+              { dit:"Piège : on divise par le total, pas l’inverse. Une fréquence est toujours entre 0 et 1.", lignes:["!!"+e+" ÷ "+tot+", pas "+tot+" ÷ "+e+"!!"] },
+              { dit:"La fréquence de la face "+fa+" est "+n(e/tot)+".", lignes:["fréquence = {{"+n(e/tot)+"}}"] } ] };
           } }
       ]},
 
@@ -78,6 +161,17 @@
             var e=h.choix(EV),k=e[1].length;
             return { q: "On lance un dé équilibré à 6 faces. Quelle est la probabilité d’obtenir "+e[0]+" ?", fraction:[k,6], pieges:[[1,k===1?2:k],[k,12],[6,k+6]],
                      correction: "Issues favorables : "+e[1].join(", ")+" ("+k+" sur 6). p = "+F(k,6)+(O.pgcd(k,6)>1?" = "+fr(k,6):"")+"." };
+          },
+          tuto: function(h){
+            var e=h.choix(EV),A=e[1],k=A.length,s=O.pgcd(k,6)>1;
+            return { titre:"Probabilité avec un dé", etapes:[
+              { dit:"Si toutes les issues ont la même chance, on divise les issues favorables par les issues possibles.", lignes:["p = "+F("issues favorables","issues possibles")] },
+              { dit:"Un dé équilibré a 6 issues possibles, qui ont toutes la même chance.", svg:svgDe(), lignes:["Issues possibles : [[6]]"] },
+              { dit:"On veut obtenir "+e[0]+". Les issues favorables sont "+liste(A)+".", svg:svgDe(function(f){return A.indexOf(f)>=0?C.j:""}),
+                lignes:["Issues favorables : "+A.join(" ; ")+" → [["+k+"]]"] },
+              { dit:"La probabilité est donc "+k+" sur 6"+(s?", que l’on peut simplifier.":"."), lignes:["p = "+F(k,6)+(s?" = "+fr(k,6):"")] },
+              { dit:"Piège : « supérieur à » exclut le nombre, « supérieur ou égal à » l’inclut. Compte bien !", lignes:["!!Bien compter les issues favorables!!"] },
+              { dit:"La probabilité d’obtenir "+e[0]+" est "+sur(k,6)+".", lignes:["p = {{"+F(k,6)+(s?" = "+fr(k,6):"")+"}}"] } ] };
           } },
         { nom: "Avec une urne",
           gen: function(h){
@@ -85,18 +179,52 @@
             return { q: "Une urne contient "+r+" boule"+(r>1?"s":"")+" rouge"+(r>1?"s":"")+", "+b+" bleue"+(b>1?"s":"")+(v?" et "+v+" verte"+(v>1?"s":""):"")+". On tire une boule au hasard. Probabilité qu’elle soit "+coul[0]+" ?",
                      fraction:[coul[1],t], pieges:[[coul[1],t-coul[1]>1?t-coul[1]:t+1],[1,t],[coul[1],10]],
                      correction: coul[1]+" boules "+coul[0]+"s sur "+t+" boules en tout : p = "+F(coul[1],t)+"." };
+          },
+          tuto: function(h){
+            var r=h.rnd(1,6),b=h.rnd(1,6),v=h.rnd(0,4),t=r+b+v,c=h.choix([["rouge",r],["bleue",b]].concat(v?[["verte",v]]:[]));
+            var l=[[C.r,r],[C.b,b],[C.v,v]],s=O.pgcd(c[1],t)>1;
+            return { titre:"Probabilité avec une urne", etapes:[
+              { dit:"On tire une boule au hasard : chaque boule a la même chance d’être tirée.", lignes:["p = "+F("boules favorables","toutes les boules")] },
+              { dit:"L’urne contient "+r+" rouge"+(r>1?"s":"")+", "+b+" bleue"+(b>1?"s":"")+(v?" et "+v+" verte"+(v>1?"s":""):"")+".", svg:svgUrne(l),
+                lignes:[r+" rouge"+(r>1?"s":"")+" ; "+b+" bleue"+(b>1?"s":"")+(v?" ; "+v+" verte"+(v>1?"s":""):"")] },
+              { dit:"On compte toutes les boules : il y en a "+t+".", lignes:["Total : "+r+" + "+b+(v?" + "+v:"")+" = [["+t+"]]"] },
+              { dit:"On veut une boule "+c[0]+" : il y en a "+c[1]+".", lignes:["Boules "+c[0]+"s : [["+c[1]+"]]"] },
+              { dit:"Piège : en bas, on met TOUTES les boules, pas seulement celles des autres couleurs.", lignes:["!!Dénominateur : "+t+", pas "+(t-c[1])+"!!"] },
+              { dit:"La probabilité de tirer une boule "+c[0]+" est "+sur(c[1],t)+".", lignes:["p = {{"+F(c[1],t)+(s?" = "+fr(c[1],t):"")+"}}"] } ] };
           } },
         { nom: "Évènement contraire",
           gen: function(h){
             var p=h.choix([0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45,0.6,0.7,0.75,0.8,0.85,0.9]);
             return { q: "p(A) = "+n(p)+". Combien vaut p(Ā) ?", r:Math.round((1-p)*100)/100, pieges:[p,-p,1+p].filter(function(x){return x>=0&&Math.abs(x-(1-p))>1e-9}),
                      correction: "p(Ā) = 1 − p(A) = 1 − "+n(p)+" = "+n(1-p)+"." };
+          },
+          tuto: function(h){
+            var dec=h.choix([true,false]),p,P,Q,ver,Pd;
+            if(dec){p=h.choix([0.05,0.12,0.2,0.35,0.48,0.6,0.73,0.85,0.9]);P=n(p);Q=n(1-p);ver=P+" + "+Q+" = 1";Pd=P}
+            else{var d=h.choix([5,7,8,9,10]),a=h.rnd(1,d-1);P=F(a,d);Q=F(d-a,d);ver=P+" + "+Q+" = "+F(d,d)+" = 1";Pd=a+" sur "+d}
+            return { titre:"Probabilité de l’évènement contraire", etapes:[
+              { dit:"A et son contraire Ā se partagent toutes les issues. Leurs probabilités font 1 en tout.", lignes:["p(A) + p(Ā) = 1"] },
+              { dit:"Donc la probabilité de Ā, c’est 1 moins la probabilité de A.", lignes:["p(Ā) = [[1 − p(A)]]"] },
+              { dit:"Exemple : on sait que p(A) = "+Pd+".", lignes:["p(A) = "+P] },
+              { dit:"On calcule 1 moins p(A).", lignes:["p(Ā) = 1 − "+P+" = "+Q] },
+              { dit:"Astuce : on vérifie que les deux probabilités font bien 1.", lignes:["!!Vérification : "+ver+"!!"] },
+              { dit:"La probabilité de Ā est donc trouvée.", lignes:["p(Ā) = {{"+Q+"}}"] } ] };
           } },
         { nom: "Contraire (en pourcentage)",
           gen: function(h){
             var p=h.choix([5,10,12,15,20,25,30,35,40,45,55,60,65,70,80,85,90,95]);
             return { q: "La probabilité qu’il pleuve demain est de "+p+" %. Quelle est la probabilité (en %) qu’il ne pleuve pas ?", r:100-p, pieges:[p,1-p/100,100+p].filter(function(x){return x>=0}),
                      correction: "100 % − "+p+" % = "+(100-p)+" %." };
+          },
+          tuto: function(h){
+            var p=h.choix([8,15,22,35,42,58,64,77,83,96]),ctx=h.choix([["que le bus soit en retard","qu’il ne soit pas en retard"],["de gagner à ce jeu","de ne pas gagner"],["qu’il neige demain","qu’il ne neige pas"]]);
+            return { titre:"Contraire en pourcentage", r:100-p, etapes:[
+              { dit:"En pourcentage, l’évènement certain vaut 100 %.", lignes:["certain = 100 %"] },
+              { dit:"Donc p(contraire) = 100 % moins p(évènement).", lignes:["p(Ā) = [[100 % − p(A)]]"] },
+              { dit:"Exemple : la probabilité "+ctx[0]+" est de "+p+" %.", lignes:["p(A) = "+p+" %"] },
+              { dit:"On cherche la probabilité "+ctx[1]+" : 100 − "+p+" = "+(100-p)+".", lignes:["p(Ā) = 100 % − "+p+" % = "+(100-p)+" %"] },
+              { dit:"Piège : on retire à 100, pas à 1, quand on travaille en pourcentage.", lignes:["!!En % : 100 − "+p+", pas 1 − "+p+"!!"] },
+              { dit:"La probabilité "+ctx[1]+" est de "+(100-p)+" %.", lignes:["p(Ā) = {{"+(100-p)+" %}}"] } ] };
           } },
         { nom: "Une probabilité possible ?",
           gen: function(h){
@@ -104,6 +232,23 @@
             var oui=h.choix([true,false]),x=h.choix(oui?bons:faux);
             return { q: "Une probabilité peut-elle être égale à "+x+" ?", choix:["oui","non"], r:oui?"oui":"non",
                      correction: "Une probabilité est toujours comprise entre 0 et 1 (entre 0 % et 100 %). "+(oui?"C’est le cas ici.":"Ce n’est pas le cas ici.") };
+          },
+          tuto: function(h){
+            var ex=h.choix([[n(0.75),0.75,"0,75 est entre 0 et 1"],[n(1.3),1.3,"1,3 est plus grand que 1"],[F(3,8),3/8,"3 &lt; 8 donc la fraction est plus petite que 1","3 sur 8"],
+                            [F(8,5),8/5,"8 &gt; 5 donc la fraction est plus grande que 1","8 sur 5"],["60 %",0.6,"60 % est entre 0 % et 100 %"],["120 %",1.2,"120 % dépasse 100 %"],["−0,2",-0.2,"−0,2 est négatif"]]);
+            var ok=ex[1]>=0&&ex[1]<=1,rep=ok?"oui":"non",X=function(v){return 40+v*240};
+            var svg='<svg viewBox="0 0 320 70"><line x1="10" y1="30" x2="310" y2="30" stroke="'+C.g+'" stroke-width="2"/>'+
+              '<line x1="40" y1="30" x2="280" y2="30" stroke="'+C.v+'" stroke-width="6"/>'+
+              '<text x="40" y="58" text-anchor="middle" font-size="14" fill="'+C.t+'">0</text><text x="280" y="58" text-anchor="middle" font-size="14" fill="'+C.t+'">1</text>'+
+              '<text x="40" y="16" text-anchor="middle" font-size="11" fill="'+C.t+'">impossible</text><text x="280" y="16" text-anchor="middle" font-size="11" fill="'+C.t+'">certain</text>'+
+              '<circle cx="'+Math.max(14,Math.min(306,X(ex[1])))+'" cy="30" r="7" fill="'+(ok?C.j:C.r)+'"/></svg>';
+            return { titre:"Une probabilité possible ?", r:rep, etapes:[
+              { dit:"Une probabilité est toujours comprise entre 0 et 1.", lignes:["0 ≤ p ≤ 1"] },
+              { dit:"0, c’est un évènement impossible. 1, c’est un évènement certain.", lignes:["p = 0 : impossible ; p = 1 : certain"] },
+              { dit:"En pourcentage : entre 0 % et 100 %.", lignes:["0 % ≤ p ≤ 100 %"] },
+              { dit:"Exemple : "+(ex[3]||ex[0])+". On le place par rapport à 0 et 1.", svg:svg, lignes:["p = "+ex[0]+" ? "+ex[2]+"."] },
+              { dit:"Piège : une fraction dont le haut est plus grand que le bas dépasse 1.", lignes:["!!Négatif ou plus grand que 1 : impossible!!"] },
+              { dit:"Donc la réponse est "+rep+".", lignes:["Probabilité possible ? {{"+rep+"}}"] } ] };
           } }
       ]},
 
@@ -113,6 +258,18 @@
             var c=h.choix([["On lance deux fois une pièce",2,2],["On lance un dé à 6 faces puis une pièce",6,2],["On lance deux dés à 6 faces",6,6],["On tire deux fois une boule (avec remise) dans une urne de 3 boules numérotées",3,3],["On lance deux fois un dé à 4 faces",4,4]]);
             return { q: c[0]+". Combien y a-t-il d’issues possibles ?", r:c[1]*c[2], pieges:[c[1]+c[2],c[1],c[1]*c[2]/2].filter(function(x){return x%1===0}),
                      correction: "Tableau à double entrée : "+c[1]+" lignes × "+c[2]+" colonnes = "+(c[1]*c[2])+" issues." };
+          },
+          tuto: function(h){
+            var c=h.choix([["une pièce puis un dé à 4 faces",["P","F"],["1","2","3","4"]],["deux fois une roue à 5 secteurs",["1","2","3","4","5"],["1","2","3","4","5"]],
+                           ["un dé à 6 faces puis une roue à 3 couleurs",["1","2","3","4","5","6"],["R","V","B"]],["une urne de 4 boules puis une pièce",["1","2","3","4"],["P","F"]]]);
+            var m=c[1].length,p=c[2].length;
+            return { titre:"Compter les issues de deux épreuves", r:m*p, etapes:[
+              { dit:"Pour deux épreuves, on fait un tableau à double entrée.", lignes:["Exemple : "+c[0]+"."] },
+              { dit:"En lignes, la 1re épreuve ("+m+" issues). En colonnes, la 2e ("+p+" issues).", svg:svgTab(c[1],c[2]), lignes:["lignes : [["+m+"]] ; colonnes : [["+p+"]]"] },
+              { dit:"Chaque case du tableau est une issue de l’expérience.", svg:svgTab(c[1],c[2],function(){return C.j},function(i,j){return c[1][i]+c[2][j]}), lignes:["1 case = 1 issue"] },
+              { dit:"On compte les cases : "+m+" × "+p+" = "+(m*p)+".", lignes:[m+" × "+p+" = "+(m*p)] },
+              { dit:"Piège : on multiplie, on n’additionne pas. "+m+" + "+p+" ne compte pas toutes les cases.", lignes:["!!"+m+" × "+p+", pas "+m+" + "+p+"!!"] },
+              { dit:"Il y a "+(m*p)+" issues possibles.", lignes:["Nombre d’issues : {{"+(m*p)+"}}"] } ] };
           } },
         { nom: "Deux tirages avec remise",
           gen: function(h){
@@ -120,6 +277,18 @@
             return { q: "Une urne contient "+b+" boule"+(b>1?"s":"")+" bleue"+(b>1?"s":"")+" et "+r+" rouge"+(r>1?"s":"")+". On tire une boule, on la remet, puis on en tire une deuxième. Probabilité d’obtenir deux boules "+c[0]+" ?",
                      fraction:[c[1]*c[1],t*t], pieges:[[c[1],t],[2*c[1],t*t],[c[1]*c[1],2*t]],
                      correction: "Il y a "+t+" × "+t+" = "+(t*t)+" issues ; "+c[1]+" × "+c[1]+" = "+(c[1]*c[1])+" donnent deux boules "+c[0]+". p = "+F(c[1]*c[1],t*t)+"." };
+          },
+          tuto: function(h){
+            var b=h.rnd(1,3),r=h.rnd(1,3),t=b+r,bl=h.choix([true,false]),c=bl?b:r,nom=bl?"bleues":"rouges",L=etiq("B",b).concat(etiq("R",r));
+            var s=O.pgcd(c*c,t*t)>1,cf=function(i,j){return L[i].charAt(0)===(bl?"B":"R")&&L[j].charAt(0)===(bl?"B":"R")?(bl?C.b:C.r):""};
+            return { titre:"Deux tirages avec remise", etapes:[
+              { dit:"L’urne contient "+b+" bleue"+(b>1?"s":"")+" et "+r+" rouge"+(r>1?"s":"")+". On remet la boule : l’urne est la même au 2e tirage.", svg:svgUrne([[C.b,b],[C.r,r]]),
+                lignes:[b+" bleue"+(b>1?"s":"")+" (B) ; "+r+" rouge"+(r>1?"s":"")+" (R) : "+t+" boules"] },
+              { dit:"Tableau à double entrée : "+t+" × "+t+" = "+(t*t)+" issues, qui ont la même chance.", svg:svgTab(L,L), lignes:["Issues : "+t+" × "+t+" = [["+(t*t)+"]]"] },
+              { dit:"On colorie les cases avec deux boules "+nom+" : "+c+" × "+c+" = "+(c*c)+".", svg:svgTab(L,L,cf), lignes:["Deux "+nom+" : "+c+" × "+c+" = [["+(c*c)+"]]"] },
+              { dit:"On divise les issues favorables par toutes les issues.", lignes:["p = "+F(c*c,t*t)+(s?" = "+fr(c*c,t*t):"")] },
+              { dit:"Piège : ce n’est pas "+c+" sur "+t+" : il faut réussir les DEUX tirages.", lignes:["!!Pas "+F(c,t)+" : deux tirages!!"] },
+              { dit:"La probabilité d’obtenir deux boules "+nom+" est "+sur(c*c,t*t)+".", lignes:["p = {{"+F(c*c,t*t)+(s?" = "+fr(c*c,t*t):"")+"}}"] } ] };
           } },
         { nom: "Au moins une",
           gen: function(h){
@@ -128,12 +297,35 @@
             return { q: "Une urne contient "+b+" boule"+(b>1?"s":"")+" bleue"+(b>1?"s":"")+" et "+r+" rouge"+(r>1?"s":"")+". Deux tirages avec remise. Probabilité d’obtenir au moins une boule rouge ?",
                      fraction:[fav,t*t], pieges:[[r*r,t*t],[r,t],[b*b,t*t]],
                      correction: "« Au moins une rouge » est le contraire de « deux bleues » ("+b*b+" issues sur "+t*t+"). p = 1 − "+F(b*b,t*t)+" = "+F(fav,t*t)+"." };
+          },
+          tuto: function(h){
+            var b=h.rnd(1,3),r=h.rnd(1,3),t=b+r,fav=t*t-b*b,L=etiq("B",b).concat(etiq("R",r)),s=O.pgcd(fav,t*t)>1;
+            var bb=function(i,j){return L[i].charAt(0)==="B"&&L[j].charAt(0)==="B"?C.b:""},au=function(i,j){return bb(i,j)?"":C.j};
+            return { titre:"Au moins une : passer par le contraire", etapes:[
+              { dit:"« Au moins une rouge », c’est une ou deux rouges. Son contraire : aucune rouge, donc deux bleues.", lignes:["contraire de « au moins une rouge » = [[« deux bleues »]]"] },
+              { dit:"Urne : "+b+" bleue"+(b>1?"s":"")+" et "+r+" rouge"+(r>1?"s":"")+", deux tirages avec remise : "+(t*t)+" issues.", svg:svgTab(L,L,bb),
+                lignes:["Issues : "+t+" × "+t+" = "+(t*t)] },
+              { dit:"Deux bleues : "+b+" × "+b+" = "+(b*b)+" cases sur "+(t*t)+".", lignes:["p(deux bleues) = "+F(b*b,t*t)] },
+              { dit:"On enlève ce résultat à 1.", svg:svgTab(L,L,au), lignes:["p = 1 − "+F(b*b,t*t)+" = "+F(fav,t*t)] },
+              { dit:"Piège : ne calcule pas seulement « deux rouges » : une seule rouge suffit.", lignes:["!!Pas seulement "+F(r*r,t*t)+" (deux rouges)!!"] },
+              { dit:"La probabilité d’au moins une boule rouge est "+sur(fav,t*t)+".", lignes:["p = {{"+F(fav,t*t)+(s?" = "+fr(fav,t*t):"")+"}}"] } ] };
           } },
         { nom: "Deux pièces",
           gen: function(h){
             var c=h.choix([["deux fois pile",1],["deux faces différentes",2],["au moins une fois face",3]]);
             return { q: "On lance deux fois une pièce équilibrée. Probabilité d’obtenir "+c[0]+" ?", fraction:[c[1],4], pieges:[[1,2],[1,3],[2,3]],
                      correction: "4 issues : PP, PF, FP, FF. "+c[1]+" conviennent : p = "+F(c[1],4)+(c[1]===2?" = "+F(1,2):"")+"." };
+          },
+          tuto: function(h){
+            var c=h.choix([["deux fois face",["FF"]],["pile puis face",["PF"]],["exactement une fois pile",["PF","FP"]],["au moins une fois pile",["PP","PF","FP"]],["deux fois le même côté",["PP","FF"]]]);
+            var k=c[1].length,I=["P","F"],s=O.pgcd(k,4)>1,col=function(i,j){return c[1].indexOf(I[i]+I[j])>=0?C.j:""};
+            return { titre:"Lancer deux fois une pièce", etapes:[
+              { dit:"On lance deux fois une pièce. On liste les issues avec un tableau.", svg:svgTab(I,I,null,function(i,j){return I[i]+I[j]}), lignes:["1er lancer en lignes, 2e en colonnes"] },
+              { dit:"Il y a 4 issues qui ont la même chance : PP, PF, FP et FF.", lignes:["Issues : PP ; PF ; FP ; FF → [[4]]"] },
+              { dit:"On veut "+c[0]+". Les issues qui conviennent : "+liste(c[1])+".", svg:svgTab(I,I,col,function(i,j){return I[i]+I[j]}),
+                lignes:["Favorables : "+c[1].join(" ; ")+" → [["+k+"]]"] },
+              { dit:"Piège : PF et FP sont deux issues différentes. Il y a 4 issues, pas 3.", lignes:["!!PF ≠ FP : 4 issues!!"] },
+              { dit:"La probabilité d’obtenir "+c[0]+" est "+sur(k,4)+".", lignes:["p = {{"+F(k,4)+(s?" = "+fr(k,4):"")+"}}"] } ] };
           } }
       ]}
     ]

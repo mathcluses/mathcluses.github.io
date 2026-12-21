@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
 <script>
@@ -26,10 +27,12 @@
   // une fonction « type » : [écriture, calcul de l'image, détail du calcul pour x]
   function fonction(h){
     var t=h.rnd(0,3),a=rel(h,-5,5),b=rel(h,-9,9);
-    if(t===0)return [A.lin(a,b),function(x){return a*x+b},function(x){return (a===1?"":a===-1?"−":n(a)+" × ")+np(x)+(b<0?" − "+(-b):" + "+b)}];
-    if(t===1){var c=rel(h,-3,3);return [A.poly([c,0,b]),function(x){return c*x*x+b},function(x){return (c===1?"":c===-1?"−":n(c)+" × ")+np(x)+"²"+(b<0?" − "+(-b):" + "+b)}]}
-    if(t===2)return [A.poly([1,a,0]),function(x){return x*x+a*x},function(x){return np(x)+"² "+(a<0?"− "+(-a):"+ "+a)+" × "+np(x)}];
-    return ["("+A.lin(1,a)+")("+A.lin(1,b)+")",function(x){return (x+a)*(x+b)},function(x){return "("+n(x)+(a<0?" − "+(-a):" + "+a)+")("+n(x)+(b<0?" − "+(-b):" + "+b)+")"}];
+    // (4e élément, pour les tutos : lignes de calcul intermédiaires puis résultat)
+    function pm(v){return v<0?" − "+n(-v):" + "+n(v)}
+    if(t===0)return [A.lin(a,b),function(x){return a*x+b},function(x){return (a===1?"":a===-1?"−":n(a)+" × ")+np(x)+(b<0?" − "+(-b):" + "+b)},function(x){return [n(a*x+0)+pm(b),n(a*x+b)]}];
+    if(t===1){var c=rel(h,-3,3);return [A.poly([c,0,b]),function(x){return c*x*x+b},function(x){return (c===1?"":c===-1?"−":n(c)+" × ")+np(x)+"²"+(b<0?" − "+(-b):" + "+b)},function(x){return (c===1||c===-1?[]:[(c===-1?"−":n(c)+" × ")+n(x*x)+pm(b)]).concat([n(c*x*x+0)+pm(b),n(c*x*x+b)])}]}
+    if(t===2)return [A.poly([1,a,0]),function(x){return x*x+a*x},function(x){return np(x)+"² "+(a<0?"− "+(-a):"+ "+a)+" × "+np(x)},function(x){return [n(x*x)+pm(a*x+0),n(x*x+a*x)]}];
+    return ["("+A.lin(1,a)+")("+A.lin(1,b)+")",function(x){return (x+a)*(x+b)},function(x){return "("+n(x)+(a<0?" − "+(-a):" + "+a)+")("+n(x)+(b<0?" − "+(-b):" + "+b)+")"},function(x){return [np(x+a)+" × "+np(x+b),n((x+a)*(x+b)+0)]}];
   }
   // courbe (ligne brisée) passant par les points (x, y[x+4]) pour x de −4 à 4
   function courbe(ys,nom){
@@ -42,6 +45,12 @@
     s+='<rect x="'+(X(-4)+3)+'" y="'+(Y(4)+3)+'" width="40" height="20" rx="4" fill="#141a35"/><text x="'+(X(-4)+8)+'" y="'+(Y(4)+18)+'" font-weight="700" fill="#ffd166">𝒞'+nom+'</text>';
     return s+'</svg>';
   }
+  // pour les tutos : courbe + éléments ajoutés (pointillés, points), mêmes repères que courbe()
+  function XG(x){return 120+x*26}function YG(y){return 120-y*26}
+  function trace(ys,nom,plus){return courbe(ys,nom).replace("</svg>",plus+"</svg>")}
+  function tiret(x1,y1,x2,y2){return '<line x1="'+XG(x1)+'" y1="'+YG(y1)+'" x2="'+XG(x2)+'" y2="'+YG(y2)+'" stroke="#f472b6" stroke-width="2.5" stroke-dasharray="6 4"/>'}
+  function pointG(x,y,c){return '<circle cx="'+XG(x)+'" cy="'+YG(y)+'" r="5.5" fill="'+c+'" stroke="#141a35" stroke-width="1.5"/>'}
+  function etapesCalc(F,x){var d=F[2](x);return F[3](x).filter(function(l,i,t){return l!==d&&t.indexOf(l)===i}).map(function(l){return "= "+l})}
   function hasard(h){var ys=[h.rnd(-3,3)];for(var i=1;i<9;i++){var y;do{y=ys[i-1]+h.rnd(-2,2)}while(y<-3||y>3);ys.push(y)}return ys}
 
   FLASH.chapitre({
@@ -57,6 +66,17 @@
 
       { groupe: "Vocabulaire", nom: "Image et antécédent", image: "f(3) = 7", types: [
         { nom: "Lire une égalité",
+          tuto: function(h){
+            var f=h.choix(NOMS),x=rel(h,-9,9),y=rel(h,-20,20);while(y===x)y=rel(h,-20,20);
+            var e=f+"("+n(x)+") = "+n(y);
+            return { titre: "Lire une égalité f(x) = …", etapes: [
+              { dit: "On sait que "+e+". On lit cette égalité comme une phrase.", lignes: [e] },
+              { dit: "Le nombre entre parenthèses, "+n(x)+", est le nombre de départ.", lignes: [f+"([["+n(x)+"]]) : "+n(x)+" est le nombre de départ"] },
+              { dit: "Le nombre de départ s’appelle un antécédent.", lignes: [n(x)+" est [[un antécédent]] de "+n(y)] },
+              { dit: "Le résultat, après le signe =, s’appelle l’image.", lignes: [n(y)+" est [[l’image]] de "+n(x)] },
+              { dit: "Piège : ne mélange pas les deux. L’image est toujours le résultat.", lignes: ["!!Antécédent → (parenthèses) ; image → après le =!!"] },
+              { dit: "L’image de "+n(x)+" par "+f+" est "+n(y)+". Un antécédent de "+n(y)+" est "+n(x)+".", lignes: ["Image de "+n(x)+" : {{"+n(y)+"}}", "Antécédent de "+n(y)+" : {{"+n(x)+"}}"] } ] };
+          },
           gen: function(h){
             var f=h.choix(NOMS),x=rel(h,-9,9),y=rel(h,-20,20);while(y===x)y=rel(h,-20,20);
             var demande=h.choix(["image","antécédent"]),bon=demande==="image"?n(y):n(x),faux=demande==="image"?n(x):n(y);
@@ -65,6 +85,17 @@
                      correction: f+"("+n(x)+") = "+n(y)+" : "+n(y)+" est l’image de "+n(x)+", et "+n(x)+" est un antécédent de "+n(y)+"." };
           } },
         { nom: "Notation f : x ↦ …",
+          tuto: function(h){
+            var f=h.choix(NOMS),x=rel(h,-9,9),y=rel(h,-20,20);while(y===x)y=rel(h,-20,20);
+            var bon=f+"("+n(x)+") = "+n(y);
+            return { titre: "Écrire avec la notation f(x)", r:bon, etapes: [
+              { dit: "On veut écrire la phrase avec la notation des fonctions.", lignes: ["« L’image de "+n(x)+" par "+f+" est "+n(y)+" »"] },
+              { dit: "On écrit d’abord le nom de la fonction : "+f+".", lignes: ["[["+f+"]]( … ) = …"] },
+              { dit: "Le nombre de départ, "+n(x)+", se met entre parenthèses.", lignes: [f+"([["+n(x)+"]]) = …"] },
+              { dit: "L’image, "+n(y)+", est le résultat : on l’écrit après le signe =.", lignes: [f+"("+n(x)+") = [["+n(y)+"]]"] },
+              { dit: "On dit aussi que "+f+" associe "+n(y)+" à "+n(x)+". On note "+f+" : "+n(x)+" ↦ "+n(y)+".", lignes: [f+" : "+n(x)+" ↦ "+n(y)] },
+              { dit: "Piège : ne pas inverser les deux nombres. On écrit donc "+bon+".", lignes: ["!!~~"+f+"("+n(y)+") = "+n(x)+"~~!!", "{{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var f=h.choix(NOMS),x=rel(h,-9,9),y=rel(h,-20,20);while(y===x)y=rel(h,-20,20);
             var bon=f+"("+n(x)+") = "+n(y);
@@ -73,6 +104,18 @@
                      correction: "f(nombre de départ) = image : "+bon+"." };
           } },
         { nom: "Vrai ou faux ?",
+          tuto: function(h){
+            var k=h.rnd(2,7),K=k*k,m=h.rnd(1,9);
+            var c=h.choix([["Un nombre peut avoir plusieurs images.","faux"],["Un nombre peut avoir plusieurs antécédents.","vrai"],
+                           ["Un nombre a toujours exactement une image.","vrai"],["Un nombre a toujours au moins un antécédent.","faux"]]);
+            return { titre: "Image et antécédent : les règles", r:c[1], etapes: [
+              { dit: "Une fonction associe à chaque nombre une seule image.", lignes: ["Un nombre → [[une seule image]]"] },
+              { dit: "Exemple avec f(x) = x². Calculons f("+k+") et f(−"+k+").", lignes: ["f(x) = x²", "f("+k+") = "+k+"² = "+K, "f(−"+k+") = (−"+k+")² = "+K] },
+              { dit: K+" a donc deux antécédents : "+k+" et −"+k+". Un nombre peut avoir plusieurs antécédents.", lignes: [K+" a [[deux antécédents]] : −"+k+" et "+k] },
+              { dit: "Et −"+m+" ? Un carré n’est jamais négatif : −"+m+" n’a aucun antécédent.", lignes: ["x² = −"+m+" : impossible", "−"+m+" a [[aucun antécédent]]"] },
+              { dit: "À retenir : une seule image, mais zéro, un ou plusieurs antécédents.", lignes: ["!!1 image ; 0, 1 ou plusieurs antécédents!!"] },
+              { dit: "« "+c[0]+" » C’est "+c[1]+".", lignes: ["« "+c[0]+" » → {{"+c[1]+"}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["Un nombre peut avoir plusieurs images par une fonction.","faux","Un nombre a une seule image."],
                            ["Un nombre peut avoir plusieurs antécédents par une fonction.","vrai","Par exemple avec f(x) = x², 3 et −3 sont deux antécédents de 9."],
@@ -84,18 +127,47 @@
 
       { groupe: "Calculer", nom: "Calculer une image", image: "f(−2) = ?", types: [
         { nom: "Image d’un nombre",
+          tuto: function(h){
+            var F=fonction(h),f=h.choix(NOMS),x=rel(h,-5,5),y=F[1](x);
+            return { titre: "Calculer l’image d’un nombre", r:y, etapes: [
+              { dit: "On veut calculer "+f+"("+n(x)+"), l’image de "+n(x)+".", lignes: [f+"(x) = "+F[0], f+"("+n(x)+") = ?"] },
+              { dit: "On remplace chaque x par "+n(x)+(x<0?", entre parenthèses car il est négatif.":"."), lignes: [f+"("+n(x)+") = [["+F[2](x)+"]]"] },
+              { dit: "On calcule en respectant les priorités : carrés, puis multiplications, puis additions.", lignes: etapesCalc(F,x) },
+              { dit: x<0?"Piège : le carré d’un nombre négatif est positif.":"Piège : on fait les multiplications avant les additions.", lignes: [x<0?"!!("+n(x)+")² = "+n(x*x)+", pas "+n(-x*x)+"!!":"!!× et ² avant + et −!!"] },
+              { dit: "Donc l’image de "+n(x)+" est "+n(y)+".", lignes: [f+"("+n(x)+") = {{"+n(y)+"}}"] } ] };
+          },
           gen: function(h){
             var F=fonction(h),f=h.choix(NOMS),x=rel(h,-5,5),y=F[1](x);
             return { q: "On donne "+f+"(x) = "+F[0]+". Calcule "+f+"("+n(x)+").", r:y, pieges:[F[1](-x),y+2*x,-y].filter(function(v){return v!==y}),
                      correction: f+"("+n(x)+") = "+F[2](x)+" = "+n(y)+"." };
           } },
         { nom: "Image de 0",
+          tuto: function(h){
+            var F=fonction(h),f=h.choix(NOMS),y=F[1](0);
+            return { titre: "L’image de 0", r:y, etapes: [
+              { dit: "On cherche l’image de 0, c’est-à-dire "+f+"(0).", lignes: [f+" : x ↦ "+F[0], f+"(0) = ?"] },
+              { dit: "On remplace chaque x par 0.", lignes: [f+"(0) = [["+F[2](0)+"]]"] },
+              { dit: "Astuce : tout nombre multiplié par 0 donne 0.", lignes: etapesCalc(F,0) },
+              { dit: "Piège : l’image de 0 n’est pas toujours 0 !", lignes: ["!!"+f+"(0) n’est pas forcément 0!!"] },
+              { dit: "L’image de 0 par "+f+" est "+n(y)+".", lignes: [f+"(0) = {{"+n(y)+"}}"] } ] };
+          },
           gen: function(h){
             var F=fonction(h),f=h.choix(NOMS),y=F[1](0);
             return { q: "On donne "+f+" : x ↦ "+F[0]+". Quelle est l’image de 0 ?", r:y, pieges:[0,F[1](1),-y].filter(function(v){return v!==y}),
                      correction: f+"(0) = "+F[2](0)+" = "+n(y)+"." };
           } },
         { nom: "Tableau de valeurs",
+          tuto: function(h){
+            var a=rel(h,-5,5),b=rel(h,-9,9),f=h.choix(NOMS),xs=O.melange([-3,-2,-1,0,1,2,3]).slice(0,4).sort(function(p,q){return p-q}),k=h.rnd(0,3);
+            var y=a*xs[k]+b,xk=xs[k];
+            function tab(v){return '<table class="tab-prop"><tr><td>x</td>'+xs.map(function(x){return "<td>"+n(x)+"</td>"}).join("")+'</tr><tr><td>'+f+'(x)</td>'+xs.map(function(x,i){return "<td>"+(i===k?v:n(a*x+b))+"</td>"}).join("")+"</tr></table>"}
+            return { titre: "Compléter un tableau de valeurs", r:y, etapes: [
+              { dit: "Dans un tableau de valeurs, en bas, on écrit l’image du nombre du dessus.", lignes: [f+"(x) = "+A.lin(a,b), tab("?")] },
+              { dit: "La case vide est sous "+n(xk)+" : on calcule "+f+"("+n(xk)+").", lignes: [f+"("+n(xk)+") = "+(a===1?"":a===-1?"−":n(a)+" × ")+"[["+np(xk)+"]]"+(b<0?" − "+(-b):" + "+b)] },
+              { dit: "On fait d’abord la multiplication, puis l’addition.", lignes: ["= "+n(a*xk+0)+(b<0?" − "+(-b):" + "+b), "= "+n(y)] },
+              { dit: "Piège : on remplace x par le nombre de SA colonne, pas par un autre.", lignes: ["!!Chaque colonne : x du dessus → "+f+"(x) en dessous!!"] },
+              { dit: "On écrit "+n(y)+" dans la case.", lignes: [tab("{{"+n(y)+"}}")] } ] };
+          },
           gen: function(h){
             var a=rel(h,-5,5),b=rel(h,-9,9),f=h.choix(NOMS),xs=O.melange([-3,-2,-1,0,1,2,3]).slice(0,4).sort(function(p,q){return p-q}),k=h.rnd(0,3);
             var cel=xs.map(function(x,i){return i===k?"?":n(a*x+b)}),y=a*xs[k]+b;
@@ -108,12 +180,32 @@
 
       { groupe: "Calculer", nom: "Trouver un antécédent", image: "f(x) = 11", types: [
         { nom: "Antécédent (équation)",
+          tuto: function(h){
+            var a=rel(h,-6,6),b=rel(h,-9,9),x=rel(h,-6,6),f=h.choix(NOMS),y=a*x+b,et=[];
+            et.push({ dit: "On cherche l’antécédent de "+n(y)+" : le nombre x tel que "+f+"(x) = "+n(y)+".", lignes: [f+"(x) = "+A.lin(a,b), "On résout [["+A.lin(a,b)+" = "+n(y)+"]]"] });
+            et.push({ dit: b>0?"On soustrait "+b+" des deux côtés.":"On ajoute "+(-b)+" des deux côtés.", lignes: [A.lin(a,0)+" = "+n(y)+(b>0?" − "+b:" + "+(-b)), A.lin(a,0)+" = "+n(y-b)] });
+            if(a!==1)et.push({ dit: "On divise les deux côtés par "+n(a)+".", lignes: ["x = "+n(y-b)+" ÷ "+np(a), "x = "+n(x)] });
+            et.push({ dit: "On vérifie : on calcule "+f+"("+n(x)+").", lignes: [f+"("+n(x)+") = "+(a===1?"":a===-1?"−":n(a)+" × ")+np(x)+(b<0?" − "+(-b):" + "+b)+" = "+n(y)+" ✓"] });
+            et.push({ dit: "Piège : on ne calcule pas "+f+"("+n(y)+"). On cherche le nombre de DÉPART.", lignes: ["!!Antécédent : on résout "+f+"(x) = "+n(y)+"!!"] });
+            et.push({ dit: "L’antécédent de "+n(y)+" par "+f+" est "+n(x)+".", lignes: ["Antécédent de "+n(y)+" : {{"+n(x)+"}}"] });
+            return { titre: "Trouver un antécédent par le calcul", r:x, etapes: et };
+          },
           gen: function(h){
             var a=rel(h,-6,6),b=rel(h,-9,9),x=rel(h,-6,6),f=h.choix(NOMS),y=a*x+b;
             return { q: "On donne "+f+"(x) = "+A.lin(a,b)+". Quel est l’antécédent de "+n(y)+" ?", r:x, pieges:[a*y+b,-x,(y+b)/a].filter(function(v){return v!==x&&v%1===0}),
                      correction: "On résout "+A.lin(a,b)+" = "+n(y)+" : "+A.lin(a,0)+" = "+n(y-b)+" donc x = "+n(x)+"." };
           } },
         { nom: "Antécédents par x²",
+          tuto: function(h){
+            var f=h.choix(NOMS),k=h.rnd(2,10),neg=h.choix([false,false,true]),y=neg?-k*k:k*k,bon=neg?"aucun":"−"+k+" et "+k;
+            var et=[{ dit: "On cherche les nombres x tels que "+f+"(x) = "+n(y)+".", lignes: [f+"(x) = x²", "On cherche x tel que [[x² = "+n(y)+"]]"] },
+                    { dit: "Rappel : un carré n’est jamais négatif. Par exemple (−"+k+")² = "+k*k+".", lignes: ["x² ≥ 0 pour tout nombre x"] }];
+            if(neg)et.push({ dit: n(y)+" est négatif : aucun carré ne peut valoir "+n(y)+".", lignes: ["x² = "+n(y)+" : [[impossible]]"] });
+            else et.push({ dit: k+"² = "+y+", mais aussi (−"+k+")² = "+y+".", lignes: [k+"² = "+y, "(−"+k+")² = "+y] });
+            et.push({ dit: neg?"Piège : −"+k+" ne marche pas, car (−"+k+")² = "+k*k+", qui est positif.":"Piège : n’oublie pas le nombre négatif ! Il y a deux antécédents.", lignes: [neg?"!!(−"+k+")² = "+k*k+", pas "+n(y)+"!!":"!!Deux antécédents : le positif ET le négatif!!"] });
+            et.push({ dit: neg?n(y)+" n’a aucun antécédent par "+f+".":"Les antécédents de "+y+" sont −"+k+" et "+k+".", lignes: ["Antécédents de "+n(y)+" : {{"+bon+"}}"] });
+            return { titre: "Les antécédents par la fonction carré", r:bon, etapes: et };
+          },
           gen: function(h){
             var f=h.choix(NOMS),k=h.rnd(1,10),neg=h.choix([false,false,false,true]),y=neg?-k*k:k*k;
             var bon=neg?"aucun":"−"+k+" et "+k;
@@ -124,12 +216,37 @@
 
       { groupe: "Lecture graphique", nom: "Lire une courbe", image: "〰", types: [
         { nom: "Lire une image",
+          tuto: function(h){
+            var ys=hasard(h),f=h.choix(NOMS),x=h.rnd(-4,4),y=ys[x+4];
+            var s0=courbe(ys,f),s1=trace(ys,f,pointG(x,0,"#7fdca8")),s2=trace(ys,f,pointG(x,0,"#7fdca8")+tiret(x,0,x,y)+pointG(x,y,"#f472b6")),
+                s3=trace(ys,f,pointG(x,0,"#7fdca8")+tiret(x,0,x,y)+tiret(x,y,0,y)+pointG(x,y,"#f472b6")+pointG(0,y,"#7fdca8"));
+            return { titre: "Lire une image sur une courbe", r:y, etapes: [
+              { dit: "On veut lire "+f+"("+n(x)+") sur la courbe de "+f+".", svg: s0, lignes: [f+"("+n(x)+") = ?"] },
+              { dit: n(x)+" est un nombre de départ : on le place sur l’axe horizontal (abscisses).", svg: s1, lignes: ["Départ : [["+n(x)+"]] sur l’axe horizontal"] },
+              { dit: y===0?"Le point de la courbe est déjà sur l’axe horizontal.":"On va verticalement jusqu’à la courbe.", svg: s2, lignes: ["↕ jusqu’à la courbe"] },
+              { dit: "Puis on va horizontalement jusqu’à l’axe vertical, et on lit le nombre.", svg: s3, lignes: ["↔ jusqu’à l’axe vertical : on lit "+n(y)] },
+              { dit: "Piège : l’image se lit sur l’axe vertical, pas sur l’axe horizontal.", lignes: ["!!Image → axe vertical (ordonnées)!!"] },
+              { dit: "Donc "+f+"("+n(x)+") = "+n(y)+".", lignes: [f+"("+n(x)+") = {{"+n(y)+"}}"] } ] };
+          },
           gen: function(h){
             var ys=hasard(h),f=h.choix(NOMS),x=h.rnd(-4,4),y=ys[x+4];
             return { q: "Voici la courbe de la fonction "+f+". Lis "+f+"("+n(x)+")."+courbe(ys,f), r:y, pieges:[x,-y,y+1,y-1].filter(function(v){return v!==y}),
                      correction: "On part de "+n(x)+" sur l’axe horizontal, on monte (ou on descend) jusqu’à la courbe, puis on lit "+n(y)+" sur l’axe vertical." };
           } },
         { nom: "Lire un antécédent",
+          tuto: function(h){
+            var ys,f=h.choix(NOMS),k,ant;
+            do{ys=hasard(h);k=h.rnd(-3,3);ant=[];for(var x=-4;x<=4;x++){if(ys[x+4]===k)ant.push(x)}}while(!ant.length||ant.length>3);
+            var pts=ant.map(function(x){return pointG(x,k,"#f472b6")}).join(""),pied=ant.map(function(x){return tiret(x,k,x,0)+pointG(x,0,"#7fdca8")}).join("");
+            var liste=ant.map(n).join(" ; ");
+            return { titre: "Lire un antécédent sur une courbe", r:ant.length===1?ant[0]:liste, etapes: [
+              { dit: "On cherche un antécédent de "+n(k)+" : un nombre x tel que "+f+"(x) = "+n(k)+".", svg: courbe(ys,f), lignes: [f+"(x) = "+n(k)+" ?"] },
+              { dit: n(k)+" est une image : on le place sur l’axe vertical (ordonnées).", svg: trace(ys,f,pointG(0,k,"#7fdca8")), lignes: ["Départ : [["+n(k)+"]] sur l’axe vertical"] },
+              { dit: "On trace une ligne horizontale et on repère où elle coupe la courbe.", svg: trace(ys,f,tiret(-4,k,4,k)+pointG(0,k,"#7fdca8")+pts), lignes: ["↔ : "+ant.length+" point"+(ant.length>1?"s":"")+" sur la courbe"] },
+              { dit: "De chaque point, on descend (ou on monte) jusqu’à l’axe horizontal et on lit.", svg: trace(ys,f,tiret(-4,k,4,k)+pied+pts), lignes: ["↕ jusqu’à l’axe horizontal : on lit "+liste] },
+              { dit: "Piège : il peut y avoir plusieurs antécédents. Il faut regarder toute la ligne.", lignes: ["!!Plusieurs points possibles sur la ligne!!"] },
+              { dit: ant.length>1?"Les antécédents de "+n(k)+" sont "+liste+".":"L’antécédent de "+n(k)+" est "+liste+".", lignes: ["Antécédent"+(ant.length>1?"s":"")+" de "+n(k)+" : {{"+liste+"}}"] } ] };
+          },
           gen: function(h){
             var ys,f=h.choix(NOMS),k,ant,non;
             do{ys=hasard(h);k=h.rnd(-3,3);ant=[];non=[];for(var x=-4;x<=4;x++){(ys[x+4]===k?ant:non).push(x)}}while(!ant.length||non.length<3);
@@ -138,6 +255,17 @@
                      correction: "On part de "+n(k)+" sur l’axe vertical, on va jusqu’à la courbe et on lit l’abscisse : "+f+"("+n(bon)+") = "+n(k)+"." };
           } },
         { nom: "Image ou antécédent ?",
+          tuto: function(h){
+            var ys=hasard(h),f=h.choix(NOMS),x=h.rnd(-4,4),y=ys[x+4];
+            var c=h.choix([["l’axe horizontal","l’image"],["l’axe vertical","un antécédent"]]);
+            return { titre: "Image ou antécédent sur une courbe ?", r:c[1], etapes: [
+              { dit: "Rappel : si "+f+"(x) = y, x est un antécédent et y est l’image.", lignes: [f+"([[antécédent]]) = [[image]]"] },
+              { dit: "Sur le graphique, les antécédents sont sur l’axe horizontal, les images sur l’axe vertical.", svg: courbe(ys,f), lignes: ["Axe horizontal (abscisses) → antécédents", "Axe vertical (ordonnées) → images"] },
+              { dit: "Exemple : on part de "+n(x)+" sur l’axe horizontal, on va à la courbe, puis on lit "+n(y)+".", svg: trace(ys,f,pointG(x,0,"#7fdca8")+tiret(x,0,x,y)+tiret(x,y,0,y)+pointG(x,y,"#f472b6")+pointG(0,y,"#7fdca8")), lignes: [f+"("+n(x)+") = "+n(y)+" : "+n(y)+" est l’image de "+n(x)] },
+              { dit: "Dans l’autre sens : partir de "+n(y)+" sur l’axe vertical donne un antécédent de "+n(y)+".", lignes: [n(x)+" est un antécédent de "+n(y)] },
+              { dit: "Astuce : on cherche toujours le nombre qui est sur l’AUTRE axe.", lignes: ["!!Départ horizontal → image ; départ vertical → antécédent!!"] },
+              { dit: "On part de "+c[0]+" : on trouve "+c[1]+".", lignes: ["Départ sur "+c[0]+" → {{"+c[1]+"}}"] } ] };
+          },
           gen: function(h){
             var f=h.choix(NOMS),c=h.choix([["sur l’axe horizontal (abscisses)","l’image","On part de l’axe des abscisses : on cherche l’image."],["sur l’axe vertical (ordonnées)","un antécédent","On part de l’axe des ordonnées : on cherche un antécédent."]]);
             return { q: "Sur la courbe de "+f+", on part d’un nombre lu "+c[0]+", on va jusqu’à la courbe et on lit l’autre axe. On a trouvé…", choix:["l’image","un antécédent"], r:c[1], correction:c[2] };

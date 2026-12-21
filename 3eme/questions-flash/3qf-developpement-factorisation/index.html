@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
 <script>
@@ -25,6 +26,11 @@
   function choix(bonne,fausses){var l=[bonne];fausses.forEach(function(f){if(l.indexOf(f)<0&&l.length<5)l.push(f)});return O.melange(l)}
   function P(a,b){return "("+A.lin(a,b)+")"}
   function carre(a){return a===1?"x²":n(a*a)+"x²"}
+  // pour les tutos : monôme c·x^d, entre parenthèses s'il est négatif, somme non réduite
+  function mono(c,d){return A.poly(d===2?[c,0,0]:d===1?[0,c,0]:[0,0,c])}
+  function pm(c,d){var s=mono(c,d);return c<0?"("+s+")":s}
+  function brut(L){var s="";L.forEach(function(t){s+=A.terme(t[0],t[1],s==="")});return s||"0"}
+  function pgcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){var t=b;b=a%b;a=t}return a}
 
   FLASH.chapitre({
     niveau: "3e",
@@ -39,6 +45,18 @@
 
       { groupe: "Développer", nom: "Rappels de distributivité", image: "k(a+b)", types: [
         { nom: "Développée ou factorisée ?",
+          tuto: function(h){
+            var a=rel(h,-5,5),b=rel(h,-9,9),c=rel(h,-5,5),d=rel(h,-9,9),t=h.rnd(0,2),k=h.rnd(2,9),e,r,et;
+            if(t===0){e=P(a,b)+P(c,d);r="factorisée";et={dit:"La dernière opération est la multiplication des deux parenthèses : c’est un produit.",lignes:[P(a,b)+" [[×]] "+P(c,d)+" → produit"]}}
+            else if(t===1){e=A.poly([a*c,a*d+b*c||2,b*d]);r="développée";et={dit:"Il n’y a plus de parenthèses : ce sont des termes ajoutés ou soustraits. C’est une somme.",lignes:["Pas de parenthèses → somme de termes"]}}
+            else{e=P(a,b)+P(c,d)+" + "+k;r="ni l’une ni l’autre";et={dit:"La dernière opération est l’addition de "+k+". Ce n’est pas un produit, et il reste des parenthèses.",lignes:[P(a,b)+P(c,d)+" [[+]] "+k+" → ni produit, ni somme développée"]}}
+            return { titre: "Développée ou factorisée ?", r:r, etapes: [
+              { dit: "Une expression factorisée est un produit. Une expression développée est une somme, sans parenthèses.", lignes: ["Factorisée = [[produit]]","Développée = [[somme]] sans parenthèses"] },
+              { dit: "Voici l’expression à étudier. On cherche la dernière opération qu’on ferait.", lignes: [O.nw(e)] },
+              et,
+              { dit: "Piège : (…)(…) + 5 n’est pas factorisée, car on finit par une addition.", lignes: ["!!(…)(…) + 5 : ni l’une ni l’autre!!"] },
+              { dit: r==="ni l’une ni l’autre"?"Conclusion : elle n’est ni développée, ni factorisée.":"Conclusion : l’expression est "+r+".", lignes: [O.nw(e)+" : {{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var a=rel(h,-5,5),b=rel(h,-9,9),c=rel(h,-5,5),d=rel(h,-9,9),t=h.rnd(0,3),e,r;
             if(t===0){e=P(a,b)+P(c,d);r="factorisée"}
@@ -49,6 +67,15 @@
                      correction: {factorisée:"C’est un produit : elle est factorisée.",développée:"C’est une somme de termes, sans parenthèses : elle est développée.","ni l’une ni l’autre":"C’est la somme d’un produit et d’un nombre : ni développée, ni factorisée."}[r] };
           } },
         { nom: "Moins devant une parenthèse",
+          tuto: function(h){
+            var a=rel(h,-9,9),b=rel(h,-9,9),r=A.lin(-a,-b);
+            return { titre: "Un « − » devant une parenthèse", r:r, etapes: [
+              { dit: "On veut développer cette expression.", lignes: [O.nw("−"+P(a,b))] },
+              { dit: "Un « − » devant une parenthèse, c’est multiplier par −1.", lignes: [O.nw("−"+P(a,b)+" = −1 × "+P(a,b))] },
+              { dit: "On enlève les parenthèses et on change le signe de chaque terme.", lignes: [mono(a,1)+" → [["+mono(-a,1)+"]]", n(b)+" → [["+n(-b)+"]]"] },
+              { dit: "Piège : on change TOUS les signes, pas seulement le premier.", lignes: ["!!Tous les termes changent de signe!!"] },
+              { dit: "Donc −"+P(a,b)+" = "+r+".", voix: "Voilà le résultat.", lignes: [O.nw("−"+P(a,b)+" = {{"+r+"}}")] } ] };
+          },
           gen: function(h){
             var a=rel(h,-9,9),b=rel(h,-9,9),r=A.lin(-a,-b);
             return { q: "Développe : "+O.nw("−"+P(a,b)), choix:choix(r,[A.lin(-a,b),A.lin(a,-b),A.lin(a,b)]), r:r, large:true,
@@ -58,6 +85,19 @@
 
       { groupe: "Développer", nom: "Double distributivité (en étapes)", affiche: "Double distributivité · en étapes", nb: 6, image: "(2x+4)(x+9)", types: [
         { nom: "(a x + b)(c x + d)",
+          tuto: function(h){
+            var a=h.rnd(1,6),c=h.rnd(1,6),b=rel(h,-9,9),d=rel(h,-9,9);
+            if(a*d+b*c===0)d+=d>0?1:-1;
+            var D=[a*c,a*d+b*c,b*d],r=A.poly(D),e=P(a,b)+P(c,d);
+            return { titre: "La double distributivité", r:r, etapes: [
+              { dit: "On veut développer et réduire ce produit de deux parenthèses.", lignes: [O.nw(e)] },
+              { dit: "Méthode : chaque terme de la 1re parenthèse multiplie chaque terme de la 2e.", lignes: ["(a + b)(c + d) = [[ac + ad + bc + bd]]"] },
+              { dit: "On fait les quatre produits, sans oublier les signes.", lignes: [pm(a,1)+" × "+pm(c,1)+" = "+mono(a*c,2), pm(a,1)+" × "+p(d)+" = "+mono(a*d,1), p(b)+" × "+pm(c,1)+" = "+mono(b*c,1), p(b)+" × "+p(d)+" = "+n(b*d)], duree:6 },
+              { dit: "On écrit la somme des quatre résultats.", lignes: [O.nw(e), O.nw("= "+brut([[a*c,2],[a*d,1],[b*c,1],[b*d,0]]))] },
+              { dit: "On réduit : on regroupe les termes en x.", lignes: [mono(a*d,1)+" + "+pm(b*c,1)+" = [["+mono(D[1],1)+"]]"] },
+              { dit: "Piège : x fois x donne x², et pas 2x.", lignes: ["!!x × x = x²   (et non 2x)!!"] },
+              { dit: "Le résultat développé et réduit est "+r+".", voix: "Voilà le résultat développé et réduit.", lignes: [O.nw(e), O.nw("= {{"+r+"}}")] } ] };
+          },
           gen: function(h){
             var a=h.rnd(1,8),c=h.rnd(1,8),b=rel(h,-9,9),d=rel(h,-9,9);
             if(a*d+b*c===0)d+=d>0?1:-1;
@@ -67,6 +107,16 @@
 
       { groupe: "Développer", nom: "Avec un signe − ou un carré", image: "−(x+2)²", types: [
         { nom: "−(a x + b)(c x + d)",
+          tuto: function(h){
+            var a=h.rnd(1,5),c=h.rnd(1,5),b=rel(h,-9,9),d=rel(h,-9,9);if(a*d+b*c===0)d+=d>0?1:-1;
+            var D=[a*c,a*d+b*c,b*d],r=A.poly([-D[0],-D[1],-D[2]]),e="−"+P(a,b)+P(c,d);
+            return { titre: "Un « − » devant un produit", r:r, etapes: [
+              { dit: "On veut développer et réduire. Il y a un « − » devant le produit.", lignes: [O.nw(e)] },
+              { dit: "On garde le « − » de côté. On développe d’abord le produit, avec la double distributivité.", lignes: [O.nw(P(a,b)+P(c,d)), O.nw("= "+brut([[a*c,2],[a*d,1],[b*c,1],[b*d,0]])), O.nw("= "+A.poly(D))], duree:6 },
+              { dit: "On remet le « − » devant le résultat, entre parenthèses.", lignes: [O.nw(e), O.nw("= −[["+"("+A.poly(D)+")"+"]]")] },
+              { dit: "Piège : sans les parenthèses, on ne changerait que le premier signe.", lignes: ["!!Le − change TOUS les signes!!"] },
+              { dit: "On change le signe de chaque terme : on obtient "+r+".", voix: "On change le signe de chaque terme.", lignes: [O.nw(e), O.nw("= {{"+r+"}}")] } ] };
+          },
           gen: function(h){
             var a=h.rnd(1,5),c=h.rnd(1,5),b=rel(h,-9,9),d=rel(h,-9,9);if(a*d+b*c===0)d+=d>0?1:-1;
             var D=[a*c,a*d+b*c,b*d],r=A.poly([-D[0],-D[1],-D[2]]);
@@ -74,6 +124,19 @@
                      correction: P(a,b)+P(c,d)+" = "+A.poly(D)+", puis le « − » change tous les signes : "+r+"." };
           } },
         { nom: "Expression avec une somme",
+          tuto: function(h){
+            var a=h.rnd(1,4),b=rel(h,-6,6),k=rel(h,-5,5),c=rel(h,-9,9);
+            var D=[a*a,2*a*b,b*b],r=A.poly([D[0],D[1]+k,D[2]+k*c]),kk=(k<0?"−":"")+(Math.abs(k)===1?"":Math.abs(k));
+            var e=P(a,b)+"² "+(k<0?"− ":"+ ")+(Math.abs(k)===1?"":Math.abs(k))+P(1,c);
+            return { titre: "Développer une somme de produits", r:r, etapes: [
+              { dit: "On veut développer et réduire. On traite chaque morceau séparément.", lignes: [O.nw(e)] },
+              { dit: "Un carré, c’est la parenthèse multipliée par elle-même.", lignes: [O.nw(P(a,b)+"² = "+P(a,b)+P(a,b))] },
+              { dit: "Double distributivité : on obtient "+A.poly(D)+".", voix: "On applique la double distributivité.", lignes: [O.nw("= "+brut([[a*a,2],[a*b,1],[a*b,1],[b*b,0]])), O.nw("= [["+A.poly(D)+"]]")], duree:6 },
+              { dit: "Piège : le carré d’une somme n’est pas la somme des carrés.", lignes: ["!!"+O.nw(P(a,b)+"² ≠ "+A.poly([a*a,0,b*b]))+"!!"] },
+              { dit: "Simple distributivité pour le 2e morceau, avec son signe.", lignes: [O.nw(kk+P(1,c)+" = [["+A.lin(k,k*c)+"]]")] },
+              { dit: "On ajoute les deux résultats et on regroupe les termes de même sorte.", lignes: [O.nw(brut([[D[0],2],[D[1],1],[D[2],0],[k,1],[k*c,0]]))] },
+              { dit: "Le résultat est "+r+".", voix: "Voilà le résultat.", lignes: [O.nw(e), O.nw("= {{"+r+"}}")] } ] };
+          },
           gen: function(h){
             var a=h.rnd(1,4),b=rel(h,-6,6),k=rel(h,-5,5),c=rel(h,-9,9);
             var D=[a*a,2*a*b,b*b],r=A.poly([D[0],D[1]+k,D[2]+k*c]);
@@ -84,6 +147,17 @@
 
       { groupe: "Factoriser", nom: "Facteur commun", image: "ka + kb", types: [
         { nom: "Facteur commun simple",
+          tuto: function(h){
+            var k=h.rnd(2,9),a,b;do{a=rel(h,-5,5);b=rel(h,-9,9)}while(pgcd(a,b)!==1||(Math.abs(a)===1&&Math.abs(b)===1));
+            var e=A.poly([k*a,k*b,0]),f=k+"x",r=f+"("+A.lin(a,b)+")";
+            return { titre: "Factoriser par un facteur commun", r:r, etapes: [
+              { dit: "On veut factoriser au maximum. On cherche ce qui est commun aux deux termes.", lignes: [O.nw(e)] },
+              { dit: "Les nombres "+n(k*a)+" et "+n(k*b)+" sont tous les deux dans la table de "+k+".", lignes: [n(k*a)+" = [["+k+"]] × "+p(a)+"   et   "+n(k*b)+" = [["+k+"]] × "+p(b)] },
+              { dit: "Les deux termes contiennent aussi x. Le facteur commun est donc "+f+".", lignes: [O.nw("x² = [[x]] × x   et   x = [[x]] × 1")] },
+              { dit: "On écrit chaque terme comme un produit par "+f+".", lignes: [O.nw(e), O.nw("= [["+f+"]] × "+pm(a,1)+" + [["+f+"]] × "+p(b))] },
+              { dit: "Piège : au maximum, on met le nombre ET le x en facteur.", lignes: ["!!Prends le nombre ET le x!!"] },
+              { dit: "On met "+f+" devant une parenthèse : "+r+".", voix: "On met le facteur commun devant une parenthèse.", lignes: [O.nw(e), O.nw("= {{"+r+"}}")] } ] };
+          },
           gen: function(h){
             var k=h.rnd(2,9),a=rel(h,-5,5),b=rel(h,-9,9);if(Math.abs(a)===1&&Math.abs(b)===1)b=2;
             var e=A.poly([k*a,k*b,0]),r=k+"x("+A.lin(a,b)+")";
@@ -91,6 +165,16 @@
                      correction: k+"x est un facteur commun : "+e+" = "+k+"x × "+A.lin(a,0)+" + "+k+"x × "+p(b)+" = "+r+"." };
           } },
         { nom: "Une parenthèse en commun",
+          tuto: function(h){
+            var a=h.rnd(1,5),b=rel(h,-9,9),c=rel(h,-9,9),k=rel(h,-9,9);while(c+k===0)k=rel(h,-9,9);
+            var s=(k<0?" − ":" + ")+Math.abs(k),e=P(a,b)+P(1,c)+s+P(a,b),r=P(a,b)+P(1,c+k);
+            return { titre: "Une parenthèse en commun", r:r, etapes: [
+              { dit: "On veut factoriser. On cherche ce qui est commun aux deux termes.", lignes: [O.nw(e)] },
+              { dit: "La parenthèse "+P(a,b)+" est dans les deux termes : c’est le facteur commun.", lignes: [O.nw("[["+P(a,b)+"]]"+P(1,c)+s+"[["+P(a,b)+"]]")] },
+              { dit: "On l’écrit devant. Dans un crochet, on met ce qui reste de chaque terme.", lignes: [O.nw("= [["+P(a,b)+"]]["+P(1,c)+s+"]")] },
+              { dit: "Piège : on ne développe pas ! On garde la parenthèse commune entière.", lignes: ["!!Ne développe pas le facteur commun!!"] },
+              { dit: "On réduit le crochet : "+A.lin(1,c)+s+" = "+A.lin(1,c+k)+".", voix: "On réduit ce qu’il y a dans le crochet.", lignes: [O.nw("= {{"+r+"}}")] } ] };
+          },
           gen: function(h){
             var a=h.rnd(1,5),b=rel(h,-9,9),c=rel(h,-9,9),k=rel(h,-9,9);while(c+k===0)k=rel(h,-9,9);
             var e=P(a,b)+P(1,c)+(k<0?" − ":" + ")+Math.abs(k)+P(a,b),r=P(a,b)+P(1,c+k);
@@ -101,18 +185,46 @@
 
       { groupe: "Factoriser", nom: "L’identité a² − b²", image: "(a−b)(a+b)", types: [
         { nom: "Factoriser x² − k²",
+          tuto: function(h){
+            var a=h.choix([1,2,3,4,5]),k=h.rnd(2,10),e=carre(a)+" − "+k*k,ax=a===1?"x":a+"x",r="("+ax+" − "+k+")("+ax+" + "+k+")";
+            return { titre: "Factoriser avec a² − b²", r:r, etapes: [
+              { dit: "On veut factoriser. C’est une différence : un terme moins un autre.", lignes: [O.nw(e)] },
+              { dit: "On utilise l’identité remarquable : a² moins b² égale (a − b)(a + b).", lignes: ["[[a² − b² = (a − b)(a + b)]]"] },
+              { dit: "On écrit chaque terme comme un carré.", lignes: [O.nw(carre(a)+" = ("+ax+")²   et   "+k*k+" = "+k+"²"), O.nw("a = [["+ax+"]]   et   b = [["+k+"]]")] },
+              { dit: "Piège : ce n’est pas (a − b)², qui donnerait un terme en x au milieu.", lignes: ["!!"+O.nw("("+ax+" − "+k+")² ≠ "+e)+"!!"] },
+              { dit: "On remplace a et b dans (a − b)(a + b).", lignes: [O.nw(e+" = {{"+r+"}}")] } ] };
+          },
           gen: function(h){
             var a=h.choix([1,1,2,3,4,5]),k=h.rnd(1,10),e=carre(a)+" − "+k*k,ax=a===1?"x":a+"x",r="("+ax+" − "+k+")("+ax+" + "+k+")";
             return { q: "Factorise : "+O.nw(e), choix:choix(r,["("+ax+" − "+k+")²","("+ax+" − "+k*k+")("+ax+" + "+k*k+")","("+ax+" + "+k+")²",(a===1?"x":a*a+"x")+"("+(a===1?"x":a*a+"x")+" − "+k*k+")"]), r:r, large:true,
                      correction: e+" = ("+ax+")² − "+k+"² = (a − b)(a + b) avec a = "+ax+" et b = "+k+" : "+r+"." };
           } },
         { nom: "Développer (a − b)(a + b)",
+          tuto: function(h){
+            var a=h.choix([1,2,3,4,5]),k=h.rnd(2,10),ax=a===1?"x":a+"x",r=carre(a)+" − "+k*k,e="("+ax+" − "+k+")("+ax+" + "+k+")";
+            return { titre: "Développer (a − b)(a + b)", r:r, etapes: [
+              { dit: "On veut développer ce produit. Les deux parenthèses ont les mêmes termes, avec − puis +.", lignes: [O.nw(e)] },
+              { dit: "On reconnaît l’identité remarquable : (a − b)(a + b) égale a² − b².", lignes: ["[[(a − b)(a + b) = a² − b²]]", O.nw("a = "+ax+"   et   b = "+k)] },
+              { dit: "Pourquoi ? Avec la double distributivité, les deux termes en x s’annulent.", lignes: [O.nw(brut([[a*a,2],[a*k,1],[-a*k,1],[-k*k,0]])), O.nw("~~"+brut([[a*k,1],[-a*k,1]])+"~~ = 0")], duree:6 },
+              { dit: "Piège : on élève tout le terme au carré. Il ne faut pas oublier le nombre devant x.", lignes: ["!!"+O.nw("("+ax+")² = "+(a===1?"x × x":ax+" × "+ax)+" = "+carre(a))+"!!"] },
+              { dit: "On calcule a² et b², puis on soustrait.", lignes: [O.nw(e+" = ("+ax+")² − "+k+"²"), O.nw("= {{"+r+"}}")] } ] };
+          },
           gen: function(h){
             var a=h.choix([1,2,3,4,5]),k=h.rnd(1,10),ax=a===1?"x":a+"x",r=carre(a)+" − "+k*k;
             return { q: "Développe : "+O.nw("("+ax+" − "+k+")("+ax+" + "+k+")"), choix:choix(r,[carre(a)+" + "+k*k,(a===1?"x²":a*a+"x²")+" − "+2*k*a+"x − "+k*k,carre(a)+" − "+2*k,(a===1?"2x":2*a+"x")+" − "+k*k]), r:r, large:true,
                      correction: "(a − b)(a + b) = a² − b² : ("+ax+")² − "+k+"² = "+r+"." };
           } },
         { nom: "Différence de deux carrés",
+          tuto: function(h){
+            var a,b,c,d;do{a=h.rnd(1,5);c=h.rnd(1,5);b=rel(h,-6,6);d=rel(h,-6,6)}while(a===c);
+            var A1=A.lin(a,b),B1=A.lin(c,d),e=P(a,b)+"² − "+P(c,d)+"²",r="["+P(a,b)+" − "+P(c,d)+"]["+P(a,b)+" + "+P(c,d)+"]";
+            return { titre: "Factoriser une différence de deux carrés", r:r, etapes: [
+              { dit: "On veut factoriser. C’est un carré moins un carré.", lignes: [O.nw(e)] },
+              { dit: "On utilise a² − b² = (a − b)(a + b). Ici, a et b sont des parenthèses entières.", lignes: ["a² − b² = (a − b)(a + b)", O.nw("a = [["+A1+"]]   et   b = [["+B1+"]]")] },
+              { dit: "On remplace. On utilise des crochets, car a et b ont déjà des parenthèses.", lignes: [O.nw(e)+" =", "{{"+r+"}}"] },
+              { dit: "Piège : le « − » devant la parenthèse change tous ses signes quand on réduit.", lignes: [O.nw(A1+" − "+P(c,d))+" "+O.nw("= "+A1+" "+brut([[-c,1],[-d,0]]).replace(/^−/,"− ")), "!!Le − change tous les signes!!"] },
+              { dit: "On réduit dans chaque crochet. La première étape était donc : "+r+".", voix: "On réduit dans chaque crochet.", lignes: [O.nw("= ("+A.lin(a-c,b-d)+")("+A.lin(a+c,b+d)+")"), "1re étape : {{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(1,5),b=rel(h,-6,6),c=rel(h,-5,5),d=rel(h,-6,6);
             var e=P(a,b)+"² − "+P(c,d)+"²",r="["+P(a,b)+" − "+P(c,d)+"]["+P(a,b)+" + "+P(c,d)+"]";
@@ -120,6 +232,22 @@
                      correction: "Avec a = "+A.lin(a,b)+" et b = "+A.lin(c,d)+" : "+r+(a-c!==0&&a+c!==0?", puis on réduit dans chaque crochet.":".") };
           } },
         { nom: "Reconnaître a² − b²",
+          tuto: function(h){
+            var k=h.rnd(2,10),a=h.choix([1,2,3]),ax=a===1?"x":"("+a+"x)",t=h.rnd(0,3),e,l1,l2,l3,ok;
+            var m=k*k+h.choix([1,2,3]);
+            if(t===0){e=carre(a)+" − "+k*k;l1="✓";l2="✓ "+carre(a)+" = "+ax+"²";l3="✓ "+k*k+" = "+k+"²";ok=true}
+            else if(t===1){e=carre(a)+" + "+k*k;l1="✗ c’est une somme (+)";l2="✓ "+carre(a)+" = "+ax+"²";l3="✓ "+k*k+" = "+k+"²";ok=false}
+            else if(t===2){e=carre(a)+" − "+m;l1="✓";l2="✓ "+carre(a)+" = "+ax+"²";l3="✗ "+m+" n’est pas un carré parfait";ok=false}
+            else{e=A.lin(a*a,0)+" − "+k*k;l1="✓";l2="✗ "+A.lin(a*a,0)+" n’est pas un carré (pas de x²)";l3="✓ "+k*k+" = "+k+"²";ok=false}
+            var r=ok?"oui":"non";
+            return { titre: "Reconnaître a² − b²", r:r, etapes: [
+              { dit: "Peut-on factoriser avec a² − b² ? Il faut une différence de deux carrés.", lignes: [O.nw(e), "[[a² − b²]] : un carré [[moins]] un carré"] },
+              { dit: "1. Est-ce une différence, avec un signe moins entre les deux termes ?", lignes: ["Signe − ? "+l1] },
+              { dit: "2. Le premier terme est-il un carré ?", lignes: ["1er terme : "+l2] },
+              { dit: "3. Le second terme est-il un carré parfait : 4, 9, 16, 25, 36… ?", lignes: ["2e terme : "+l3] },
+              { dit: "Piège : x² + 25 ne se factorise pas avec cette identité. Il faut un moins.", lignes: ["!!a² + b² : pas avec cette identité!!"] },
+              { dit: ok?"Les trois conditions sont vraies : on peut factoriser.":"Une condition est fausse : on ne peut pas utiliser a² − b².", lignes: [O.nw(e)+" : {{"+r+"}}"+(ok?" → ("+(a===1?"x":a+"x")+" − "+k+")("+(a===1?"x":a+"x")+" + "+k+")":"")] } ] };
+          },
           gen: function(h){
             var k=h.rnd(2,10),a=h.choix([1,2,3]),oui=h.choix([true,false]),e;
             if(oui)e=carre(a)+" − "+k*k;else e=h.choix([carre(a)+" + "+k*k,carre(a)+" − "+(k*k+h.choix([1,2,3])),A.lin(a*a,0)+" − "+k*k]);

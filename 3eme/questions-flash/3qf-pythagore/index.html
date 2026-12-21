@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/interactif.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script>
@@ -30,6 +31,15 @@
       '<text x="32" y="90" text-anchor="end">'+l1+'</text><text x="120" y="160" text-anchor="middle">'+l2+'</text><text x="140" y="78">'+l3+'</text></svg>';
   }
   var ET={avant:"donc"};
+  // figure des tutos : triangle rectangle en D, côtés surlignables (k = "DE", "DF" ou "EF")
+  function figT(D,E,F,l1,l2,l3,k){
+    function c(x){return x===k?"#fbbf24":"#e8ecff"}
+    return '<svg class="fig" viewBox="-20 0 280 170" role="img" aria-label="triangle rectangle">'+
+      '<line x1="40" y1="140" x2="40" y2="30" stroke="'+c("DE")+'" stroke-width="3"/><line x1="40" y1="140" x2="220" y2="140" stroke="'+c("DF")+'" stroke-width="3"/>'+
+      '<line x1="40" y1="30" x2="220" y2="140" stroke="'+c("EF")+'" stroke-width="3"/><path d="M40 126 h14 v14" fill="none" stroke="#7fdca8" stroke-width="2"/>'+
+      '<g fill="#e8ecff" font-size="16"><text x="24" y="156" font-weight="700">'+D+'</text><text x="30" y="24" font-weight="700">'+E+'</text><text x="226" y="156" font-weight="700">'+F+'</text>'+
+      '<text x="32" y="90" text-anchor="end">'+l1+'</text><text x="130" y="162" text-anchor="middle">'+l2+'</text><text x="140" y="78">'+l3+'</text></g></svg>';
+  }
 
   FLASH.chapitre({
     niveau: "3e",
@@ -44,12 +54,30 @@
 
       { groupe: "La racine carrée", nom: "Racines carrées", image: "√81 = 9", types: [
         { nom: "Racine à connaître",
+          tuto: function(h){
+            var a=h.choix([2,3,4,5,6,7,8,9,10,11,12,13,15,20]),x=a*a;
+            return { titre:"Racine carrée à connaître", r:a, etapes:[
+              { dit:"La racine carrée de "+x+", c’est le nombre positif qui, au carré, donne "+x+".", lignes:["√"+x+" = ?"] },
+              { dit:"On cherche donc un nombre qui, multiplié par lui-même, donne "+x+".", lignes:["? × ? = [["+x+"]]"] },
+              { dit:"On connaît ses carrés : "+a+" × "+a+" = "+x+".", lignes:[a+" × "+a+" = "+x+" ✔"] },
+              { dit:"Piège : la racine carrée n’est pas la moitié du nombre !", lignes:["!!√"+x+" ≠ "+x+" ÷ 2 = "+n(x/2)+"!!"] },
+              { dit:"Donc la racine carrée de "+x+" est "+a+".", lignes:["√"+x+" = {{"+a+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.choix([1,2,3,4,5,6,7,8,9,10,11,12,13,15,20]);
             return { q: "√"+(a*a)+" = ?", r:a, pieges:[a*a/2,a+1,a-1,a*a].filter(function(x){return x>0&&x!==a}),
                      correction: a+" × "+a+" = "+(a*a)+", donc √"+(a*a)+" = "+a+"." };
           } },
         { nom: "Racine d’un nombre négatif",
+          tuto: function(h){
+            var a=h.rnd(2,10),x=a*a,neg=h.choix([true,false]);
+            return { titre:"Racine carrée et signe", r:neg?"n’existe pas":n(a), etapes:[
+              { dit:"Un carré n’est jamais négatif. Par exemple, "+a+"² = "+x+" et (−"+a+")² = "+x+" aussi.", lignes:[a+"² = "+x,"(−"+a+")² = "+x] },
+              { dit:"Donc aucun nombre au carré ne donne un nombre négatif.", lignes:["!!? × ? = −"+x+" : impossible!!"] },
+              { dit:"La racine carrée d’un nombre négatif n’existe pas. Et une racine carrée est toujours positive.", lignes:["√(−"+x+") [[n’existe pas]]","√"+x+" = "+a+" ~~(pas −"+a+")~~"] },
+              { dit:"On applique à notre exemple : √"+(neg?"(−"+x+")":x)+".", lignes:["√"+(neg?"(−"+x+")":x)+" = ?"] },
+              { dit:neg?"Le nombre sous la racine est négatif : sa racine n’existe pas.":"Le nombre est positif : sa racine est "+a+", un nombre positif.", lignes:["√"+(neg?"(−"+x+")":x)+" {{"+(neg?"n’existe pas":"= "+a)+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(2,10),neg=h.choix([true,false]),x=neg?-a*a:a*a;
             var l=[n(a),n(-a),"n’existe pas"],bon=neg?"n’existe pas":n(a);
@@ -57,6 +85,17 @@
                      correction: neg?"Un carré n’est jamais négatif : la racine carrée d’un nombre négatif n’existe pas.":"√"+(a*a)+" = "+a+" (une racine carrée est toujours positive)." };
           } },
         { nom: "Encadrer une racine",
+          tuto: function(h){
+            var a=h.rnd(2,11),x=a*a+h.rnd(1,2*a),l=[];
+            for(var k=a-1;k<=a+2;k++)if(k>0)l.push(k+"² = "+(k===a||k===a+1?"[["+k*k+"]]":k*k));
+            return { titre:"Encadrer une racine carrée", r:a+" et "+(a+1), etapes:[
+              { dit:"On veut savoir entre quels entiers se trouve √"+x+".", lignes:["? &lt; √"+x+" &lt; ?"] },
+              { dit:"On écrit les carrés parfaits proches de "+x+".", lignes:[l.join(" ; ")] },
+              { dit:x+" est entre "+(a*a)+" et "+((a+1)*(a+1))+".", lignes:[(a*a)+" &lt; "+x+" &lt; "+((a+1)*(a+1))] },
+              { dit:"On prend les racines : √"+(a*a)+" = "+a+" et √"+((a+1)*(a+1))+" = "+(a+1)+".", lignes:["√"+(a*a)+" &lt; √"+x+" &lt; √"+((a+1)*(a+1))] },
+              { dit:"Piège : on encadre "+x+" par des carrés, pas par ses voisins "+(x-1)+" et "+(x+1)+".", lignes:["!!Comparer avec des carrés parfaits!!"] },
+              { dit:"Donc √"+x+" est entre "+a+" et "+(a+1)+".", lignes:["{{"+a+" &lt; √"+x+" &lt; "+(a+1)+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(2,11),x=a*a+h.rnd(1,2*a);
             var l=[a+" et "+(a+1),(a-1)+" et "+a,(a+1)+" et "+(a+2),Math.floor(x/2)+" et "+(Math.floor(x/2)+1)].filter(function(v,i,t){return t.indexOf(v)===i});
@@ -67,6 +106,17 @@
 
       { groupe: "Le triangle est-il rectangle ?", nom: "Est-ce que le triangle est rectangle ?", affiche: "Le triangle est-il rectangle ?", image: "5²=3²+4² ?", types: [
         { nom: "Réciproque",
+          tuto: function(h){
+            var tr=h.choix(TRIPLETS),ok=h.choix([true,false]),a=tr[0],b=tr[1],c=ok?tr[2]:tr[2]+h.choix([1,-1]);
+            var t=triangle(h),cot=O.melange([a,b,c]);
+            return { titre:"Le triangle est-il rectangle ?", r:ok?"oui":"non", etapes:[
+              { dit:"Un triangle a pour côtés "+cot.join(" cm, ")+" cm. Est-il rectangle ?", lignes:["Côtés : "+cot.join(" ; ")+" (en cm)"] },
+              { dit:"On repère le plus grand côté : "+c+" cm. On calcule son carré.", lignes:["Plus grand côté : [["+c+"]]",c+"² = "+(c*c)] },
+              { dit:"On calcule la somme des carrés des deux autres côtés.", lignes:[a+"² + "+b+"² = "+(a*a)+" + "+(b*b)+" = "+(a*a+b*b)] },
+              { dit:"Piège : le plus grand côté se met seul, de l’autre côté du signe égal.", lignes:["!!"+c+"² = "+a+"² + "+b+"² ?!!"] },
+              { dit:ok?"On trouve la même chose : d’après la réciproque de Pythagore, le triangle est rectangle.":"Ce n’est pas égal : le triangle n’est pas rectangle.",
+                lignes:[(c*c)+(ok?" = ":" ≠ ")+(a*a+b*b),"Rectangle ? {{"+(ok?"oui":"non")+"}}"] } ] };
+          },
           gen: function(h){
             var tr=h.choix(TRIPLETS),ok=h.choix([true,false]),a=tr[0],b=tr[1],c=ok?tr[2]:tr[2]+h.choix([1,-1]);
             var t=triangle(h);
@@ -74,6 +124,15 @@
                      correction: "Le plus grand côté : "+c+"² = "+(c*c)+". Les deux autres : "+a+"² + "+b+"² = "+(a*a)+" + "+(b*b)+" = "+(a*a+b*b)+". "+(ok?"Égalité : le triangle est rectangle.":"Pas égal : le triangle n’est pas rectangle.") };
           } },
         { nom: "Rectangle en quel sommet ?",
+          tuto: function(h){
+            var tr=h.choix(TRIPLETS),t=triangle(h),D=t[0],E=t[1],F=t[2];
+            return { titre:"Où est l’angle droit ?", r:D, etapes:[
+              { dit:"Dans "+D+E+F+" : "+D+E+" = "+tr[0]+", "+D+F+" = "+tr[1]+" et "+E+F+" = "+tr[2]+" (en cm).", lignes:[D+E+" = "+tr[0]+" ; "+D+F+" = "+tr[1]+" ; "+E+F+" = "+tr[2]] },
+              { dit:"Le plus long côté est ["+E+F+"]. On vérifie l’égalité de Pythagore.", lignes:["[["+E+F+"]]² = "+(tr[2]*tr[2]),tr[0]+"² + "+tr[1]+"² = "+(tr[0]*tr[0])+" + "+(tr[1]*tr[1])+" = "+(tr[0]*tr[0]+tr[1]*tr[1])] },
+              { dit:"C’est égal : le triangle est rectangle, et ["+E+F+"] est l’hypoténuse.", svg:figT(D,E,F,tr[0],tr[1],tr[2],"EF"), lignes:["["+E+F+"] = hypoténuse"] },
+              { dit:"L’angle droit est le sommet en face de l’hypoténuse.", lignes:["!!Pas "+E+" ni "+F+" : ce sont les bouts de l’hypoténuse!!"] },
+              { dit:"Le sommet qui n’est pas sur ["+E+F+"], c’est "+D+".", lignes:["Rectangle en {{"+D+"}}"] } ] };
+          },
           gen: function(h){
             var tr=h.choix(TRIPLETS),t=triangle(h),D=t[0],E=t[1],F=t[2];   // rectangle en D : EF est l'hypoténuse
             return { q: "Dans le triangle "+D+E+F+" : "+D+E+" = "+tr[0]+" cm, "+D+F+" = "+tr[1]+" cm et "+E+F+" = "+tr[2]+" cm. Il est rectangle en…", choix:[D,E,F], r:D,
@@ -83,6 +142,16 @@
 
       { groupe: "Calculer une longueur", nom: "Calculer l’hypoténuse (en étapes)", affiche: "Calculer l’hypoténuse · en étapes", nb: 6, image: "BC = ?", types: [
         { nom: "Hypoténuse",
+          tuto: function(h){
+            var tr=h.choix(TRIPLETS),a=tr[0],b=tr[1],c=tr[2],t=triangle(h),D=t[0],E=t[1],F=t[2];
+            return { titre:"Calculer l’hypoténuse", r:c, etapes:[
+              { dit:D+E+F+" est rectangle en "+D+". On cherche "+E+F+", le côté en face de l’angle droit.", svg:figT(D,E,F,a,b,"?","EF"), lignes:[D+E+" = "+a+" cm ; "+D+F+" = "+b+" cm"] },
+              { dit:"D’après le théorème de Pythagore, l’hypoténuse au carré est la somme des deux autres carrés.", lignes:["[["+E+F+"²]] = "+D+E+"² + "+D+F+"²"] },
+              { dit:"On remplace par les longueurs.", lignes:[E+F+"² = "+a+"² + "+b+"²"] },
+              { dit:"On calcule les carrés, puis la somme.", lignes:[E+F+"² = "+(a*a)+" + "+(b*b)+" = "+(c*c)] },
+              { dit:"Piège : "+E+F+" n’est pas "+a+" + "+b+". Il faut prendre la racine carrée.", lignes:["!!"+E+F+" ≠ "+a+" + "+b+" = "+(a+b)+"!!"] },
+              { dit:c+" × "+c+" = "+(c*c)+", donc "+E+F+" = "+c+" cm.", lignes:[E+F+" = √"+(c*c)+" = {{"+c+" cm}}"] } ] };
+          },
           gen: function(h){
             var tr=h.choix(TRIPLETS),a=tr[0],b=tr[1],c=tr[2],t=triangle(h),D=t[0],E=t[1],F=t[2];
             var et=[
@@ -107,6 +176,16 @@
 
       { groupe: "Calculer une longueur", nom: "Calculer un autre côté (en étapes)", affiche: "Calculer un côté de l’angle droit · en étapes", nb: 6, image: "AB = ?", types: [
         { nom: "Côté de l’angle droit",
+          tuto: function(h){
+            var tr=h.choix(TRIPLETS),a=tr[0],b=tr[1],c=tr[2],t=triangle(h),D=t[0],E=t[1],F=t[2];
+            return { titre:"Calculer un côté de l’angle droit", r:a, etapes:[
+              { dit:D+E+F+" est rectangle en "+D+". On connaît l’hypoténuse "+E+F+" = "+c+" cm et "+D+F+" = "+b+" cm.", svg:figT(D,E,F,"?",b,c,"DE"), lignes:["On cherche "+D+E+"."] },
+              { dit:"On écrit l’égalité de Pythagore, avec l’hypoténuse seule à gauche.", lignes:[E+F+"² = [["+D+E+"²]] + "+D+F+"²",c+"² = "+D+E+"² + "+b+"²"] },
+              { dit:"Pour isoler "+D+E+"², on soustrait "+b+"² des deux côtés.", lignes:[D+E+"² = "+c+"² − "+b+"²"] },
+              { dit:"Piège : ici on soustrait ! On n’additionne pas les carrés.", lignes:["!!"+D+E+"² ≠ "+c+"² + "+b+"²!!"] },
+              { dit:"On calcule : "+(c*c)+" − "+(b*b)+" = "+(a*a)+".", lignes:[D+E+"² = "+(c*c)+" − "+(b*b)+" = "+(a*a)] },
+              { dit:"On prend la racine carrée : "+D+E+" = "+a+" cm.", lignes:[D+E+" = √"+(a*a)+" = {{"+a+" cm}}"] } ] };
+          },
           gen: function(h){
             var tr=h.choix(TRIPLETS),a=tr[0],b=tr[1],c=tr[2],t=triangle(h),D=t[0],E=t[1],F=t[2];
             var et=[
@@ -131,6 +210,17 @@
             return q;
           } },
         { nom: "Arrondir une longueur",
+          tuto: function(h){
+            var a,b,s,r;
+            do{a=h.rnd(2,9);b=h.rnd(2,9);s=a*a+b*b;r=Math.sqrt(s)}while(Math.abs(r-Math.round(r))<1e-9);
+            var v=Math.round(r*10)/10,c=Math.floor(r*100)/100,t=triangle(h);
+            return { titre:"Arrondir une longueur", r:v, etapes:[
+              { dit:"Le triangle "+t.join("")+" est rectangle en "+t[0]+". Ses côtés de l’angle droit mesurent "+a+" cm et "+b+" cm.", svg:figT(t[0],t[1],t[2],a,b,"?","EF"), lignes:["Hypoténuse = ?"] },
+              { dit:"Avec Pythagore : hypoténuse² = "+a+"² + "+b+"².", lignes:["hyp² = "+a+"² + "+b+"² = "+(a*a)+" + "+(b*b)+" = "+s] },
+              { dit:s+" n’est pas un carré parfait : on utilise la touche √ de la calculatrice.", lignes:["hyp = √"+s+" ≈ [["+c.toFixed(2).replace(".",",")+"…]]"] },
+              { dit:"Au dixième près : on regarde le chiffre des centièmes. "+(Math.floor(r*100)%10>=5?"Il vaut 5 ou plus : on arrondit au-dessus.":"Il est plus petit que 5 : on garde le dixième."), lignes:["!!Chiffre des centièmes : "+(Math.floor(r*100)%10)+"!!"] },
+              { dit:"L’hypoténuse mesure environ "+n(v)+" cm.", lignes:["hyp ≈ {{"+n(v)+" cm}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(2,9),b=h.rnd(2,9),s=a*a+b*b,r=Math.sqrt(s);
             if(Math.abs(r-Math.round(r))<1e-9)return this.gen(h);

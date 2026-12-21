@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script>
 (function(){
@@ -23,6 +24,150 @@
   function p(x){return x<0?"("+n(x)+")":n(x)}
   function rel(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
   function signe(x){return x<0?"négatif":"positif"}
+
+  // ----- pour les TUTOS (commun/tuto-video.js) -----
+  function A(x){return Math.abs(x)}
+  function Rd(x){return Math.round(x*1000)/1000}
+  // la règle d'addition de deux relatifs a + b, expliquée : { dit, ligne }
+  function regle(a,b){
+    var s=a+b;
+    if(a*b>0)return {dit:"Même signe : on additionne les distances à zéro, et on garde le signe.",ligne:A(a)+" + "+A(b)+" = "+A(s)+" → [["+n(s)+"]]"};
+    if(s===0)return {dit:"Ce sont deux opposés : leur somme fait 0.",ligne:n(a)+" + "+p(b)+" = [[0]]"};
+    var g=A(a)>A(b)?a:b;
+    return {dit:"Signes contraires : on soustrait les distances, et on prend le signe du plus loin de zéro ("+n(g)+").",
+            ligne:Math.max(A(a),A(b))+" − "+Math.min(A(a),A(b))+" = "+A(s)+" → [["+n(s)+"]]"};
+  }
+  function regleSigne(v){return v>0?"Même signe → résultat [[positif]]":"Signes contraires → résultat [[négatif]]"}
+  // surligne les facteurs négatifs d'une liste
+  function facteurs(l){return l.map(function(x){return x<0?"[["+p(x)+"]]":p(x)}).join(" × ")}
+  function nbNeg(l){return l.filter(function(x){return x<0}).length}
+  function pluriel(k,mot){return k+" "+mot+(k>1?"s":"")}
+
+  var TUTOS={
+    somme: function(h){
+      var a=rel(h,-15,15),b;do{b=rel(h,-15,15)}while(a+b===0);var s=a+b,g=regle(a,b);
+      return { titre: "Additionner deux relatifs", r:s, etapes: [
+        { dit: "On veut calculer "+n(a)+" + "+p(b)+".", lignes: [n(a)+" + "+p(b)+" = ?"] },
+        { dit: "On regarde d’abord les signes des deux nombres.", lignes: [n(a)+" est "+signe(a)+", "+n(b)+" est "+signe(b)+"."] },
+        { dit: g.dit, lignes: [g.ligne] },
+        { dit: "Piège : en addition, « moins et moins » ne donne pas plus !", lignes: ["!!(−3) + (−4) = −7, et non 7!!"] },
+        { dit: "Donc "+n(a)+" + "+p(b)+" = "+n(s)+".", lignes: [n(a)+" + "+p(b)+" = {{"+n(s)+"}}"] } ] };
+    },
+    difference: function(h){
+      var a=rel(h,-15,15),b;do{b=rel(h,-15,15)}while(a-b===0);var s=a-b,g=regle(a,-b);
+      return { titre: "Soustraire un relatif", r:s, etapes: [
+        { dit: "On veut calculer "+n(a)+" − "+p(b)+".", lignes: [n(a)+" − "+p(b)+" = ?"] },
+        { dit: "Soustraire un nombre, c’est ajouter son opposé. L’opposé de "+n(b)+" est "+n(-b)+".", lignes: [n(a)+" [[−]] "+p(b)+" = "+n(a)+" [[+]] "+p(-b)] },
+        { dit: "Il reste une addition de deux relatifs.", lignes: [] , duree:2.5},
+        { dit: g.dit, lignes: [g.ligne] },
+        { dit: "Piège : on change le signe du 2e nombre seulement, jamais celui du 1er.", lignes: ["!!Seul le nombre soustrait change de signe!!"] },
+        { dit: "Donc "+n(a)+" − "+p(b)+" = "+n(s)+".", lignes: [n(a)+" − "+p(b)+" = {{"+n(s)+"}}"] } ] };
+    },
+    signeProduit: function(h){
+      var k=h.rnd(3,5),l=[];for(var i=0;i<k;i++)l.push(rel(h,-9,9));
+      var neg=nbNeg(l),v=l.reduce(function(a,b){return a*b});
+      return { titre: "Le signe d’un produit", r:signe(v), etapes: [
+        { dit: "Quel est le signe de ce produit ? Inutile de le calculer !", lignes: [l.map(p).join(" × ")] },
+        { dit: "On repère les facteurs négatifs.", lignes: [facteurs(l)] },
+        { dit: "On les compte : il y en a "+neg+".", lignes: [pluriel(neg,"facteur")+" "+(neg>1?"négatifs":"négatif")] },
+        { dit: "Règle : nombre pair de facteurs négatifs → positif ; nombre impair → négatif.", lignes: [neg+" est "+(neg%2?"[[impair]] → négatif":"[[pair]] → positif")] },
+        { dit: "Piège : on compte les signes moins, on ne regarde pas la taille des nombres.", lignes: ["!!Seul le nombre de facteurs négatifs compte!!"] },
+        { dit: "Le produit est "+signe(v)+".", lignes: ["Le produit est {{"+signe(v)+"}}."] } ] };
+    },
+    signeQuotient: function(h){
+      var a=rel(h,-50,50),b=rel(h,-9,9);
+      return { titre: "Le signe d’un quotient", r:signe(a*b), etapes: [
+        { dit: "Quel est le signe de ce quotient ?", lignes: [H(a,b)] },
+        { dit: "Pour un quotient, c’est la même règle des signes que pour un produit.", lignes: ["Même signe → [[+]]   Signes contraires → [[−]]"] },
+        { dit: "Le numérateur "+n(a)+" est "+signe(a)+". Le dénominateur "+n(b)+" est "+signe(b)+".", lignes: ["En haut : "+signe(a)+" ; en bas : "+signe(b)] },
+        { dit: a*b>0?"Ils ont le même signe.":"Ils ont des signes contraires.", lignes: [regleSigne(a*b)] },
+        { dit: "Piège : deux nombres négatifs divisés donnent un quotient positif.", lignes: ["!!(−) ÷ (−) = (+)!!"] },
+        { dit: "Le quotient est "+signe(a*b)+".", lignes: ["Le quotient est {{"+signe(a*b)+"}}."] } ] };
+    },
+    produit: function(h){
+      var a=rel(h,-12,12),b=rel(h,-12,12),v=a*b;
+      return { titre: "Multiplier deux relatifs", r:v, etapes: [
+        { dit: "On veut calculer "+p(a)+" × "+p(b)+".", lignes: [p(a)+" × "+p(b)+" = ?"] },
+        { dit: "D’abord le signe : "+(v>0?"les deux nombres ont le même signe, le produit est positif.":"signes contraires, le produit est négatif."), lignes: [regleSigne(v)] },
+        { dit: "Ensuite on multiplie les distances à zéro.", lignes: [A(a)+" × "+A(b)+" = [["+A(v)+"]]"] },
+        { dit: "Piège : « moins par moins donne plus » marche pour × et ÷, pas pour + !", lignes: ["!!(−2) × (−3) = 6 mais (−2) + (−3) = −5!!"] },
+        { dit: "Donc "+p(a)+" × "+p(b)+" = "+n(v)+".", lignes: [p(a)+" × "+p(b)+" = {{"+n(v)+"}}"] } ] };
+    },
+    quotient: function(h){
+      var b=rel(h,-9,9),q=rel(h,-12,12),a=b*q;
+      return { titre: "Diviser deux relatifs", r:q, etapes: [
+        { dit: "On veut calculer "+p(a)+" ÷ "+p(b)+".", lignes: [p(a)+" ÷ "+p(b)+" = ?"] },
+        { dit: "D’abord le signe, comme pour un produit : "+(q>0?"même signe, positif.":"signes contraires, négatif."), lignes: [regleSigne(q)] },
+        { dit: "Ensuite on divise les distances à zéro.", lignes: [A(a)+" ÷ "+A(b)+" = [["+A(q)+"]]"] },
+        { dit: "Astuce : on vérifie avec une multiplication.", lignes: ["!!Vérification : "+p(q)+" × "+p(b)+" = "+n(a)+"!!"] },
+        { dit: "Donc "+p(a)+" ÷ "+p(b)+" = "+n(q)+".", lignes: [p(a)+" ÷ "+p(b)+" = {{"+n(q)+"}}"] } ] };
+    },
+    plusieurs: function(h){
+      var l=[rel(h,-5,5),rel(h,-5,5),rel(h,-5,5)];if(h.choix([true,false]))l.push(rel(h,-3,3));
+      var v=l.reduce(function(a,b){return a*b}),neg=nbNeg(l),m=l.map(A),acc=m[0],calc=[];
+      for(var i=1;i<m.length;i++){calc.push(acc+" × "+m[i]+" = "+(acc*m[i]));acc*=m[i]}
+      return { titre: "Produit de plusieurs facteurs", r:v, etapes: [
+        { dit: "On veut calculer ce produit de "+l.length+" facteurs.", lignes: [l.map(p).join(" × ")+" = ?"] },
+        { dit: "D’abord le signe : on compte les facteurs négatifs. Il y en a "+neg+".", lignes: [facteurs(l), pluriel(neg,"facteur")+" "+(neg>1?"négatifs":"négatif")] },
+        { dit: neg%2?"C’est un nombre impair : le résultat est négatif.":"C’est un nombre pair : le résultat est positif.", lignes: [neg+" "+(neg%2?"impair → [[négatif]]":"pair → [[positif]]")] },
+        { dit: "Ensuite on multiplie les distances à zéro, de gauche à droite.", lignes: calc },
+        { dit: "Piège : on ne fait pas la règle des signes deux par deux au hasard. On compte tous les signes moins.", lignes: ["!!Compte TOUS les facteurs négatifs!!"] },
+        { dit: "Donc le produit vaut "+n(v)+".", lignes: [l.map(p).join(" × ")+" = {{"+n(v)+"}}"] } ] };
+    },
+    decimaux: function(h){
+      var k=rel(h,-9,9),a=k/10,b=rel(h,-9,9),v=Rd(a*b);
+      return { titre: "Multiplier des relatifs décimaux", r:v, etapes: [
+        { dit: "On veut calculer "+p(a)+" × "+p(b)+".", lignes: [p(a)+" × "+p(b)+" = ?"] },
+        { dit: "D’abord le signe : "+(v>0?"même signe, le produit est positif.":"signes contraires, le produit est négatif."), lignes: [regleSigne(v)] },
+        { dit: "On multiplie les distances à zéro sans la virgule : "+A(k)+" × "+A(b)+" = "+A(k*b)+".", lignes: [A(k)+" × "+A(b)+" = "+A(k*b)] },
+        { dit: "Il y avait un chiffre après la virgule : on le remet.", lignes: [n(A(a))+" × "+A(b)+" = [["+n(A(v))+"]]"] },
+        { dit: "Piège : ne pas oublier la virgule ! Le résultat n’est pas "+A(k*b)+".", lignes: ["!!"+n(A(a))+" × "+A(b)+" ≠ "+A(k*b)+"!!"] },
+        { dit: "Donc "+p(a)+" × "+p(b)+" = "+n(v)+".", lignes: [p(a)+" × "+p(b)+" = {{"+n(v)+"}}"] } ] };
+    },
+    carre: function(h){
+      var a=h.rnd(2,9),par=h.choix([true,false]),v=par?a*a:-a*a;
+      var e1="("+n(-a)+")²",e2="−"+a+"²";
+      return { titre: "Le carré d’un nombre négatif", r:v, etapes: [
+        { dit: "On veut calculer "+(par?e1:e2)+". Où sont les parenthèses ?", lignes: [(par?e1:e2)+" = ?"] },
+        par?{ dit: "Avec parenthèses : le carré porte sur "+n(-a)+" tout entier.", lignes: [e1+" = "+p(-a)+" × "+p(-a)] }
+           :{ dit: "Sans parenthèses : le carré porte seulement sur "+a+". Le signe moins reste devant.", lignes: [e2+" = −("+a+" × "+a+")"] },
+        par?{ dit: "Deux facteurs négatifs : le produit est positif.", lignes: ["= [["+(a*a)+"]]"] }
+           :{ dit: "On calcule "+a+" × "+a+" = "+(a*a)+", puis on garde le signe moins.", lignes: ["= [["+n(-a*a)+"]]"] },
+        { dit: "Piège : "+e1+" et "+e2+" ne sont pas égaux ! Et le carré n’est pas le double.", lignes: ["!!"+e1+" = "+(a*a)+" mais "+e2+" = "+n(-a*a)+"!!", "!!"+a+"² ≠ 2 × "+a+"!!"] },
+        { dit: "Donc "+(par?e1:e2)+" = "+n(v)+".", lignes: [(par?e1:e2)+" = {{"+n(v)+"}}"] } ] };
+    },
+    cube: function(h){
+      var a=h.rnd(2,5),v=-a*a*a;
+      return { titre: "Le cube d’un nombre négatif", r:v, etapes: [
+        { dit: "On veut calculer ("+n(-a)+")³.", lignes: ["("+n(-a)+")³ = ?"] },
+        { dit: "Le cube, c’est le nombre multiplié trois fois par lui-même.", lignes: ["= "+facteurs([-a,-a,-a])] },
+        { dit: "Trois facteurs négatifs : 3 est impair, le résultat est négatif.", lignes: ["3 facteurs négatifs → [[négatif]]"] },
+        { dit: "On multiplie les distances : "+a+" × "+a+" × "+a+" = "+(a*a*a)+".", lignes: [a+" × "+a+" × "+a+" = "+(a*a*a)] },
+        { dit: "Piège : le cube n’est pas le triple. ("+n(-a)+")³ n’est pas "+n(-3*a)+".", lignes: ["!!("+n(-a)+")³ ≠ 3 × "+p(-a)+"!!"] },
+        { dit: "Donc ("+n(-a)+")³ = "+n(v)+".", lignes: ["("+n(-a)+")³ = {{"+n(v)+"}}"] } ] };
+    },
+    prio1: function(h){
+      var a=rel(h,-15,15),b=rel(h,-9,9),c=rel(h,-9,9);if(A(c)===1)c*=h.rnd(2,6);var pr=b*c,v=a+pr;
+      return { titre: "Priorités : a + b × c", r:v, etapes: [
+        { dit: "On veut calculer "+n(a)+" + "+p(b)+" × "+p(c)+".", lignes: [n(a)+" + "+p(b)+" × "+p(c)] },
+        { dit: "La multiplication est prioritaire sur l’addition.", lignes: [n(a)+" + [["+p(b)+" × "+p(c)+"]]"] },
+        { dit: p(b)+" × "+p(c)+" = "+n(pr)+" : "+(pr>0?"même signe, positif.":"signes contraires, négatif."), lignes: ["= "+n(a)+" + "+p(pr)] },
+        { dit: "Il reste une addition de deux relatifs.", lignes: ["= "+n(v)] },
+        { dit: "Piège : on ne commence pas par "+n(a)+" + "+p(b)+". Cela donnerait "+n((a+b)*c)+".", lignes: ["!!La multiplication d’abord!!"] },
+        { dit: "Donc le résultat est "+n(v)+".", lignes: [n(a)+" + "+p(b)+" × "+p(c)+" = {{"+n(v)+"}}"] } ] };
+    },
+    prio2: function(h){
+      var d,b,c,a,s;do{d=rel(h,-5,5);b=rel(h,-10,10);c=rel(h,-10,10);a=d*rel(h,-4,4);s=b-c}while(s===0);
+      var v=a*s/d,ex=p(a)+" × ("+n(b)+" − "+p(c)+") ÷ "+p(d);
+      return { titre: "Priorités : a × (b − c) ÷ d", r:v, etapes: [
+        { dit: "On veut calculer cette expression. On commence par les parenthèses.", lignes: [p(a)+" × [["+"("+n(b)+" − "+p(c)+")]] ÷ "+p(d)] },
+        { dit: "Soustraire "+p(c)+", c’est ajouter "+p(-c)+" : "+n(b)+" + "+p(-c)+" = "+n(s)+".", lignes: ["= "+p(a)+" × "+p(s)+" ÷ "+p(d)] },
+        { dit: "Il reste × et ÷ : on calcule de gauche à droite.", lignes: ["= [["+p(a)+" × "+p(s)+"]] ÷ "+p(d), "= "+p(a*s)+" ÷ "+p(d)] },
+        { dit: "Le signe d’un quotient suit la même règle que le produit.", lignes: ["= "+n(v)] },
+        { dit: "Piège : dans les parenthèses, attention au signe moins devant "+p(c)+".", lignes: ["!!"+n(b)+" − "+p(c)+" = "+n(b)+" + "+p(-c)+"!!"] },
+        { dit: "Donc le résultat est "+n(v)+".", lignes: [ex+" = {{"+n(v)+"}}"] } ] };
+    }
+  };
 
   FLASH.chapitre({
     niveau: "4e",
@@ -36,12 +181,12 @@
     sections: [
 
       { groupe: "Rappels de 5e", nom: "Additionner, soustraire", image: "−7+3", types: [
-        { nom: "Somme",
+        { nom: "Somme", tuto: TUTOS.somme,
           gen: function(h){
             var a=rel(h,-20,20),b=rel(h,-20,20);
             return { q: n(a)+" + "+p(b)+" = ?", r:a+b, pieges:[a-b,-(a+b)], correction: n(a)+" + "+p(b)+" = "+n(a+b)+"." };
           } },
-        { nom: "Différence",
+        { nom: "Différence", tuto: TUTOS.difference,
           gen: function(h){
             var a=rel(h,-20,20),b=rel(h,-20,20);
             return { q: n(a)+" − "+p(b)+" = ?", r:a-b, pieges:[a+b,b-a],
@@ -50,7 +195,7 @@
       ]},
 
       { groupe: "Multiplier, diviser", nom: "Règle des signes", image: "− × − = +", types: [
-        { nom: "Signe d’un produit",
+        { nom: "Signe d’un produit", tuto: TUTOS.signeProduit,
           gen: function(h){
             var k=h.rnd(2,5),l=[],neg=0;
             for(var i=0;i<k;i++){var x=rel(h,-9,9);if(x<0)neg++;l.push(x)}
@@ -58,7 +203,7 @@
             return { q: "Quel est le signe de "+l.map(p).join(" × ")+" ?", choix:["positif","négatif"], r:signe(prod),
                      correction: "Il y a "+neg+" facteur"+(neg>1?"s":"")+" négatif"+(neg>1?"s":"")+" : "+(neg%2?"un nombre impair, le produit est négatif.":"un nombre pair, le produit est positif.") };
           } },
-        { nom: "Signe d’un quotient",
+        { nom: "Signe d’un quotient", tuto: TUTOS.signeQuotient,
           gen: function(h){
             var a=rel(h,-50,50),b=rel(h,-9,9);
             return { q: "Quel est le signe de "+H(a,b)+" ?", choix:["positif","négatif"], r:signe(a*b),
@@ -67,26 +212,26 @@
       ]},
 
       { groupe: "Multiplier, diviser", nom: "Produits et quotients", image: "(−6)×4", types: [
-        { nom: "Produit de deux relatifs",
+        { nom: "Produit de deux relatifs", tuto: TUTOS.produit,
           gen: function(h){
             var a=rel(h,-12,12),b=rel(h,-12,12);
             return { q: p(a)+" × "+p(b)+" = ?", r:a*b, pieges:[-a*b,a+b],
                      correction: (a*b>0?"Même signe : positif":"Signes contraires : négatif")+". "+Math.abs(a)+" × "+Math.abs(b)+" = "+Math.abs(a*b)+", donc "+n(a*b)+"." };
           } },
-        { nom: "Quotient de deux relatifs",
+        { nom: "Quotient de deux relatifs", tuto: TUTOS.quotient,
           gen: function(h){
             var b=rel(h,-9,9),q=rel(h,-12,12),a=b*q;
             return { q: p(a)+" ÷ "+p(b)+" = ?", r:q, pieges:[-q,a-b],
                      correction: (q>0?"Même signe : positif":"Signes contraires : négatif")+". "+Math.abs(a)+" ÷ "+Math.abs(b)+" = "+Math.abs(q)+", donc "+n(q)+"." };
           } },
-        { nom: "Produit de plusieurs facteurs",
+        { nom: "Produit de plusieurs facteurs", tuto: TUTOS.plusieurs,
           gen: function(h){
             var l=[rel(h,-5,5),rel(h,-5,5),rel(h,-5,5)];if(h.choix([true,false]))l.push(rel(h,-3,3));
             var v=l.reduce(function(a,b){return a*b}),neg=l.filter(function(x){return x<0}).length;
             return { q: l.map(p).join(" × ")+" = ?", r:v, pieges:[-v,l.reduce(function(a,b){return a+b})],
                      correction: neg+" facteur"+(neg>1?"s":"")+" négatif"+(neg>1?"s":"")+" : le résultat est "+signe(v)+". "+l.map(Math.abs).join(" × ")+" = "+Math.abs(v)+", donc "+n(v)+"." };
           } },
-        { nom: "Décimaux",
+        { nom: "Décimaux", tuto: TUTOS.decimaux,
           gen: function(h){
             var a=rel(h,-9,9)/10*h.choix([1,10]),b=rel(h,-9,9),v=Math.round(a*b*100)/100;
             return { q: p(a)+" × "+p(b)+" = ?", r:v, pieges:[-v,Math.round(v*10*100)/100],
@@ -95,14 +240,14 @@
       ]},
 
       { groupe: "Multiplier, diviser", nom: "Carrés et puissances", image: "(−3)²", types: [
-        { nom: "Carré d’un négatif",
+        { nom: "Carré d’un négatif", tuto: TUTOS.carre,
           gen: function(h){
             var a=h.rnd(2,12),par=h.choix([true,false]);
             var q=par?"("+n(-a)+")²":"−"+a+"²",v=par?a*a:-a*a;
             return { q: q+" = ?", r:v, pieges:[-v,par?-2*a:2*a,par?2*a:-2*a].filter(function(x){return x!==v}),
                      correction: par?"("+n(-a)+")² = ("+n(-a)+") × ("+n(-a)+") = "+(a*a)+".":"Sans parenthèses, le carré ne porte que sur "+a+" : −"+a+"² = −("+a+" × "+a+") = "+n(-a*a)+"." };
           } },
-        { nom: "Cube d’un négatif",
+        { nom: "Cube d’un négatif", tuto: TUTOS.cube,
           gen: function(h){
             var a=h.rnd(1,5);
             return { q: "("+n(-a)+")³ = ?", r:-a*a*a, pieges:[a*a*a,-3*a],
@@ -111,7 +256,7 @@
       ]},
 
       { groupe: "Enchaîner les opérations", nom: "Calculs avec priorités (en étapes)", affiche: "Priorités · en étapes", nb: 8, image: "−3+4×(−2)", types: [
-        { nom: "a + b × c",
+        { nom: "a + b × c", tuto: TUTOS.prio1,
           gen: function(h){
             var a=rel(h,-15,15),b=rel(h,-9,9),c=rel(h,-9,9);if(Math.abs(c)===1)c*=h.rnd(2,6);var pr=b*c,v=a+pr;
             var et=[
@@ -120,7 +265,7 @@
               R.etape("On termine",[n(v),v],[[n(a-pr),a-pr],[n(-v),-v],[n(v+1),v+1],[n(v-1),v-1],[n((a+b)*c),(a+b)*c]],n(a)+" + "+p(pr)+" = "+n(v)+".")];
             return R.question(n(a)+" + "+p(b)+" × "+p(c),et);
           } },
-        { nom: "a × (b − c) ÷ d",
+        { nom: "a × (b − c) ÷ d", tuto: TUTOS.prio2,
           gen: function(h){
             var d=rel(h,-5,5),b=rel(h,-10,10),c=rel(h,-10,10),a=d*rel(h,-4,4),s=b-c;
             if(s===0)return this.gen(h);

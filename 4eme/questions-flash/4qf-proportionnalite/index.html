@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/graphiques.js"></script>
 <script>
 (function(){
@@ -50,6 +51,19 @@
                correction: oui?"C’est une droite qui passe par l’origine du repère : oui, c’est une situation de proportionnalité."
                  :cas===2?"C’est une droite, mais elle ne passe pas par l’origine : non, ce n’est pas une situation de proportionnalité."
                  :"Les points ne sont pas alignés (ce n’est pas une droite) : non, ce n’est pas une situation de proportionnalité." };
+    },
+    tuto:function(h){
+      var cas=h.rnd(0,2),k=h.choix([.5,1,2]),a=h.choix([.5,1]),b=h.rnd(1,3),oui=cas===0;
+      var e=[
+        { dit:"Ce graphique représente-t-il une situation de proportionnalité ?", svg:grapheOuiNon(cas,k,a,b,false), lignes:["Proportionnel&nbsp;?"] },
+        { dit:"Rappel : c’est proportionnel quand on voit une droite qui passe par l’origine du repère.", lignes:["Proportionnalité : une [[droite]] qui passe par l’[[origine]] (0&nbsp;;&nbsp;0)"] },
+        { dit:"1re question : les points sont-ils alignés ? Est-ce une droite ?", lignes:[cas<2?"Une droite&nbsp;? oui ✓":"Une droite&nbsp;? non : c’est une [[courbe]]."] } ];
+      if(cas<2)e.push({ dit:"2e question : la droite passe-t-elle par l’origine, le point (0 ; 0) ?", svg:grapheOuiNon(cas,k,a,b,true),
+        lignes:[cas===0?"Passe par (0&nbsp;;&nbsp;0)&nbsp;? oui ✓":"Passe par (0&nbsp;;&nbsp;0)&nbsp;? non : elle part de [[(0&nbsp;;&nbsp;"+b+")]]."] });
+      e.push({ dit:"Piège : une droite ne suffit pas. Elle doit aussi passer par l’origine.", lignes:["!!Droite ET origine : il faut les deux.!!"] });
+      e.push({ dit:oui?"Droite qui passe par l’origine : c’est une situation de proportionnalité.":"Une condition manque : ce n’est pas une situation de proportionnalité.",
+        lignes:["Proportionnel&nbsp;? {{"+(oui?"oui":"non")+"}}"] });
+      return { titre:"Reconnaître la proportionnalité sur un graphique", etapes:e };
     } };
   var GRAPHE_LIRE={ nom:"Lire un graphique de proportionnalité",
     gen:function(h){
@@ -62,13 +76,62 @@
       var X=h.choix(c.loin);
       return { q:intro+"Le graphique s’arrête avant "+X+" "+c.ux+". "+c.qy(X)+g.svg, r:p*X, pieges:[p*X+p,p*g.xm+X-g.xm,p*X/10].filter(function(v){return v>0&&v!==p*X}),
         correction:"On lit que 1 "+c.ux1+" correspond à "+nb(p)+" "+c.uy+". C’est proportionnel, donc "+X+" "+c.ux+" correspondent à "+X+" × "+nb(p)+" = "+nb(p*X)+" "+c.uy+"." };
+    },
+    tuto:function(h){
+      var c=h.choix(CTX_GRAPHE),p=h.choix(c.coefs),xm=c.xmax||8,x=h.rnd(1,xm),f=h.rnd(0,2),y=p*x;
+      var debut={ dit:"Ce graphique représente une situation de proportionnalité.", svg:grapheTuto(c,p,xm), lignes:["Graphique : "+c.titre+"."] };
+      var grad={ dit:"On lit d’abord les graduations : sur l’axe vertical, un carreau vaut "+nb(p)+" "+c.uy+".", lignes:["Axe vertical : 1 carreau = [["+nb(p)+" "+c.uy+"]]"] };
+      if(f===0)return { titre:"Lire une image sur le graphique", r:y, etapes:[ debut,
+        { dit:"Question : combien pour "+x+" "+c.ux+" ?", lignes:[x+" "+c.ux+" → ?"] }, grad,
+        { dit:"On part de "+x+" sur l’axe horizontal, on monte jusqu’à la droite.", svg:grapheTuto(c,p,xm,x), lignes:["Départ : [["+x+"]] sur l’axe horizontal"] },
+        { dit:"Puis on va à gauche jusqu’à l’axe vertical, et on lit.", lignes:["!!Un carreau ne vaut pas forcément 1 : compte bien.!!"] },
+        { dit:"On lit "+nb(y)+" "+c.uy+".", lignes:[x+" "+c.ux+" → {{"+nb(y)+" "+c.uy+"}}"] } ] };
+      if(f===1)return { titre:"Lire un antécédent sur le graphique", r:x, etapes:[ debut,
+        { dit:"Question : combien de "+c.ux+" pour "+nb(y)+" "+c.uy+" ?", lignes:["? → "+nb(y)+" "+c.uy] }, grad,
+        { dit:"On part de "+nb(y)+" sur l’axe vertical, on va à droite jusqu’à la droite.", svg:grapheTuto(c,p,xm,x), lignes:["Départ : [["+nb(y)+"]] sur l’axe vertical"] },
+        { dit:"Puis on descend jusqu’à l’axe horizontal, et on lit.", lignes:["!!On part de l’axe vertical cette fois, pas de l’axe horizontal.!!"] },
+        { dit:"On lit "+x+" "+c.ux+".", lignes:["{{"+x+" "+c.ux+"}} → "+nb(y)+" "+c.uy] } ] };
+      var X=h.choix(c.loin);
+      return { titre:"Le graphique ne va pas assez loin", r:p*X, etapes:[ debut,
+        { dit:"Question : combien pour "+X+" "+c.ux+" ? Le graphique s’arrête avant.", lignes:[X+" "+c.ux+" → ?"] },
+        { dit:"On lit ce qui correspond à 1 "+c.ux1+" : "+nb(p)+" "+c.uy+".", svg:grapheTuto(c,p,xm,1), lignes:["1 "+c.ux+" → [["+nb(p)+" "+c.uy+"]]"] },
+        { dit:"C’est proportionnel : pour "+X+" fois plus, c’est "+X+" fois plus.", lignes:[X+" × "+nb(p)+" = "+nb(p*X)] },
+        { dit:"Piège : on ne prolonge pas au hasard. On calcule avec le coefficient.", lignes:["!!On multiplie, on ne devine pas.!!"] },
+        { dit:X+" "+c.ux+" correspondent à "+nb(p*X)+" "+c.uy+".", lignes:[X+" "+c.ux+" → {{"+nb(p*X)+" "+c.uy+"}}"] } ] };
     } };
   var GRAPHE_COEF={ nom:"Coefficient de proportionnalité",
     gen:function(h){
       var g=grapheProp(h),c=g.c,p=g.p,x=h.rnd(2,g.xm);
       return { q:"Ce graphique représente "+c.titre+" (situation de proportionnalité). "+c.coef+g.svg, r:p, pieges:[p*2,p/2,p+1,x].filter(function(v){return v!==p}),
         correction:"Par exemple, "+nb(x)+" "+c.ux+" correspondent à "+nb(p*x)+" "+c.uy+" : "+nb(p*x)+" ÷ "+nb(x)+" = "+nb(p)+". Le coefficient de proportionnalité est "+nb(p)+"." };
+    },
+    tuto:function(h){
+      var c=h.choix(CTX_GRAPHE),p=h.choix(c.coefs),xm=c.xmax||8,x=h.rnd(2,xm),y=p*x;
+      return { titre:"Lire le coefficient de proportionnalité", r:p, etapes:[
+        { dit:"Ce graphique représente une situation de proportionnalité. On cherche le coefficient.", svg:grapheTuto(c,p,xm), lignes:["Graphique : "+c.titre+"."] },
+        { dit:"Le coefficient, c’est ce qui correspond à 1 "+c.ux1+".", lignes:["Coefficient = valeur pour [[1 "+c.ux+"]]"] },
+        { dit:"On choisit un point de la droite bien placé : "+x+" "+c.ux+" donnent "+nb(y)+" "+c.uy+".", svg:grapheTuto(c,p,xm,x), lignes:[x+" "+c.ux+" → "+nb(y)+" "+c.uy] },
+        { dit:"On divise la valeur verticale par la valeur horizontale.", lignes:[nb(y)+" ÷ "+x+" = [["+nb(p)+"]]"] },
+        { dit:"Piège : on divise "+nb(y)+" par "+x+", pas l’inverse.", lignes:["!!Vertical ÷ horizontal!!"] },
+        { dit:"Le coefficient est "+nb(p)+" : 1 "+c.ux1+" correspond à "+nb(p)+" "+c.uy+".", lignes:["Coefficient : {{"+nb(p)+"}} ("+c.uy+" pour 1 "+c.ux+")"] } ] };
     } };
+  // ----- pour les TUTOS (commun/tuto-video.js) -----
+  // graphique de proportionnalité ; si x est donné : pointillés de lecture (x ; p×x) et point
+  function grapheTuto(c,p,xm,x){
+    var G=GRAPHE.repere({xmin:0,xmax:xm,ymin:0,ymax:p*xm,pasX:1,pasY:p,titreX:c.x,titreY:c.y});
+    G.ligne([[0,0],[xm,p*xm]]);
+    if(x!=null){G.ligne([[x,0],[x,p*x],[0,p*x]],"#7fdca8",true);G.point([x,p*x],null,"#f472b6")}
+    return G.svg();
+  }
+  function grapheOuiNon(cas,k,a,b,marque){
+    var G=GRAPHE.repere({xmin:0,xmax:8,ymin:0,ymax:8,pasX:1,pasY:1});
+    if(cas===0)G.ligne([[0,0],k<=1?[8,8*k]:[8/k,8]]);
+    else if(cas===1)G.ligne([[0,b],b+8*a<=8?[8,b+8*a]:[(8-b)/a,8]]);
+    else{var pts=[];for(var x=0;x<=8;x+=.5)pts.push([x,x*x/8]);G.ligne(pts)}
+    if(marque&&cas===0)G.point([0,0],"O","#7fdca8");
+    if(marque&&cas===1)G.point([0,b],"(0 ; "+b+")","#fb923c");
+    return G.svg();
+  }
   function duree(min){var h=Math.floor(min/60),m=min%60;return (h?h+" h ":"")+(m?(m<10&&h?"0":"")+m+" min":"").trim()}
 
   FLASH.chapitre({
@@ -84,6 +147,17 @@
 
       { nom: "Produit en croix", image: "a×d = b×c", types: [
         { nom: "Quatrième proportionnelle",
+          tuto: function(h){
+            var a=h.rnd(2,9),b=h.rnd(2,9),k=h.choix([2,3,4,5,6]);if(a===b)b++;
+            var c=a*k,x=b*k;
+            return { titre:"Quatrième proportionnelle : le produit en croix", r:x, etapes:[
+              { dit:"Ce tableau est un tableau de proportionnalité. On cherche x.", lignes:[tableau([a,c],[b,"x"])] },
+              { dit:"Produit en croix : on multiplie les deux nombres de la diagonale sans x : "+b+" et "+c+".", lignes:["[["+b+" × "+c+"]] = "+(b*c)] },
+              { dit:"Puis on divise par le nombre qui reste, en diagonale avec x : "+a+".", lignes:["x = "+O.frac(b+" × "+c,"[["+a+"]]")+" = "+O.frac(b*c,a)] },
+              { dit:"On calcule : "+(b*c)+" ÷ "+a+" = "+x+".", lignes:[(b*c)+" ÷ "+a+" = "+x] },
+              { dit:"Piège : on n’ajoute pas et on ne soustrait pas. On multiplie, puis on divise.", lignes:["!!Pas de + ni de − dans un produit en croix.!!"] },
+              { dit:"Vérification : "+a+" × "+k+" = "+c+" et "+b+" × "+k+" = "+x+". Donc x = "+x+".", lignes:["x = {{"+x+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(2,9),b=h.rnd(2,9),k=h.choix([2,3,4,5,6]),c=a*k,x=b*k;
             if(a===b)b++,x=b*k;
@@ -91,6 +165,16 @@
                      correction: "Produit en croix : x = "+O.frac(b+" × "+c,a)+" = "+O.frac(b*c,a)+" = "+x+"." };
           } },
         { nom: "Quel calcul ?",
+          tuto: function(h){
+            var a=h.rnd(2,9),b=h.rnd(2,9),c=h.rnd(11,40);if(a===b)b=a+1;
+            return { titre:"Quel calcul donne x ?", etapes:[
+              { dit:"On a "+a+" → "+c+" et "+b+" → x. On range ces nombres dans un tableau.", lignes:[tableau([a,c],[b,"x"])] },
+              { dit:"x est en diagonale avec "+a+". L’autre diagonale, c’est "+b+" et "+c+".", lignes:["Diagonale sans x : [["+b+"]] et [["+c+"]]"] },
+              { dit:"On multiplie les deux nombres de la diagonale sans x.", lignes:[b+" × "+c] },
+              { dit:"Puis on divise par le nombre qui reste : "+a+".", lignes:["x = "+O.frac(b+" × "+c,"[["+a+"]]")] },
+              { dit:"Piège : on ne multiplie pas les trois nombres entre eux.", lignes:["!!On divise par le nombre en diagonale avec x.!!"] },
+              { dit:"Le bon calcul : "+b+" fois "+c+", divisé par "+a+".", lignes:["x = {{"+O.frac(b+" × "+c,a)+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(2,9),b=h.rnd(2,9),c=h.rnd(11,40);if(a===b)b=a+1;
             var bon=O.frac(b+" × "+c,a);
@@ -104,24 +188,65 @@
 
       { nom: "Pourcentages", image: "+20 %", types: [
         { nom: "Augmentation",
+          tuto: function(h){
+            var p=h.choix([10,20,25,50,5,30]),q=h.choix([20,40,60,80,100,120,200,300]),u=q/100,m=q*p/100,r=q+m;
+            return { titre:"Appliquer une augmentation", r:r, etapes:[
+              { dit:"Un prix de "+q+" € augmente de "+p+" %. On cherche le nouveau prix.", lignes:[q+" € + "+p+" %"] },
+              { dit:"D’abord, 1 % de "+q+" €, c’est "+q+" ÷ 100 = "+nb(u)+" €.", lignes:["1 % de "+q+" = "+nb(u)+" €"] },
+              { dit:"Donc "+p+" % de "+q+" €, c’est "+p+" × "+nb(u)+" = "+nb(m)+" €.", lignes:[p+" % de "+q+" = "+p+" × "+nb(u)+" = [["+nb(m)+" €]]"] },
+              { dit:"Augmenter, c’est ajouter : "+q+" + "+nb(m)+" = "+nb(r)+".", lignes:[q+" + "+nb(m)+" = "+nb(r)] },
+              { dit:"Piège : on n’ajoute pas "+p+" €, mais "+p+" % du prix.", lignes:["!!"+q+" + "+p+" = "+(q+p)+" est faux.!!"] },
+              { dit:"Le nouveau prix est "+nb(r)+" €.", lignes:["Nouveau prix : {{"+nb(r)+" €}}"] } ] };
+          },
           gen: function(h){
             var p=h.choix([10,20,25,50,5,30]),q=h.choix([20,40,60,80,100,120,200,300]);
             return { q: "Un prix de "+q+" € augmente de "+p+" %. Quel est le nouveau prix ?", r:q*(1+p/100), pieges:[q+p,q*p/100,q*(1-p/100)],
                      correction: p+" % de "+q+" = "+nb(q*p/100)+" €, donc "+q+" + "+nb(q*p/100)+" = "+nb(q*(1+p/100))+" €." };
           } },
         { nom: "Réduction",
+          tuto: function(h){
+            var p=h.choix([10,20,25,50,30,40]),q=h.choix([20,40,60,80,100,150,200,250]),u=q/100,m=q*p/100,r=q-m;
+            return { titre:"Appliquer une réduction", r:r, etapes:[
+              { dit:"Un article à "+q+" € est soldé à −"+p+" %. On cherche le prix soldé.", lignes:[q+" € − "+p+" %"] },
+              { dit:"D’abord, 1 % de "+q+" €, c’est "+q+" ÷ 100 = "+nb(u)+" €.", lignes:["1 % de "+q+" = "+nb(u)+" €"] },
+              { dit:"Donc la réduction vaut "+p+" × "+nb(u)+" = "+nb(m)+" €.", lignes:[p+" % de "+q+" = "+p+" × "+nb(u)+" = [["+nb(m)+" €]]"] },
+              { dit:"Une réduction, on l’enlève : "+q+" − "+nb(m)+" = "+nb(r)+".", lignes:[q+" − "+nb(m)+" = "+nb(r)] },
+              { dit:"Piège : "+nb(m)+" €, c’est la réduction, pas le prix à payer.", lignes:["!!Ne t’arrête pas à "+nb(m)+" € : il faut le soustraire.!!"] },
+              { dit:"Le prix soldé est "+nb(r)+" €.", lignes:["Prix soldé : {{"+nb(r)+" €}}"] } ] };
+          },
           gen: function(h){
             var p=h.choix([10,20,25,50,30,40]),q=h.choix([20,40,60,80,100,150,200,250]);
             return { q: "Un article à "+q+" € est soldé à −"+p+" %. Quel est son prix soldé ?", r:q*(1-p/100), pieges:[q-p,q*p/100,q*(1+p/100)],
                      correction: p+" % de "+q+" = "+nb(q*p/100)+" €, donc "+q+" − "+nb(q*p/100)+" = "+nb(q*(1-p/100))+" €." };
           } },
         { nom: "Coefficient multiplicateur",
+          tuto: function(h){
+            var p=h.choix([5,10,15,20,25,30,40,50]),aug=h.choix([true,false]),t=aug?100+p:100-p,k=t/100;
+            return { titre:"Le coefficient multiplicateur", r:k, etapes:[
+              { dit:(aug?"Augmenter":"Diminuer")+" de "+p+" %, c’est multiplier par quel nombre ?", lignes:[(aug?"+ ":"− ")+p+" % → × ?"] },
+              { dit:"Au départ, on a tout le prix : 100 %.", lignes:["Départ : [[100 %]]"] },
+              { dit:aug?"On ajoute "+p+" % : on obtient "+t+" %.":"On enlève "+p+" % : il reste "+t+" %.", lignes:["100 % "+(aug?"+":"−")+" "+p+" % = [["+t+" %]]"] },
+              { dit:"Prendre "+t+" %, c’est multiplier par "+t+" ÷ 100 = "+nb(k)+".", lignes:[t+" % = "+O.frac(t,100)+" = "+nb(k)] },
+              { dit:aug?"Piège : × "+nb(p/100)+" donne seulement les "+p+" %, pas le nouveau prix.":"Piège : une baisse donne un coefficient plus petit que 1.",
+                lignes:[aug?"!!× "+nb(p/100)+" ne donne que l’augmentation.!!":"!!Baisse → coefficient < 1 ; hausse → coefficient > 1.!!"] },
+              { dit:(aug?"Augmenter":"Diminuer")+" de "+p+" %, c’est multiplier par "+nb(k)+".", lignes:[(aug?"+ ":"− ")+p+" % → × {{"+nb(k)+"}}"] } ] };
+          },
           gen: function(h){
             var p=h.choix([5,10,15,20,25,30,40,50]),aug=h.choix([true,false]),k=aug?1+p/100:1-p/100;
             return { q: (aug?"Augmenter":"Diminuer")+" de "+p+" %, c’est multiplier par…", r:k, pieges:[aug?1-p/100:1+p/100,p/100,aug?p:1+p/10],
                      correction: (aug?"100 % + ":"100 % − ")+p+" % = "+(aug?100+p:100-p)+" %, donc × "+nb(k)+"." };
           } },
         { nom: "Calculer un pourcentage",
+          tuto: function(h){
+            var t,p,x;do{t=h.choix([20,25,40,50,200,500]);p=h.choix([10,20,30,40,60,75,80]);x=t*p/100}while(x%1);
+            return { titre:"Calculer un pourcentage", r:p, etapes:[
+              { dit:x+" élèves sur "+t+" font du théâtre. Quel pourcentage cela représente-t-il ?", lignes:[x+" sur "+t+" → ? %"] },
+              { dit:"Un pourcentage, c’est une proportion sur 100. On écrit d’abord la fraction.", lignes:["Proportion : "+O.frac(x,t)] },
+              { dit:"On calcule : "+x+" ÷ "+t+" = "+nb(x/t)+".", lignes:[O.frac(x,t)+" = "+x+" ÷ "+t+" = [["+nb(x/t)+"]]"] },
+              { dit:"Puis on multiplie par 100 pour avoir un pourcentage : "+nb(x/t)+" × 100 = "+p+".", lignes:[nb(x/t)+" = "+O.frac(p,100)+" = "+p+" %"] },
+              { dit:"Piège : "+x+" élèves, ce n’est pas "+x+" %. Il faut comparer au total.", lignes:["!!"+x+" élèves ≠ "+x+" %!!"] },
+              { dit:x+" sur "+t+", c’est "+p+" %.", lignes:["Pourcentage : {{"+p+" %}}"] } ] };
+          },
           gen: function(h){
             var t=h.choix([20,25,40,50,200,500]),p=h.choix([10,20,30,40,60,75,80]),x=t*p/100;
             if(x%1)return this.gen(h);
@@ -132,6 +257,18 @@
 
       { nom: "Vitesses et durées", image: "d = v × t", types: [
         { nom: "Distance parcourue",
+          tuto: function(h){
+            var v=h.choix([30,40,50,60,80,90,100,120]),t=h.choix([[30,"30 min",.5],[90,"1 h 30 min",1.5],[120,"2 h",2],[15,"15 min",.25],[180,"3 h",3],[45,"45 min",.75]]),d=v*t[2],dec=t[2]%1!==0;
+            return { titre:"Calculer une distance : d = v × t", r:d, etapes:[
+              { dit:"Une voiture roule à "+v+" km/h pendant "+t[1]+". Quelle distance parcourt-elle ?", lignes:[v+" km/h pendant "+t[1]+" → d&nbsp;?"] },
+              { dit:v+" km/h veut dire : en 1 heure, la voiture parcourt "+v+" km.", lignes:["1 h → [["+v+" km]]"] },
+              { dit:dec?"On écrit la durée en heures : "+t[1]+" = "+nb(t[2])+" h.":"La durée est déjà en heures : "+nb(t[2])+" h.",
+                lignes:[dec?t[1]+" = "+O.frac(t[0],60)+" h = [["+nb(t[2])+" h]]":"t = [["+nb(t[2])+" h]]"] },
+              { dit:"On applique la formule d = v × t.", lignes:["d = v × t = "+v+" × "+nb(t[2])+" = "+nb(d)] },
+              { dit:dec?"Piège : "+t[1]+", ce n’est pas "+nb(t[0]/100)+" h. Une heure, c’est 60 minutes.":"Piège : la vitesse est en km/h, donc la durée doit être en heures.",
+                lignes:[dec?"!!"+t[1]+" ≠ "+nb(t[0]/100)+" h!!":"!!km/h → durée en heures!!"] },
+              { dit:"La voiture parcourt "+nb(d)+" km.", lignes:["d = {{"+nb(d)+" km}}"] } ] };
+          },
           gen: function(h){
             var v=h.choix([30,40,50,60,80,90,100,120]),t=h.choix([[30,"30 min",.5],[90,"1 h 30 min",1.5],[120,"2 h",2],[15,"15 min",.25],[180,"3 h",3],[45,"45 min",.75]]);
             var d=v*t[2];
@@ -139,12 +276,36 @@
                      correction: t[1]+" = "+nb(t[2])+" h. d = v × t = "+v+" × "+nb(t[2])+" = "+nb(d)+" km." };
           } },
         { nom: "Vitesse moyenne",
+          tuto: function(h){
+            var v=h.choix([4,5,12,15,20,50,60,80,90]),t=h.choix([2,3,4,0.5,1.5]),d=v*t,dec=t%1!==0;
+            return { titre:"Calculer une vitesse moyenne : v = d ÷ t", r:v, etapes:[
+              { dit:"Un randonneur parcourt "+nb(d)+" km en "+duree(t*60)+". Quelle est sa vitesse moyenne ?", lignes:[nb(d)+" km en "+duree(t*60)+" → v&nbsp;?"] },
+              { dit:"La vitesse en km/h, c’est la distance parcourue en 1 heure. On divise la distance par la durée.", lignes:["v = "+O.frac("d","t")] },
+              { dit:dec?"La durée doit être en heures : "+duree(t*60)+" = "+nb(t)+" h.":"La durée est déjà en heures : "+nb(t)+" h.",
+                lignes:[dec?duree(t*60)+" = [["+nb(t)+" h]]":"t = [["+nb(t)+" h]]"] },
+              { dit:"On calcule : "+nb(d)+" ÷ "+nb(t)+" = "+v+".", lignes:["v = "+nb(d)+" ÷ "+nb(t)+" = "+v] },
+              { dit:"Piège : on ne multiplie pas la distance par la durée. On divise.", lignes:["!!v = d ÷ t, pas d × t!!"] },
+              { dit:"La vitesse moyenne est "+v+" km/h.", lignes:["v = {{"+v+" km/h}}"] } ] };
+          },
           gen: function(h){
             var v=h.choix([4,5,12,15,20,50,60,80,90]),t=h.choix([2,3,4,0.5,1.5]),d=v*t;
             return { q: "Un cycliste parcourt "+nb(d)+" km en "+duree(t*60)+". Quelle est sa vitesse moyenne (en km/h) ?", r:v, pieges:[d*t,d,Math.round(d/(t*60)*100)/100],
                      correction: "v = "+O.frac("d","t")+" = "+nb(d)+" ÷ "+nb(t)+" = "+v+" km/h."};
           } },
         { nom: "Durée de trajet",
+          tuto: function(h){
+            var v=h.choix([40,50,60,80,100,120]),t=h.choix([0.5,1,1.5,2,2.5,3,0.25]),d=v*t,bon=duree(t*60),ent=Math.floor(t),dec=t-ent;
+            var faux=(ent?ent+" h ":"")+Math.round(dec*100)+" min";
+            return { titre:"Calculer une durée : t = d ÷ v", etapes:[
+              { dit:"À "+v+" km/h, combien de temps faut-il pour parcourir "+nb(d)+" km ?", lignes:[nb(d)+" km à "+v+" km/h → t&nbsp;?"] },
+              { dit:"On cherche une durée : on divise la distance par la vitesse.", lignes:["t = "+O.frac("d","v")] },
+              { dit:"On calcule : "+nb(d)+" ÷ "+v+" = "+nb(t)+". Le résultat est en heures.", lignes:["t = "+nb(d)+" ÷ "+v+" = [["+nb(t)+" h]]"] },
+              { dit:dec?"On convertit la partie décimale en minutes : "+nb(dec)+" × 60 = "+nb(dec*60)+" min.":"C’est un nombre entier d’heures : pas de minutes à convertir.",
+                lignes:[dec?nb(dec)+" h = "+nb(dec)+" × 60 min = "+nb(dec*60)+" min":nb(t)+" h = "+bon] },
+              { dit:dec?"Piège : "+nb(t)+" h, ce n’est pas "+faux+". Une heure, c’est 60 minutes.":"Piège : on divise la distance par la vitesse, pas l’inverse.",
+                lignes:[dec?"!!"+nb(t)+" h ≠ "+faux+"!!":"!!t = d ÷ v, pas v ÷ d!!"] },
+              { dit:"Il faut "+bon+".", lignes:["t = {{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var v=h.choix([40,50,60,80,100,120]),t=h.choix([0.5,1,1.5,2,2.5,3,0.25]),d=v*t;
             var bon=duree(t*60);
@@ -153,6 +314,18 @@
                      correction: "t = "+O.frac("d","v")+" = "+nb(d)+" ÷ "+v+" = "+nb(t)+" h = "+bon+"." };
           } },
         { nom: "Convertir une durée",
+          tuto: function(h){
+            var c=h.choix([[0.5,"30 min"],[0.25,"15 min"],[0.75,"45 min"],[1.5,"1 h 30 min"],[0.1,"6 min"],[0.2,"12 min"],[2.25,"2 h 15 min"]]);
+            var ent=Math.floor(c[0]),dec=Math.round((c[0]-ent)*100)/100,faux=(ent?ent+" h ":"")+Math.round(dec*100)+" min";
+            var e=[
+              { dit:"On veut écrire "+nb(c[0])+" h en heures et minutes.", lignes:[nb(c[0])+" h = ?"] },
+              { dit:"Rappel : 1 heure = 60 minutes. Pour passer des heures aux minutes, on multiplie par 60.", lignes:["1 h = [[60 min]]"] } ];
+            if(ent)e.push({ dit:"On sépare les heures entières et la partie décimale.", lignes:[nb(c[0])+" h = "+ent+" h + "+nb(dec)+" h"] });
+            e.push({ dit:"On convertit "+nb(dec)+" h : "+nb(dec)+" × 60 = "+nb(dec*60)+" min.", lignes:[nb(dec)+" h = "+nb(dec)+" × 60 min = [["+nb(dec*60)+" min]]"] });
+            e.push({ dit:"Piège : "+nb(c[0])+" h, ce n’est pas "+faux+". Une heure, c’est 60 minutes, pas 100.", lignes:["!!"+nb(c[0])+" h ≠ "+faux+"!!"] });
+            e.push({ dit:"Donc "+nb(c[0])+" h = "+c[1]+".", lignes:[nb(c[0])+" h = {{"+c[1]+"}}"] });
+            return { titre:"Convertir des heures décimales", etapes:e };
+          },
           gen: function(h){
             var c=h.choix([[0.5,"30 min"],[0.25,"15 min"],[0.75,"45 min"],[1.5,"1 h 30 min"],[0.1,"6 min"],[0.2,"12 min"],[2.25,"2 h 15 min"]]);
             var l=[c[1],nb(c[0]*100)+" min",nb(c[0])+" h "+(c[0]*100%100)+" min",(c[0]*60+10)+" min"].filter(function(x,i,a){return a.indexOf(x)===i});

@@ -226,7 +226,7 @@
           tuto: function(h){
             var f=h.choix(["un carré","un cercle","un parallélogramme","un rectangle","un triangle équilatéral","un triangle isocèle","un losange","un trapèze quelconque"]);
             var oui=["un triangle équilatéral","un triangle isocèle","un trapèze quelconque"].indexOf(f)<0;
-            var point=f==="un cercle"?"le centre du cercle":/triangle/.test(f)?"le milieu du triangle":"le point où se coupent les diagonales";
+            var point=f==="un cercle"?"le centre du cercle":/triangle/.test(f)?"le centre du triangle":"le point où se coupent les diagonales";
             var bilan=oui?"La figure retombe exactement sur elle-même.":/triangle/.test(f)?"Elle ne retombe pas sur elle-même : la pointe se retrouve en bas.":"Elle ne retombe pas sur elle-même : les côtés ne se superposent pas.";
             return { titre: "Centre de symétrie d’une figure", r:oui?"oui":"non", etapes: [
               { dit: "La figure « "+f+" » a-t-elle un centre de symétrie ?", svg: demiTourT(f), lignes: ["« "+f+" » : centre de symétrie ?"] },

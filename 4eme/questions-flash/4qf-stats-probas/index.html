@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script>
 (function(){
   var O=FLASH.outils;
@@ -22,6 +23,22 @@
   function table(l1,l2,t1,t2){return '<table class="tab-prop"><tr><th>'+t1+'</th>'+l1.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr><tr><th>'+t2+'</th>'+l2.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr></table>'}
   function serie(h,k,a,b){var l=[];for(var i=0;i<k;i++)l.push(h.rnd(a,b));return l}
   function tri(l){return l.slice().sort(function(x,y){return x-y})}
+  // --- pour les tutos ---
+  function F(a,b){return O.frac(a,b)}
+  function rang(i){return i===1?"1re":i+"e"}
+  function cases(t,hi){   // série rangée dans des cases, rangs dessous, cases hi en jaune
+    var w=42,W=t.length*w+10;
+    return '<svg viewBox="0 0 '+W+' 62">'+t.map(function(x,i){var j=hi.indexOf(i)>=0,X=5+i*w;
+      return '<rect x="'+(X+3)+'" y="6" width="'+(w-6)+'" height="34" rx="6" fill="'+(j?'#fbbf24':'none')+'" stroke="'+(j?'#fbbf24':'#e8ecff')+'" stroke-width="1.5"/>'+
+        '<text x="'+(X+w/2)+'" y="29" text-anchor="middle" font-size="17" font-weight="700" fill="'+(j?'#0b1020':'#e8ecff')+'">'+x+'</text>'+
+        '<text x="'+(X+w/2)+'" y="56" text-anchor="middle" font-size="11" fill="#9aa4c7">'+rang(i+1)+'</text>'}).join("")+'</svg>';
+  }
+  function barre(parts){   // parts : [[dixièmes, couleur, texte]] sur une barre de 0 à 1
+    var x=10,u=30,r='<svg viewBox="0 0 320 64"><text x="10" y="60" font-size="11" fill="#9aa4c7">0</text><text x="304" y="60" font-size="11" fill="#9aa4c7">1</text>';
+    parts.forEach(function(p){r+='<rect x="'+x+'" y="10" width="'+(p[0]*u)+'" height="30" fill="'+p[1]+'" stroke="#0b1020" stroke-width="2"/>'+
+      '<text x="'+(x+p[0]*u/2)+'" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="#0b1020">'+p[2]+'</text>';x+=p[0]*u});
+    return r+'</svg>';
+  }
 
   FLASH.chapitre({
     niveau: "4e",
@@ -36,6 +53,16 @@
 
       { groupe: "Statistiques", nom: "Médiane et étendue", image: "Me", types: [
         { nom: "Médiane (nombre impair de valeurs)",
+          tuto: function(h){
+            var k=h.choix([5,7]),l=serie(h,k,2,20),t=tri(l),m=(k-1)/2,me=t[m];
+            return { titre: "Trouver la médiane (nombre impair de valeurs)", r:me, etapes: [
+              { dit: "La médiane partage la série rangée en deux groupes de même effectif.", lignes: ["Série : "+l.join(" ; ")] },
+              { dit: "Étape 1 : on range les valeurs dans l’ordre croissant.", svg: cases(t,[]), lignes: ["Rangée : "+t.join(" ; ")] },
+              { dit: "Il y a "+k+" valeurs. On calcule ("+k+" + 1) ÷ 2 = "+(m+1)+".", lignes: [k+" valeurs → ("+k+" + 1) ÷ 2 = [["+(m+1)+"]]"] },
+              { dit: "La médiane est donc la "+rang(m+1)+" valeur : "+m+" valeurs avant, "+m+" après.", svg: cases(t,[m]), lignes: ["La "+rang(m+1)+" valeur est [["+me+"]]."] },
+              { dit: "Piège : on ne prend jamais le milieu de la série sans l’avoir rangée !", lignes: ["!!Toujours ranger d’abord"+(l[m]!==me?" (sans ranger, on trouverait "+l[m]+" : faux)":"")+"!!"] },
+              { dit: "La médiane de cette série est "+me+".", lignes: ["Médiane = {{"+me+"}}"] } ] };
+          },
           gen: function(h){
             var l=serie(h,h.choix([5,7]),2,20),t=tri(l),me=t[(t.length-1)/2];
             var moy=Math.round(l.reduce(function(a,b){return a+b})/l.length*10)/10;
@@ -43,12 +70,33 @@
                      correction: "On range : "+t.join(" ; ")+". La valeur du milieu (la "+((t.length+1)/2)+"e) est "+me+"." };
           } },
         { nom: "Médiane (nombre pair de valeurs)",
+          tuto: function(h){
+            var k=h.choix([4,6]),l=serie(h,k,2,20),t=tri(l),a=t[k/2-1],b=t[k/2],me=(a+b)/2;
+            return { titre: "Trouver la médiane (nombre pair de valeurs)", r:me, etapes: [
+              { dit: "On cherche la médiane de cette série. Étape 1 : on la range dans l’ordre croissant.", svg: cases(t,[]), lignes: ["Série : "+l.join(" ; "), "Rangée : "+t.join(" ; ")] },
+              { dit: "Il y a "+k+" valeurs : c’est un nombre pair. Il n’y a pas une seule valeur au milieu.", lignes: [k+" valeurs → "+(k/2)+" de chaque côté"] },
+              { dit: "Les deux valeurs du milieu sont la "+rang(k/2)+" et la "+rang(k/2+1)+" : "+a+" et "+b+".", svg: cases(t,[k/2-1,k/2]), lignes: ["Valeurs du milieu : [["+a+"]] et [["+b+"]]"] },
+              { dit: "La médiane est la moyenne de ces deux valeurs.", lignes: ["Me = ("+a+" + "+b+") ÷ 2 = "+(a+b)+" ÷ 2"] },
+              { dit: "Attention : la médiane n’est pas forcément une valeur de la série.", lignes: ["!!Me peut tomber entre deux valeurs!!"] },
+              { dit: "La médiane de cette série est "+nb(me)+".", lignes: ["Médiane = {{"+nb(me)+"}}"] } ] };
+          },
           gen: function(h){
             var l=serie(h,h.choix([4,6]),2,20),t=tri(l),a=t[t.length/2-1],b=t[t.length/2],me=(a+b)/2;
             return { q: "Quelle est la médiane de la série : "+l.join(" ; ")+" ?", r:me, pieges:[a,b,(l[l.length/2-1]+l[l.length/2])/2].filter(function(x){return x!==me}),
                      correction: "On range : "+t.join(" ; ")+". Les deux valeurs du milieu sont "+a+" et "+b+" : médiane = ("+a+" + "+b+") ÷ 2 = "+nb(me)+"." };
           } },
         { nom: "Étendue",
+          tuto: function(h){
+            var l,mx,mn;
+            do{l=serie(h,h.rnd(5,7),1,30);mx=Math.max.apply(null,l);mn=Math.min.apply(null,l)}while(mx===mn);
+            var hl=function(v){return l.map(function(x){return x===v?"[["+x+"]]":x}).join(" ; ")};
+            return { titre: "Calculer l’étendue d’une série", r:mx-mn, etapes: [
+              { dit: "L’étendue mesure l’écart entre la plus grande et la plus petite valeur.", lignes: ["Étendue = plus grande valeur − plus petite valeur"] },
+              { dit: "Voici la série. On cherche d’abord la plus grande valeur : "+mx+".", lignes: ["Série : "+hl(mx), "Plus grande : [["+mx+"]]"] },
+              { dit: "Puis la plus petite valeur : "+mn+".", lignes: ["Série : "+hl(mn), "Plus petite : [["+mn+"]]"] },
+              { dit: "Piège : ce ne sont pas forcément la première et la dernière valeur écrites !", lignes: ["!!Chercher le max et le min dans toute la série!!"] },
+              { dit: "On soustrait : "+mx+" − "+mn+" = "+(mx-mn)+". L’étendue est "+(mx-mn)+".", lignes: ["Étendue = "+mx+" − "+mn+" = {{"+(mx-mn)+"}}"] } ] };
+          },
           gen: function(h){
             var l=serie(h,h.rnd(5,7),1,30),mx=Math.max.apply(null,l),mn=Math.min.apply(null,l);
             if(mx===mn)return this.gen(h);
@@ -56,6 +104,18 @@
                      correction: "Étendue = plus grande − plus petite = "+mx+" − "+mn+" = "+(mx-mn)+"." };
           } },
         { nom: "Interpréter la médiane",
+          tuto: function(h){
+            var me=h.rnd(9,14),n=h.choix([20,28,32]),rep="Au moins la moitié des élèves ont "+me+" ou plus.";
+            var svg='<svg viewBox="0 0 320 70"><rect x="10" y="10" width="140" height="30" rx="6" fill="#93c5fd"/><rect x="170" y="10" width="140" height="30" rx="6" fill="#7fdca8"/>'+
+              '<line x1="160" y1="2" x2="160" y2="48" stroke="#fbbf24" stroke-width="3"/><text x="160" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#fbbf24">Me = '+me+'</text>'+
+              '<text x="80" y="30" text-anchor="middle" font-size="12" fill="#0b1020">'+(n/2)+' notes ≤ '+me+'</text><text x="240" y="30" text-anchor="middle" font-size="12" fill="#0b1020">'+(n/2)+' notes ≥ '+me+'</text></svg>';
+            return { titre: "Interpréter une médiane", r:rep, etapes: [
+              { dit: "Dans une classe de "+n+" élèves, la médiane des notes est "+me+". Que veut dire ce nombre ?", lignes: [n+" élèves, médiane = [["+me+"]]"] },
+              { dit: "On imagine les "+n+" notes rangées dans l’ordre. La médiane est au milieu.", svg: svg, lignes: ["Notes rangées : la médiane coupe en deux"] },
+              { dit: "Il y a donc au moins la moitié des notes au-dessus de "+me+", et au moins la moitié en dessous.", lignes: ["Au moins "+(n/2)+" élèves ont "+me+" ou plus.", "Au moins "+(n/2)+" élèves ont "+me+" ou moins."] },
+              { dit: "Piège : la médiane n’est ni la moyenne, ni la note la plus fréquente.", lignes: ["!!Médiane ≠ moyenne!!", "!!On ne sait rien de la note la plus basse!!"] },
+              { dit: "Bonne interprétation : au moins la moitié des élèves ont "+me+" ou plus.", lignes: ["{{"+rep+"}}"] } ] };
+          },
           gen: function(h){
             var me=h.rnd(9,14),n=h.choix([24,26,30]);
             return { q: "Dans une classe de "+n+" élèves, la médiane des notes est "+me+". Que peut-on dire ?",
@@ -66,6 +126,18 @@
 
       { groupe: "Statistiques", nom: "Moyenne pondérée", image: "Σ n×x", types: [
         { nom: "Avec un tableau d’effectifs",
+          tuto: function(h){
+            var v,e,N,S;
+            do{v=[h.rnd(8,10),h.rnd(11,13),h.rnd(14,16)];e=[h.rnd(1,6),h.rnd(1,6),h.rnd(1,6)];N=e[0]+e[1]+e[2];S=v[0]*e[0]+v[1]*e[1]+v[2]*e[2]}while((S*10)%N);
+            var m=S/N,pr=v.map(function(x,i){return x+" × "+e[i]});
+            return { titre: "Moyenne avec un tableau d’effectifs", r:m, etapes: [
+              { dit: "Chaque note compte autant de fois que son effectif.", lignes: [table(v,e,"Note","Effectif")] },
+              { dit: "Étape 1 : on multiplie chaque note par son effectif.", lignes: v.map(function(x,i){return x+" × "+e[i]+" = "+x*e[i]}) },
+              { dit: "Étape 2 : on additionne ces produits. On obtient "+S+".", lignes: ["Somme : "+pr.join(" + ")+" = [["+S+"]]"] },
+              { dit: "Étape 3 : on calcule l’effectif total : "+e.join(" + ")+" = "+N+".", lignes: ["Effectif total : "+e.join(" + ")+" = [["+N+"]]"] },
+              { dit: "Piège : on divise par l’effectif total, pas par 3 (le nombre de notes différentes) !", lignes: ["!!÷ "+N+" et pas ÷ 3!!"] },
+              { dit: "Moyenne : "+S+" ÷ "+N+" = "+nb(m)+".", lignes: ["Moyenne = "+S+" ÷ "+N+" = {{"+nb(m)+"}}"] } ] };
+          },
           gen: function(h){
             var v=[h.rnd(8,10),h.rnd(11,13),h.rnd(14,16)],e=[h.rnd(1,6),h.rnd(1,6),h.rnd(1,6)];
             var N=e[0]+e[1]+e[2],S=v[0]*e[0]+v[1]*e[1]+v[2]*e[2],m=S/N;
@@ -74,6 +146,18 @@
                      correction: "("+v[0]+" × "+e[0]+" + "+v[1]+" × "+e[1]+" + "+v[2]+" × "+e[2]+") ÷ "+N+" = "+S+" ÷ "+N+" = "+nb(m)+"." };
           } },
         { nom: "Avec des coefficients",
+          tuto: function(h){
+            var a,b,ca,cb,P;
+            do{a=h.rnd(8,16);b=h.rnd(8,16);ca=h.choix([1,2,3,4]);cb=h.choix([1,2,3,4]);P=a*ca+b*cb}while(ca===cb||(P*10)%(ca+cb));
+            var m=P/(ca+cb);
+            return { titre: "Moyenne avec des coefficients", r:m, etapes: [
+              { dit: "Léa a "+a+" (coefficient "+ca+") et "+b+" (coefficient "+cb+"). On cherche sa moyenne.", lignes: [a+" coef. "+ca+" ; "+b+" coef. "+cb] },
+              { dit: "Une note de coefficient "+Math.max(ca,cb)+" compte comme "+Math.max(ca,cb)+" notes.", lignes: ["Coefficient = nombre de fois où la note compte"] },
+              { dit: "On multiplie chaque note par son coefficient, puis on additionne.", lignes: [a+" × "+ca+" + "+b+" × "+cb+" = "+a*ca+" + "+b*cb+" = [["+P+"]]"] },
+              { dit: "On divise par la somme des coefficients : "+ca+" + "+cb+" = "+(ca+cb)+".", lignes: ["Somme des coefficients : "+ca+" + "+cb+" = [["+(ca+cb)+"]]"] },
+              { dit: "Piège : on ne divise pas par 2, le nombre de notes !", lignes: ["!!÷ "+(ca+cb)+" et pas ÷ 2!!"] },
+              { dit: "Moyenne : "+P+" ÷ "+(ca+cb)+" = "+nb(m)+".", lignes: ["Moyenne = "+P+" ÷ "+(ca+cb)+" = {{"+nb(m)+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(8,16),b=h.rnd(8,16),ca=h.choix([1,2,3]),cb=h.choix([1,2,3]);
             if(ca===cb)cb=ca+1;
@@ -86,18 +170,51 @@
 
       { groupe: "Probabilités", nom: "Calculer des probabilités", image: "P(A)", types: [
         { nom: "Événement contraire",
+          tuto: function(h){
+            var d=h.choix([4,6,8,9,10,12]),n=h.rnd(1,d-1),g2=pgcd(d-n,d);
+            var E=[{ dit: "La probabilité de gagner à un jeu est "+n+" sur "+d+". Quelle est la probabilité de perdre ?", lignes: ["P(gagner) = "+F(n,d)] },
+              { dit: "Perdre est l’événement contraire de gagner. Leurs probabilités font 1 au total.", lignes: ["P(A) + P(non A) = 1", "donc [[P(non A) = 1 − P(A)]]"] },
+              { dit: "On écrit 1 avec le même dénominateur : 1 = "+d+" sur "+d+".", lignes: ["1 = "+F(d,d)] },
+              { dit: "On soustrait les numérateurs : "+d+" − "+n+" = "+(d-n)+". Le dénominateur reste "+d+".", lignes: ["P(perdre) = "+F(d,d)+" − "+F(n,d)+" = "+F(d-n,d)] },
+              { dit: "Piège : on ne soustrait pas les dénominateurs !", lignes: ["!!Le dénominateur ne change pas!!"] }];
+            if(g2>1)E.push({ dit: "On simplifie par "+g2+".", lignes: [F(d-n,d)+" = "+F((d-n)/g2+" × "+g2,d/g2+" × "+g2)+" = "+F((d-n)/g2,d/g2)] });
+            E.push({ dit: "La probabilité de perdre est "+(d-n)/g2+" sur "+d/g2+".", lignes: ["P(perdre) = {{"+F((d-n)/g2,d/g2)+"}}"] });
+            return { titre: "Probabilité de l’événement contraire", etapes: E };
+          },
           gen: function(h){
             var d=h.choix([5,6,8,10,12]),n=h.rnd(1,d-1),g=pgcd(n,d),g2=pgcd(d-n,d);
             return { q: "La probabilité qu’il pleuve demain est "+O.frac(n,d)+". Quelle est la probabilité qu’il ne pleuve pas ?", fraction:[(d-n)/g2,d/g2], pieges:[[n/g,d/g],[1,d]],
                      correction: "Événement contraire : 1 − "+O.frac(n,d)+" = "+O.frac(d-n,d)+(g2>1?" = "+O.frac((d-n)/g2,d/g2):"")+"." };
           } },
         { nom: "Contraire en décimal",
+          tuto: function(h){
+            var c=h.rnd(1,19)*5,p=c/100,q=(100-c)/100;
+            return { titre: "Événement contraire (nombres décimaux)", r:q, etapes: [
+              { dit: "P(A) = "+nb(p)+". On cherche la probabilité de l’événement contraire « non A ».", lignes: ["P(A) = "+nb(p)] },
+              { dit: "Un événement et son contraire : leurs probabilités font 1 au total.", lignes: ["[[P(non A) = 1 − P(A)]]"] },
+              { dit: "Astuce : on écrit 1 = 1,00 pour compter en centièmes.", lignes: ["1 = 1,00 = 100 centièmes", nb(p)+" = "+c+" centièmes"] },
+              { dit: "100 − "+c+" = "+(100-c)+". Il reste "+(100-c)+" centièmes.", lignes: ["100 − "+c+" = "+(100-c)+" centièmes"] },
+              { dit: "Piège : on aligne les virgules. Et on vérifie : "+nb(p)+" + "+nb(q)+" = 1.", lignes: ["!!Vérifier : la somme doit faire 1!!", nb(p)+" + "+nb(q)+" = 1"] },
+              { dit: "Donc P(non A) = "+nb(q)+".", lignes: ["P(non A) = 1 − "+nb(p)+" = {{"+nb(q)+"}}"] } ] };
+          },
           gen: function(h){
             var p=h.rnd(1,19)*5/100;
             return { q: "P(A) = "+nb(p)+". Que vaut la probabilité de l’événement contraire « non A » ?", r:Math.round((1-p)*100)/100, pieges:[p,Math.round((100-p)*100)/100,Math.round((1-p)*10)/100],
                      correction: "1 − "+nb(p)+" = "+nb(1-p)+"." };
           } },
         { nom: "La probabilité manquante",
+          tuto: function(h){
+            var ia,ib,ic;
+            do{ia=h.rnd(1,6);ib=h.rnd(1,5);ic=10-ia-ib}while(ic<=0);
+            var a=ia/10,b=ib/10,c=ic/10;
+            return { titre: "Trouver la probabilité manquante", r:c, etapes: [
+              { dit: "Un sac contient des jetons jaunes, noirs et blancs. P(jaune) = "+nb(a)+" et P(noir) = "+nb(b)+".", lignes: ["P(jaune) = "+nb(a)+" ; P(noir) = "+nb(b)+" ; P(blanc) = ?"] },
+              { dit: "La somme des probabilités de toutes les issues est égale à 1.", svg: barre([[ia,"#fbbf24",nb(a)],[ib,"#93c5fd",nb(b)],[ic,"#e8ecff","?"]]), lignes: ["[[P(jaune) + P(noir) + P(blanc) = 1]]"] },
+              { dit: "On additionne les probabilités connues : "+nb(a)+" + "+nb(b)+" = "+nb((ia+ib)/10)+".", lignes: [nb(a)+" + "+nb(b)+" = "+nb((ia+ib)/10)] },
+              { dit: "Ce qui manque pour arriver à 1, c’est P(blanc).", lignes: ["P(blanc) = 1 − "+nb((ia+ib)/10)] },
+              { dit: "Piège : il faut enlever les deux probabilités connues, pas une seule !", lignes: ["!!1 − "+nb(a)+" − "+nb(b)+", pas seulement 1 − "+nb(a)+"!!"] },
+              { dit: "P(blanc) = "+nb(c)+".", svg: barre([[ia,"#fbbf24",nb(a)],[ib,"#93c5fd",nb(b)],[ic,"#7fdca8",nb(c)]]), lignes: ["P(blanc) = {{"+nb(c)+"}}"] } ] };
+          },
           gen: function(h){
             var a=h.rnd(1,5)/10,b=h.rnd(1,4)/10,c=Math.round((1-a-b)*10)/10;
             if(c<=0)return this.gen(h);
@@ -105,12 +222,35 @@
                      correction: "La somme des probabilités fait 1 : 1 − "+nb(a)+" − "+nb(b)+" = "+nb(c)+"." };
           } },
         { nom: "Jeu de cartes",
+          tuto: function(h){
+            var c=h.choix([["un trèfle",8,"8 trèfles : une couleur entière"],["une dame",4,"4 dames : une par couleur"],["une carte noire",16,"16 cartes noires : ♠ et ♣"],
+                           ["le roi de cœur",1,"1 seule carte"],["un as ou un roi",8,"4 as + 4 rois = 8 cartes"],["un valet",4,"4 valets : un par couleur"]]),f=c[1],g=pgcd(f,32);
+            var E=[{ dit: "On tire une carte au hasard dans un jeu de 32 cartes. Probabilité de tirer "+c[0]+" ?", lignes: ["P(tirer "+c[0]+") = ?"] },
+              { dit: "Les cartes ont toutes la même chance : P = issues favorables ÷ nombre total d’issues.", lignes: ["[[P = nombre de cas favorables ÷ nombre de cas possibles]]"] },
+              { dit: "Un jeu de 32 cartes : 4 couleurs, 8 cartes par couleur : 7, 8, 9, 10, valet, dame, roi, as.", lignes: ["♠ ♥ ♦ ♣ : 4 × 8 = 32 cartes"] },
+              { dit: "On compte les cartes favorables : "+c[2]+".", lignes: ["Cas favorables : [["+f+"]]"] },
+              { dit: "Piège : ici il y a 32 cartes, pas 52 !", lignes: ["!!Jeu de 32 cartes : on divise par 32!!"] },
+              { dit: "On écrit la fraction : "+f+" sur 32.", lignes: ["P = "+F(f,32)] }];
+            if(g>1)E.push({ dit: "On simplifie par "+g+".", lignes: [F(f,32)+" = "+F(f/g+" × "+g,32/g+" × "+g)+" = "+F(f/g,32/g)] });
+            E.push({ dit: "La probabilité de tirer "+c[0]+" est "+(f/g)+" sur "+(32/g)+".", lignes: ["P(tirer "+c[0]+") = {{"+F(f/g,32/g)+"}}"] });
+            return { titre: "Probabilité avec un jeu de cartes", etapes: E };
+          },
           gen: function(h){
             var c=h.choix([["un cœur",8,32],["un roi",4,32],["une carte rouge",16,32],["l’as de pique",1,32],["une figure (valet, dame, roi)",12,32]]),g=pgcd(c[1],c[2]);
             return { q: "On tire une carte au hasard dans un jeu de 32 cartes. Quelle est la probabilité de tirer "+c[0]+" ?", fraction:[c[1]/g,c[2]/g], pieges:[[1,c[1]===1?2:c[1]],[1,32]],
                      correction: c[1]+" carte"+(c[1]>1?"s":"")+" favorable"+(c[1]>1?"s":"")+" sur 32 : "+O.frac(c[1],32)+(g>1?" = "+O.frac(c[1]/g,c[2]/g):"")+"." };
           } },
         { nom: "Fréquence et probabilité",
+          tuto: function(h){
+            var n=h.choix([30,50,60,100]),k=Math.round(n/6)+h.choix([-3,-2,2,3,4]),g=pgcd(k,n);
+            return { titre: "Fréquence ou probabilité ?", etapes: [
+              { dit: "On lance un dé équilibré "+n+" fois. On obtient "+k+" fois le 6. Quelle est la probabilité d’obtenir 6 ?", lignes: [n+" lancers, "+k+" fois le 6"] },
+              { dit: "La probabilité se calcule avant de lancer : 6 faces, toutes avec la même chance, 1 seule favorable.", lignes: ["Probabilité : P(6) = [["+F(1,6)+"]]"] },
+              { dit: "La fréquence se mesure après les lancers : "+k+" sur "+n+".", lignes: ["Fréquence observée : "+F(k,n)+(g>1?" = "+F(k/g,n/g):"")] },
+              { dit: "La fréquence change d’une série de lancers à l’autre. Avec beaucoup de lancers, elle se rapproche de 1 sur 6.", lignes: ["Beaucoup de lancers → fréquence ≈ "+F(1,6)] },
+              { dit: "Piège : la fréquence observée n’est pas la probabilité !", lignes: ["!!Fréquence ≠ probabilité!!"] },
+              { dit: "Le dé est équilibré : la probabilité d’obtenir 6 reste 1 sur 6.", lignes: ["P(6) = {{"+F(1,6)+"}}"] } ] };
+          },
           gen: function(h){
             return { q: "On lance une pièce 10 fois et on obtient 7 fois pile. La probabilité d’obtenir pile est…", choix:["toujours "+O.frac(1,2)+" (la pièce est équilibrée)",O.frac(7,10),O.frac(3,10),O.frac(7,3)], r:"toujours "+O.frac(1,2)+" (la pièce est équilibrée)", large:true,
                      correction: O.frac(7,10)+" est une fréquence observée. Sur un très grand nombre de lancers, la fréquence se rapproche de la probabilité "+O.frac(1,2)+"." };

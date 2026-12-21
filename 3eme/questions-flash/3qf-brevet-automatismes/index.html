@@ -34,6 +34,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/figures.js"></script>
 <script src="../../../6eme/questions-flash/commun/graphiques.js"></script>
 <script>
@@ -753,11 +754,698 @@
     }};
 
   // =====================================================================
+  //  TUTOS « VIDÉO » (commun/tuto-video.js) : un par type, sur un exemple tiré au hasard
+  // =====================================================================
+  function svgDe(q){var m=/<svg[\s\S]*<\/svg>/.exec(q);return m?m[0]:""}
+  function rend(fr){var g=O.pgcd?O.pgcd(fr[0],fr[1]):1;return [fr[0]/g,fr[1]/g]}
+
+  T.relatifs.tuto=function(h){
+    var A,B,moins;
+    do{A=h.choix([-1,1])*h.rnd(11,99);B=h.choix([-1,1])*h.rnd(11,99);moins=h.rnd(0,2)===0;if(A>0&&B>0)A=-A}while(Math.abs(A)===Math.abs(B));
+    var a=A/10,b=B/10,B2=moins?-B:B,r=(A+B2)/10,dA=Math.abs(A)/10,dB=Math.abs(B2)/10,expr=n(a)+(moins?" − ":" + ")+p(b),et=[];
+    et.push({dit:"On veut calculer "+expr+".",lignes:[expr]});
+    if(moins)et.push({dit:"Soustraire un nombre, c’est ajouter son opposé.",lignes:["= "+n(a)+" + [["+p(-b)+"]]"]});
+    if((A<0)===(B2<0))et.push({dit:"Les deux nombres ont le même signe : on additionne les distances à zéro.",lignes:[n(dA)+" + "+n(dB)+" = "+n(dA+dB)]},
+      {dit:"On garde le signe commun : "+(A<0?"moins":"plus")+".",lignes:["Signe commun : [["+(A<0?"−":"+")+"]]"]});
+    else et.push({dit:"Les signes sont contraires : on soustrait les distances à zéro.",lignes:[n(Math.max(dA,dB))+" − "+n(Math.min(dA,dB))+" = "+n(Math.abs(r))]},
+      {dit:"On garde le signe du nombre le plus loin de zéro.",lignes:["Le plus loin de 0 : [["+(dA>dB?n(a):n(B2/10))+"]], donc signe "+(r<0?"−":"+")]});
+    et.push({dit:"Piège : « moins par moins donne plus » est une règle de la multiplication, pas de l’addition.",lignes:["!!(−) + (−) reste négatif!!"]});
+    et.push({dit:"Donc "+expr+" = "+n(r)+".",lignes:[expr+" = {{"+n(r)+"}}"]});
+    return {titre:"Additionner, soustraire des relatifs",r:r,etapes:et};
+  };
+  T.produitRel.tuto=function(h){
+    var a=h.choix([-1,1])*h.rnd(2,9),b=-h.rnd(2,9),div=h.rnd(0,1)===1,x=div?a*b:a,r=div?a:a*b;
+    var expr=n(x)+(div?" ÷ ":" × ")+p(b),neg=(x<0?1:0)+1;
+    return {titre:"Multiplier, diviser des relatifs",r:r,etapes:[
+      {dit:"On veut calculer "+expr+".",lignes:[expr]},
+      {dit:"On compte les nombres négatifs : il y en a "+neg+".",lignes:["Nombre de signes − : [["+neg+"]]"]},
+      {dit:"Règle des signes : un nombre pair de signes moins donne plus ; impair donne moins.",lignes:[neg%2?"Impair : résultat [[négatif]]":"Pair : résultat [[positif]]"]},
+      {dit:"On calcule avec les distances à zéro.",lignes:[Math.abs(x)+(div?" ÷ ":" × ")+Math.abs(b)+" = "+Math.abs(r)]},
+      {dit:"Attention : cette règle des signes ne sert que pour × et ÷.",lignes:["!!Pour + et −, la règle est différente!!"]},
+      {dit:"Donc "+expr+" = "+n(r)+".",lignes:[expr+" = {{"+n(r)+"}}"]}]};
+  };
+  T.priorites.tuto=function(h){
+    var a=h.rnd(2,15),b=h.rnd(2,9),c=h.rnd(2,9);
+    if(h.rnd(0,1)){var r=a+b*c,e=a+" + "+b+" × "+c;
+      return {titre:"Priorités opératoires",r:r,etapes:[
+        {dit:"On veut calculer "+e+".",lignes:[e]},
+        {dit:"Règle : la multiplication passe avant l’addition.",lignes:["!!× et ÷ avant + et −!!"]},
+        {dit:"On calcule d’abord "+b+" × "+c+" = "+(b*c)+".",lignes:["= "+a+" + [["+(b*c)+"]]"]},
+        {dit:"Piège : de gauche à droite, on trouverait "+((a+b)*c)+". C’est faux !",lignes:["~~"+(a+b)+" × "+c+" = "+((a+b)*c)+"~~"]},
+        {dit:"Puis on ajoute : "+a+" + "+(b*c)+" = "+r+".",lignes:[e+" = {{"+r+"}}"]}]};}
+    var r2=(a+b)*c,e2="("+a+" + "+b+") × "+c;
+    return {titre:"Priorités opératoires",r:r2,etapes:[
+      {dit:"On veut calculer "+e2+".",lignes:[e2]},
+      {dit:"Règle : on commence toujours par les parenthèses.",lignes:["!!Parenthèses d’abord!!"]},
+      {dit:"Dans la parenthèse : "+a+" + "+b+" = "+(a+b)+".",lignes:["= [["+(a+b)+"]] × "+c]},
+      {dit:"Puis on multiplie : "+(a+b)+" × "+c+" = "+r2+".",lignes:["= "+r2]},
+      {dit:"Sans les parenthèses, le résultat serait "+(a+b*c)+" : elles changent tout.",lignes:["~~"+a+" + "+(b*c)+"~~"]},
+      {dit:"Donc "+e2+" = "+r2+".",lignes:[e2+" = {{"+r2+"}}"]}]};
+  };
+  T.fractionDe.tuto=function(h){
+    var d=h.choix([3,4,5,10]),k;do{k=h.rnd(2,d-1)}while(h.pgcd(k,d)>1);
+    var N=d*h.rnd(2,10),q=N/d,r=q*k;
+    return {titre:"Fraction d’un nombre",r:r,etapes:[
+      {dit:"On veut calculer "+k+" sur "+d+" de "+N+".",lignes:[F(k,d)+" de "+N]},
+      {dit:"Prendre une fraction d’un nombre, c’est multiplier par cette fraction.",lignes:["= "+F(k,d)+" × "+N]},
+      {dit:"On divise d’abord par le dénominateur : "+N+" ÷ "+d+" = "+q+".",lignes:[N+" ÷ [["+d+"]] = "+q]},
+      {dit:"Puis on multiplie par le numérateur : "+q+" × "+k+" = "+r+".",lignes:[q+" × [["+k+"]] = "+r]},
+      {dit:"Piège : on ne divise pas par "+k+". On divise par le nombre du bas.",lignes:["!!÷ dénominateur, × numérateur!!"]},
+      {dit:k+" sur "+d+" de "+N+", c’est "+r+".",lignes:[F(k,d)+" de "+N+" = {{"+r+"}}"]}]};
+  };
+  T.premier.tuto=function(h){
+    var N=h.choix([24,30,36,40,42,45,60,63,66,70,72,84,90,98,126,150]),v=N,div=[];
+    while(v>1){var d=2;while(v%d)d++;div.push(v+" ÷ [["+d+"]] = "+(v/d));v/=d}
+    var dec=ecrireFact(facteurs(N));
+    return {titre:"Décomposer en facteurs premiers",r:dec,etapes:[
+      {dit:"Un nombre premier a exactement deux diviseurs : 1 et lui-même.",lignes:["Premiers : 2 ; 3 ; 5 ; 7 ; 11 ; 13 ; 17…"]},
+      {dit:"On décompose "+N+" : on divise par le plus petit nombre premier possible.",lignes:[div[0]]},
+      {dit:"On recommence avec le quotient, jusqu’à obtenir 1.",lignes:div.slice(1)},
+      {dit:"Piège : tous les facteurs doivent être premiers. 4, 6 ou 9 ne le sont pas, et 1 non plus.",lignes:["!!4, 6, 9 et 1 ne sont pas premiers!!"]},
+      {dit:"On regroupe les facteurs égaux avec des puissances.",lignes:[N+" = {{"+dec+"}}"]}]};
+  };
+  T.decFrac.tuto=function(h){
+    var c=h.choix([["0,25",1,4],["0,75",3,4],["0,2",1,5],["0,4",2,5],["0,6",3,5],["0,8",4,5],["1,5",3,2],["0,125",1,8],["2,5",5,2],["1,25",5,4],["0,05",1,20],["3,5",7,2]]);
+    var ch=+c[0].replace(",","").replace(/^0+/,""),dec=c[0].split(",")[1].length,P=Math.pow(10,dec),g=ch/c[1],mot=["","dixièmes","centièmes","millièmes"][dec];
+    return {titre:"Écrire un décimal en fraction",etapes:[
+      {dit:"On veut écrire "+c[0]+" sous forme de fraction.",lignes:[c[0]+" = ?"]},
+      {dit:"Le dernier chiffre est au rang des "+mot+" : "+c[0]+", c’est "+ch+" "+mot+".",lignes:[c[0]+" = "+F(ch,n(P))]},
+      {dit:"On simplifie : "+ch+" et "+n(P)+" sont divisibles par "+g+".",lignes:[F(ch+" ÷ [["+g+"]]",n(P)+" ÷ [["+g+"]]")+" = "+F(c[1],c[2])]},
+      {dit:"Piège : le dénominateur dépend du nombre de chiffres après la virgule.",lignes:["!!"+c[0]+" ≠ "+F(ch,dec===1?100:10)+"!!"]},
+      {dit:c[0]+" = "+c[1]+" sur "+c[2]+".",lignes:[c[0]+" = {{"+F(c[1],c[2])+"}}"]}]};
+  };
+  T.addFrac.tuto=function(h){
+    var d,k,D,a,b,moins,N,g;
+    do{d=h.rnd(2,6);k=h.rnd(2,3);D=d*k;a=h.rnd(1,d-1);b=h.rnd(1,D-1);moins=h.rnd(0,1)===1;if(moins&&a*k<=b)moins=false;N=moins?a*k-b:a*k+b;g=h.pgcd(N,D)}
+    while(h.pgcd(a,d)>1||h.pgcd(b,D)>1||D/g<2);
+    var op=moins?" − ":" + ",e=F(a,d)+op+F(b,D);
+    var et=[
+      {dit:"On veut calculer cette "+(moins?"différence":"somme")+" de fractions.",lignes:[e]},
+      {dit:"Les dénominateurs sont différents : il faut d’abord les rendre égaux.",lignes:["!!On n’ajoute jamais les dénominateurs!!"]},
+      {dit:D+" est un multiple de "+d+" : on multiplie en haut et en bas par "+k+".",lignes:[F(a,d)+" = "+F(a+" × "+k,d+" × "+k)+" = [["+F(a*k,D)+"]]"]},
+      {dit:"Même dénominateur : on "+(moins?"soustrait":"ajoute")+" les numérateurs et on garde le dénominateur.",lignes:[F(a*k,D)+op+F(b,D)+" = "+F(N,D)]}];
+    if(g>1)et.push({dit:"On simplifie par "+g+".",lignes:[F(N,D)+" = "+F(N/g,D/g)]});
+    et.push({dit:"Le résultat est "+(N/g)+" sur "+(D/g)+".",lignes:[e+" = {{"+F(N/g,D/g)+"}}"]});
+    return {titre:"Additionner des fractions",etapes:et};
+  };
+  T.multFrac.tuto=function(h){
+    var a,b,c,d,div,N,D,g;
+    do{a=h.rnd(1,7);b=h.rnd(2,9);c=h.rnd(1,7);d=h.rnd(2,9);div=h.rnd(0,1)===1;N=div?a*d:a*c;D=div?b*c:b*d;g=h.pgcd(N,D)}
+    while(D/g<2||D/g>40||h.pgcd(a,b)>1||h.pgcd(c,d)>1||c===d||c===1);
+    var e=F(a,b)+(div?" ÷ ":" × ")+F(c,d),et=[{dit:"On veut calculer "+(div?"ce quotient":"ce produit")+" de fractions.",lignes:[e]}];
+    if(div)et.push({dit:"Diviser par une fraction, c’est multiplier par son inverse : on la retourne.",lignes:["= "+F(a,b)+" × [["+F(d,c)+"]]"]});
+    var c2=div?d:c,d2=div?c:d;
+    et.push({dit:"On multiplie les numérateurs entre eux, et les dénominateurs entre eux.",lignes:["= "+F(a+" × "+c2,b+" × "+d2)+" = "+F(N,D)]});
+    if(g>1)et.push({dit:"On simplifie par "+g+".",lignes:["= "+F(N/g,D/g)]});
+    et.push({dit:div?"Piège : on retourne la 2e fraction, jamais la 1re.":"Astuce : pour multiplier, pas besoin de même dénominateur.",lignes:[div?"!!On retourne celle qui divise!!":"!!Pas de même dénominateur pour ×!!"]});
+    et.push({dit:"Le résultat est "+(N/g)+" sur "+(D/g)+".",lignes:[e+" = {{"+F(N/g,D/g)+"}}"]});
+    return {titre:div?"Diviser des fractions":"Multiplier des fractions",etapes:et};
+  };
+  T.comparer.tuto=function(h){
+    var pool=[[1,2],[1,3],[2,3],[3,4],[1,4],[2,5],[3,5],[4,5],[5,4],[3,2],[7,10],[0.3],[0.45],[0.6],[0.7],[0.55],[0.35],[1.2]],l,vals;
+    do{l=O.melange(pool).slice(0,3);vals=l.map(function(x){return x.length>1?x[0]/x[1]:x[0]})}
+    while(!distincts(vals.map(function(v){return Math.round(v*100)}))||l.every(function(x){return x.length<2}));
+    var ecr=function(x){return x.length>1?F(x[0],x[1]):n(x[0])},grand=h.rnd(0,1);
+    var dec=function(x,v){if(x.length<2)return n(v);var e=Math.round(v*100)===v*100;return ecr(x)+(e?" = ":" ≈ ")+n(Math.round(v*100)/100)};
+    var ord=l.map(function(x,i){return i}).sort(function(i,j){return vals[i]-vals[j]}),rep=ecr(l[grand?ord[2]:ord[0]]);
+    return {titre:"Comparer fractions et décimaux",r:rep,etapes:[
+      {dit:"Quel est le plus "+(grand?"grand":"petit")+" de ces trois nombres ?",lignes:[l.map(ecr).join(" ; ")]},
+      {dit:"Méthode : on les écrit tous en nombres décimaux.",lignes:l.map(function(x,j){return dec(x,vals[j])})},
+      {dit:"On compare les décimaux, chiffre par chiffre.",lignes:[ord.map(function(i){return n(Math.round(vals[i]*100)/100)}).join(" < ")]},
+      {dit:"Piège : un plus grand dénominateur ne donne pas une plus grande fraction.",lignes:["!!"+F(1,4)+" < "+F(1,3)+" !!"]},
+      {dit:"Le plus "+(grand?"grand":"petit")+" est donc ce nombre-là.",lignes:["Le plus "+(grand?"grand":"petit")+" : {{"+rep+"}}"]}]};
+  };
+  T.scientifique.tuto=function(h){
+    var e=h.choix([-4,-3,-2,3,4,5,6]),d1=h.rnd(1,9),d2=h.rnd(0,9),d3=h.rnd(1,9),ch=""+d1+d2+d3,m=d1+","+d2+d3,s;
+    if(e<0){var dp="0".repeat(-e-1)+ch;s="0,"+dp.replace(/(\d{3})(?=\d)/g,"$1 ")}
+    else s=(ch+"0".repeat(e-2)).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+    return {titre:"Écriture scientifique",r:m+" × "+pow10(e),etapes:[
+      {dit:"On veut l’écriture scientifique de ce nombre.",lignes:[O.nw(s)]},
+      {dit:"Règle : un seul chiffre non nul avant la virgule, ici "+d1+".",lignes:["[["+m+"]] × 10<sup>?</sup>"]},
+      {dit:"Pour revenir au nombre, la virgule de "+m+" se déplace de "+Math.abs(e)+" rangs vers la "+(e<0?"gauche":"droite")+".",lignes:[Math.abs(e)+" rangs vers la "+(e<0?"gauche":"droite")]},
+      {dit:e<0?"Vers la gauche, le nombre devient plus petit : exposant négatif.":"Vers la droite, le nombre devient plus grand : exposant positif.",lignes:["Exposant : [["+(e<0?"−":"")+Math.abs(e)+"]]"]},
+      {dit:"Piège : "+d1+d2+","+d3+" a deux chiffres avant la virgule. Ce n’est pas scientifique.",lignes:["!!~~"+d1+d2+","+d3+" × "+pow10(e-1)+"~~!!"]},
+      {dit:"L’écriture scientifique est "+m+" fois 10 puissance "+(e<0?"moins ":"")+Math.abs(e)+".",voix:"L’écriture scientifique est "+m+" fois 10 puissance "+(e<0?"moins ":"")+Math.abs(e)+".",lignes:[O.nw(s)+" = {{"+m+" × "+pow10(e)+"}}"]}]};
+  };
+  T.puissances10.tuto=function(h){
+    var a,b,f=h.rnd(0,2),c=h.rnd(2,3);
+    do{a=h.rnd(-5,7);b=h.rnd(-4,6)}while(!a||!b||a===b||Math.abs(a*c)>15);
+    var e,regle,calc,r,piege;
+    if(f===0){e=pow10(a)+" × "+pow10(b);regle="Pour un produit, on additionne les exposants.";calc="10<sup>"+n(a)+" + "+p(b)+"</sup>";r=a+b;piege="On ne multiplie pas les exposants"}
+    else if(f===1){e=F(pow10(a),pow10(b));regle="Pour un quotient, on soustrait les exposants : haut moins bas.";calc="10<sup>"+n(a)+" − "+p(b)+"</sup>";r=a-b;piege="Attention aux signes : "+n(a)+" − "+p(b)}
+    else{e="("+pow10(a)+")"+sup(c);regle="Pour une puissance de puissance, on multiplie les exposants.";calc="10<sup>"+n(a)+" × "+c+"</sup>";r=a*c;piege="On n’additionne pas : ce serait "+pow10(a+c)}
+    return {titre:"Puissances de 10",r:r,etapes:[
+      {dit:"Rappel : 10 puissance 3, c’est 1 000 ; 10 puissance moins 3, c’est 0,001.",lignes:[pow10(3)+" = 1 000 ; "+pow10(-3)+" = 0,001"]},
+      {dit:"On veut écrire ce calcul sous la forme d’une seule puissance de 10.",lignes:[e]},
+      {dit:regle,lignes:["= "+calc]},
+      {dit:"Piège : "+piege.replace(/<[^>]+>/g,"")+".",lignes:["!!"+piege+"!!"]},
+      {dit:"On trouve l’exposant "+n(r)+".",lignes:[e+" = {{"+pow10(r)+"}}"]}]};
+  };
+  T.puissance.tuto=function(h){
+    var b=h.rnd(2,5),e=b<4?h.rnd(3,4):3,v=Math.pow(b,e),c=h.rnd(2,9);
+    return {titre:"Calculer une puissance",r:v,etapes:[
+      {dit:"On veut calculer "+b+" puissance "+e+".",lignes:[b+sup(e)]},
+      {dit:"L’exposant dit combien de fois on écrit "+b+" dans le produit : "+e+" fois.",lignes:["= "+Array(e+1).join(b+" × ").slice(0,-3)]},
+      {dit:"On calcule le produit de proche en proche.",lignes:["= [["+v+"]]"]},
+      {dit:"Piège : "+b+" puissance "+e+" n’est pas "+b+" × "+e+" = "+(b*e)+".",lignes:["!!"+b+sup(e)+" ≠ "+b+" × "+e+"!!"]},
+      {dit:"Avec un signe moins : la parenthèse change tout.",lignes:["(−"+c+")² = "+(c*c)+" mais −"+c+"² = −"+(c*c)]},
+      {dit:b+" puissance "+e+" = "+v+".",lignes:[b+sup(e)+" = {{"+v+"}}"]}]};
+  };
+  T.tableau.tuto=function(h){
+    var k=h.choix([2,3,4,5,1.5,2.5]),xs;
+    do{xs=[h.rnd(2,12),h.rnd(2,12),h.rnd(2,12)]}while(!distincts(xs)||(k%1&&xs.some(function(x){return x%2})));
+    var ys=xs.map(function(x){return x*k}),r=ys[2];
+    var tab='<table class="tab-prop"><tr>'+xs.map(function(x){return '<td>'+n(x)+'</td>'}).join("")+'</tr><tr><td>'+n(ys[0])+'</td><td>'+n(ys[1])+'</td><td><span class="trou">a</span></td></tr></table>';
+    return {titre:"Tableau de proportionnalité",r:r,etapes:[
+      {dit:"Ce tableau est un tableau de proportionnalité. On cherche a.",lignes:[tab]},
+      {dit:"On passe de la 1re ligne à la 2e en multipliant toujours par le même nombre.",lignes:["Coefficient : "+n(ys[0])+" ÷ "+n(xs[0])+" = [["+n(k)+"]]"]},
+      {dit:"On vérifie avec l’autre colonne.",lignes:[n(xs[1])+" × "+n(k)+" = "+n(ys[1])+" ✓"]},
+      {dit:"Pour trouver a, on multiplie aussi par "+n(k)+".",lignes:["a = "+n(xs[2])+" × "+n(k)+" = "+n(r)]},
+      {dit:"Piège : on multiplie, on n’ajoute pas le même nombre.",lignes:["!!~~"+n(xs[2])+" + "+n(ys[0]-xs[0])+"~~ : faux!!"]},
+      {dit:"Donc a vaut "+n(r)+".",lignes:["a = {{"+n(r)+"}}"]}]};
+  };
+  T.pourcentage.tuto=function(h){
+    var pc,N,v;do{pc=h.choix([10,20,25,30,40,15,5,60,75]);N=h.choix([20,40,60,80,120,200,300,400,160,240]);v=N*pc/100}while(v%1);
+    return {titre:"Pourcentage d’une quantité",r:v,etapes:[
+      {dit:"On veut calculer "+pc+" % de "+N+".",lignes:[pc+"&nbsp;% de "+N]},
+      {dit:"Prendre "+pc+" %, c’est multiplier par "+pc+", puis diviser par 100.",lignes:["= "+N+" × "+pc+" ÷ 100"]},
+      {dit:"On calcule : "+N+" × "+pc+" = "+(N*pc)+".",lignes:["= "+(N*pc)+" ÷ 100"]},
+      {dit:"Puis on divise par 100.",lignes:["= [["+n(v)+"]]"]},
+      {dit:"Astuce de calcul mental : 10 % c’est diviser par 10 ; 50 %, la moitié ; 25 %, le quart.",lignes:["!!10 % = ÷ 10 ; 50 % = ÷ 2 ; 25 % = ÷ 4!!"]},
+      {dit:pc+" % de "+N+", c’est "+n(v)+".",lignes:[pc+"&nbsp;% de "+N+" = {{"+n(v)+"}}"]}]};
+  };
+  T.evolution.tuto=function(h){
+    var N,pc,d;do{N=h.choix([20,40,50,60,80,120,150,200,300]);pc=h.choix([10,20,25,30,50,5,15,40]);d=N*pc/100}while(d%1);
+    var baisse=h.rnd(0,1),r=baisse?N-d:N+d;
+    return {titre:baisse?"Réduction en pourcentage":"Augmentation en pourcentage",r:r,etapes:[
+      {dit:"Un article coûte "+N+" €. Son prix "+(baisse?"baisse":"augmente")+" de "+pc+" %.",lignes:[N+" €, "+(baisse?"−":"+")+" "+pc+"&nbsp;%"]},
+      {dit:"On calcule d’abord "+pc+" % de "+N+".",lignes:[N+" × "+pc+" ÷ 100 = [["+n(d)+" €]]"]},
+      {dit:baisse?"C’est une baisse : on enlève ce montant.":"C’est une hausse : on ajoute ce montant.",lignes:[N+(baisse?" − ":" + ")+n(d)+" = "+n(r)]},
+      {dit:"Autre méthode : on multiplie par le coefficient "+n(baisse?1-pc/100:1+pc/100)+".",lignes:[N+" × "+n(baisse?1-pc/100:1+pc/100)+" = "+n(r)]},
+      {dit:"Piège : on n’enlève pas "+pc+" euros ! On enlève "+pc+" % du prix.",lignes:["!!"+pc+"&nbsp;% ≠ "+pc+" €!!"]},
+      {dit:"Le nouveau prix est "+n(r)+" euros.",lignes:["Nouveau prix : {{"+n(r)+" €}}"]}]};
+  };
+  T.coef.tuto=function(h){
+    var pc=h.choix([5,8,12,15,20,30,40,3]),baisse=h.rnd(0,1),c=baisse?(100-pc)/100:(100+pc)/100;
+    return {titre:"Coefficient multiplicateur",r:n(c),etapes:[
+      {dit:"On veut le coefficient pour "+(baisse?"baisser":"augmenter")+" un prix de "+pc+" %.",lignes:[(baisse?"−":"+")+" "+pc+"&nbsp;%"]},
+      {dit:"Le prix de départ, c’est 100 %.",lignes:["Départ : 100&nbsp;%"]},
+      {dit:baisse?"On enlève "+pc+" % : il reste "+(100-pc)+" %.":"On ajoute "+pc+" % : on obtient "+(100+pc)+" %.",lignes:["100&nbsp;% "+(baisse?"−":"+")+" "+pc+"&nbsp;% = [["+(baisse?100-pc:100+pc)+"&nbsp;%]]"]},
+      {dit:"On divise par 100 pour avoir le coefficient.",lignes:[(baisse?100-pc:100+pc)+" ÷ 100 = "+n(c)]},
+      {dit:"Piège : 5 % donne 1,05 et pas 1,5. Le "+pc+" se place aux centièmes.",lignes:["!!+ 5&nbsp;% → × 1,05 (pas 1,5)!!"]},
+      {dit:"Le coefficient multiplicateur est "+n(c)+".",lignes:["Coefficient : {{"+n(c)+"}}"]}]};
+  };
+  T.recette.tuto=function(h){
+    var u=h.choix([50,80,90,120,150,250,60,110]),a=h.rnd(2,5),b;do{b=h.rnd(2,10)}while(b===a||b%a===0);
+    var obj=h.choix([["cahiers","Un cahier"],["stylos","Un stylo"],["croissants","Un croissant"],["baguettes","Une baguette"]]);
+    return {titre:"Proportionnalité : passer par l’unité",r:b*u/100,etapes:[
+      {dit:a+" "+obj[0]+" coûtent "+euros(a*u/100)+". Combien coûtent "+b+" "+obj[0]+" ?",lignes:[a+" "+obj[0]+" → "+euros(a*u/100),b+" "+obj[0]+" → ?"]},
+      {dit:"Méthode : on calcule d’abord le prix d’un seul.",lignes:[obj[1]+" : "+euros(a*u/100)+" ÷ "+a+" = [["+euros(u/100)+"]]"]},
+      {dit:"Puis on multiplie par "+b+".",lignes:[b+" × "+euros(u/100)+" = "+euros(b*u/100)]},
+      {dit:"Piège : on n’ajoute pas "+(b-a)+" €. Le prix est proportionnel à la quantité.",lignes:["!!On multiplie, on n’ajoute pas!!"]},
+      {dit:"Même méthode pour une recette : on calcule pour une personne.",lignes:["Recette : quantité pour 1 personne, puis ×"]},
+      {dit:b+" "+obj[0]+" coûtent "+euros(b*u/100)+".",lignes:[b+" "+obj[0]+" → {{"+euros(b*u/100)+"}}"]}]};
+  };
+  T.durees.tuto=function(h){
+    var d=h.choix([1.5,0.25,0.75,2.5,1.2,0.1,1.25,0.2,3.5]),H=Math.floor(d),fr=Math.round((d-H)*100)/100,m=Math.round(fr*60),tot=H*60+m;
+    return {titre:"Heures décimales et minutes",r:tot,etapes:[
+      {dit:"On veut convertir "+n(d)+" h en minutes.",lignes:[n(d)+" h = … min"]},
+      {dit:"Rappel : 1 heure = 60 minutes. On multiplie donc par 60.",lignes:["1 h = [[60 min]]"]},
+      {dit:"On calcule : "+n(d)+" × 60 = "+tot+".",lignes:[n(d)+" × 60 = "+tot]},
+      {dit:H?"Vérification : "+H+" h = "+(H*60)+" min, et "+n(fr)+" h = "+n(fr)+" × 60 = "+m+" min.":"Vérification : "+n(fr)+" × 60 = "+m+".",lignes:[H?(H*60)+" + "+m+" = "+tot:n(fr)+" h = "+m+" min"]},
+      {dit:"Piège : "+n(d)+" h, ce n’est pas "+H+" h "+Math.round(fr*100)+" min !",lignes:["!!"+n(d)+" h ≠ "+H+" h "+Math.round(fr*100)+" min!!"]},
+      {dit:n(d)+" heures, c’est "+tot+" minutes.",lignes:[n(d)+" h = {{"+tot+" min}}"]}]};
+  };
+  T.unites.tuto=function(h){
+    var c=h.choix([["km","m",1000],["m","cm",100],["cm","m",0.01],["mm","cm",0.1],["m","km",0.001],["kg","g",1000],["g","kg",0.001],["L","cL",100],["cL","L",0.01],["L","mL",1000]]);
+    var v=h.choix([h.rnd(2,95)/10,h.rnd(12,950),h.rnd(2,9)*10]),r=Math.round(v*c[2]*1e6)/1e6,gros=c[2]>1;
+    var op=gros?" × "+n(c[2]):" ÷ "+n(Math.round(1/c[2]));
+    return {titre:"Convertir des unités",r:r,etapes:[
+      {dit:"On veut convertir "+n(v)+" "+c[0]+" en "+c[1]+".",lignes:[n(v)+" "+c[0]+" = … "+c[1]]},
+      {dit:gros?"1 "+c[0]+" = "+n(c[2])+" "+c[1]+".":"1 "+c[1]+" = "+n(Math.round(1/c[2]))+" "+c[0]+".",lignes:[gros?"1 "+c[0]+" = [["+n(c[2])+" "+c[1]+"]]":"1 "+c[1]+" = [["+n(Math.round(1/c[2]))+" "+c[0]+"]]"]},
+      {dit:gros?"On passe à une unité plus petite : le nombre devient plus grand. On multiplie.":"On passe à une unité plus grande : le nombre devient plus petit. On divise.",lignes:[n(v)+op+" = "+n(r)]},
+      {dit:"Piège : vérifie le sens. Plus petite unité, plus grand nombre.",lignes:["!!Petite unité → grand nombre!!"]},
+      {dit:n(v)+" "+c[0]+" = "+n(r)+" "+c[1]+".",lignes:[n(v)+" "+c[0]+" = {{"+n(r)+" "+c[1]+"}}"]}]};
+  };
+  T.airesVolumes.tuto=function(h){
+    var c=h.choix([["m²","dm²",100,"1 m = 10 dm, donc 1 m² = 10 × 10 = 100 dm²"],["dm²","cm²",100,"1 dm = 10 cm, donc 1 dm² = 10 × 10 = 100 cm²"],["m²","cm²",10000,"1 m = 100 cm, donc 1 m² = 100 × 100 = 10 000 cm²"],
+      ["m³","dm³",1000,"1 m = 10 dm, donc 1 m³ = 10 × 10 × 10 = 1 000 dm³"],["dm³","cm³",1000,"1 dm = 10 cm, donc 1 dm³ = 10 × 10 × 10 = 1 000 cm³"],["m³","L",1000,"1 m³ = 1 000 dm³ et 1 dm³ = 1 L"]]);
+    var k=h.choix([2,3,5,2.5,1.5,0.5,4,1.2]),r=Math.round(k*c[2]*1e6)/1e6,aire=c[0].indexOf("²")>0;
+    return {titre:"Unités d’aire et de volume",r:r,etapes:[
+      {dit:"On veut convertir "+n(k)+" "+c[0]+" en "+c[1]+".",lignes:[n(k)+" "+c[0]+" = … "+c[1]]},
+      {dit:"On cherche combien vaut 1 "+c[0]+".",lignes:[c[3]]},
+      {dit:aire?"Pour les aires, on multiplie par 100 à chaque unité.":"Pour les volumes, on multiplie par 1 000 à chaque unité. Et 1 dm³ = 1 L.",lignes:[aire?"!!Aires : × 100 par unité!!":"!!Volumes : × 1 000 par unité ; 1 dm³ = 1 L!!"]},
+      {dit:"On multiplie : "+n(k)+" × "+n(c[2])+" = "+n(r)+".",lignes:[n(k)+" × "+n(c[2])+" = "+n(r)]},
+      {dit:"Piège : pour les aires, ce n’est pas × 10 comme pour les longueurs.",lignes:["~~"+n(k)+" "+c[0]+" = "+n(k*(aire?10:100))+" "+c[1]+"~~"]},
+      {dit:n(k)+" "+c[0]+" = "+n(r)+" "+c[1]+".",lignes:[n(k)+" "+c[0]+" = {{"+n(r)+" "+c[1]+"}}"]}]};
+  };
+  T.vitesse.tuto=function(h){
+    var v,t,d;do{v=h.choix([40,50,60,80,90,100,120]);t=h.choix([[1.5,"1 h 30 min"],[0.5,"30 min"],[0.25,"15 min"],[2.5,"2 h 30 min"],[0.75,"45 min"]]);d=v*t[0]}while(d%1);
+    return {titre:"Vitesse, distance, durée",r:d,etapes:[
+      {dit:"Une voiture roule à "+v+" km/h pendant "+t[1]+". Quelle distance parcourt-elle ?",lignes:[v+" km/h pendant "+t[1]]},
+      {dit:"La vitesse est en km par heure : on écrit la durée en heures.",lignes:[t[1]+" = [["+n(t[0])+" h]]"]},
+      {dit:"Piège : 30 minutes, c’est une demi-heure : 0,5 h, et pas 0,3 h.",lignes:["!!30 min = 0,5 h ; 15 min = 0,25 h!!"]},
+      {dit:"Formule : distance = vitesse × durée.",lignes:["<i>d</i> = <i>v</i> × <i>t</i>"]},
+      {dit:"On calcule : "+v+" × "+n(t[0])+" = "+n(d)+".",lignes:["<i>d</i> = "+v+" × "+n(t[0])+" = "+n(d)]},
+      {dit:"La voiture parcourt "+n(d)+" km.",lignes:["Distance : {{"+n(d)+" km}}"]}]};
+  };
+  T.equation.tuto=function(h){
+    var x0=h.choix([-1,1])*h.rnd(1,9),a=h.rnd(2,9),b=h.choix([-1,1])*h.rnd(1,15),c=a*x0+b,e=lin(a,b)+" = "+n(c);
+    return {titre:"Résoudre une équation",r:x0,etapes:[
+      {dit:"On veut résoudre cette équation : trouver la valeur de x.",lignes:[e]},
+      {dit:b>0?"On enlève "+b+" des deux côtés.":"On ajoute "+(-b)+" des deux côtés.",lignes:[n(a)+X+" = "+n(c)+(b>0?" − "+b:" + "+(-b)),n(a)+X+" = [["+n(c-b)+"]]"]},
+      {dit:"On divise les deux côtés par "+a+".",lignes:[X+" = "+n(c-b)+" ÷ "+a+" = "+n(x0)]},
+      {dit:"Piège : "+a+"x veut dire "+a+" × x. On divise par "+a+", on ne soustrait pas "+a+".",lignes:["!!"+a+X+" = "+a+" × "+X+" → on divise!!"]},
+      {dit:"On vérifie en remplaçant x par "+n(x0)+".",lignes:[a+" × "+p(x0)+plus(b)+" = "+n(c)+" ✓"]},
+      {dit:"La solution est "+n(x0)+".",lignes:[X+" = {{"+n(x0)+"}}"]}]};
+  };
+  T.valeur.tuto=function(h){
+    var x=-h.rnd(2,5),a=h.rnd(2,5),b=h.choix([-1,1])*h.rnd(1,9),r=a*x*x+b,e=a+X+"²"+plus(b);
+    return {titre:"Calculer une expression",r:r,etapes:[
+      {dit:"On veut calculer cette expression pour x = "+n(x)+".",lignes:[e+" pour "+X+" = "+n(x)]},
+      {dit:"On remplace x par "+n(x)+", entre parenthèses car il est négatif.",lignes:["= "+a+" × [["+p(x)+"²]]"+plus(b)]},
+      {dit:"Priorités : on calcule le carré d’abord.",lignes:[p(x)+"² = "+p(x)+" × "+p(x)+" = "+(x*x)]},
+      {dit:"Piège : le carré d’un nombre négatif est positif.",lignes:["!!"+p(x)+"² = "+(x*x)+", pas "+n(-x*x)+"!!"]},
+      {dit:"Puis la multiplication, puis "+(b<0?"la soustraction":"l’addition")+".",lignes:["= "+a+" × "+(x*x)+plus(b)+" = "+(a*x*x)+plus(b)]},
+      {dit:"Le résultat est "+n(r)+".",lignes:["= {{"+n(r)+"}}"]}]};
+  };
+  T.developper.tuto=function(h){
+    if(h.rnd(0,1)){
+      var k=h.choix([2,3,4,5,-2,-3,-4]),a=h.choix([-1,1])*h.rnd(1,9),e=(k<0?"−"+(-k):k)+"("+lin(1,a)+")",bon=poly(0,k,k*a);
+      return {titre:"Développer k(x + a)",r:bon,etapes:[
+        {dit:"On veut développer cette expression.",lignes:[e]},
+        {dit:"Développer, c’est transformer le produit en somme.",lignes:["Produit → somme"]},
+        {dit:"On distribue "+n(k)+" à chaque terme de la parenthèse.",lignes:["= [["+p(k)+"]] × "+X+" + [["+p(k)+"]] × "+p(a)]},
+        {dit:"Piège : on multiplie aussi le 2e terme, avec son signe.",lignes:["!!"+p(k)+" × "+p(a)+" = "+n(k*a)+"!!"]},
+        {dit:"On obtient la forme développée.",lignes:[e+" = {{"+bon+"}}"]}]};
+    }
+    var a,b;do{a=h.choix([-1,1])*h.rnd(1,7);b=h.choix([-1,1])*h.rnd(1,7)}while(a+b===0||a===b);
+    var e2="("+lin(1,a)+")("+lin(1,b)+")",bon2=poly(1,a+b,a*b);
+    return {titre:"Double distributivité",r:bon2,etapes:[
+      {dit:"On veut développer ce produit de deux parenthèses.",lignes:[e2]},
+      {dit:"Chaque terme de la 1re parenthèse multiplie chaque terme de la 2e : 4 produits.",lignes:["= "+X+" × "+X+" + "+X+" × "+p(b)+" + "+p(a)+" × "+X+" + "+p(a)+" × "+p(b)]},
+      {dit:"On calcule chaque produit.",lignes:["= "+X+"²"+terme(b)+terme(a)+plus(a*b)]},
+      {dit:"On réduit : on regroupe les termes en x.",lignes:["[["+poly(0,b,0)+terme(a)+"]] = "+poly(0,a+b,0)]},
+      {dit:"Piège : attention aux signes. "+p(a)+" × "+p(b)+" = "+n(a*b)+".",lignes:["!!"+p(a)+" × "+p(b)+" = "+n(a*b)+"!!"]},
+      {dit:"On obtient la forme développée réduite.",lignes:[e2+" = {{"+bon2+"}}"]}]};
+  };
+  T.factoriser.tuto=function(h){
+    if(h.rnd(0,1)){
+      var k,a;do{k=h.rnd(2,9);a=h.rnd(1,9)}while(k===a||h.pgcd(k,a)>1&&a!==1);
+      var e=poly(0,k,k*a),bon=k+"("+lin(1,a)+")";
+      return {titre:"Factoriser avec un facteur commun",r:bon,etapes:[
+        {dit:"On veut factoriser cette expression : l’écrire comme un produit.",lignes:[e]},
+        {dit:"On cherche un facteur commun aux deux termes : "+k+".",lignes:["= [["+k+"]] × "+X+" + [["+k+"]] × "+a]},
+        {dit:"On met "+k+" devant, et ce qui reste dans la parenthèse.",lignes:["= "+k+" × ("+lin(1,a)+")"]},
+        {dit:"On vérifie en développant : on doit retrouver l’expression.",lignes:[k+" × "+X+" + "+k+" × "+a+" = "+e+" ✓"]},
+        {dit:"Piège : le "+k+" sort des DEUX termes, il ne reste pas "+(k*a)+".",lignes:["!!~~"+k+"("+lin(1,k*a)+")~~!!"]},
+        {dit:"La forme factorisée est "+k+" fois x plus "+a+".",lignes:[e+" = {{"+bon+"}}"]}]};
+    }
+    var c=h.rnd(2,10),e2=poly(1,0,-c*c),bon2="("+lin(1,-c)+")("+lin(1,c)+")";
+    return {titre:"Factoriser a² − b²",r:bon2,etapes:[
+      {dit:"On veut factoriser cette expression.",lignes:[e2]},
+      {dit:"On reconnaît une différence de deux carrés : "+(c*c)+" = "+c+"².",lignes:["= "+X+"² − [["+c+"²]]"]},
+      {dit:"Identité remarquable : a² − b² = (a − b)(a + b).",lignes:["a² − b² = (a − b)(a + b)"]},
+      {dit:"Ici a = x et b = "+c+".",lignes:["a = "+X+" ; b = "+c]},
+      {dit:"Piège : ce n’est pas (x − "+c+")². Le carré donnerait un terme en x.",lignes:["!!~~("+lin(1,-c)+")²~~!!"]},
+      {dit:"La forme factorisée est un produit de deux parenthèses.",lignes:[e2+" = {{"+bon2+"}}"]}]};
+  };
+  T.image.tuto=function(h){
+    var a=h.choix([-1,1])*h.rnd(2,6),b=h.choix([-1,1])*h.rnd(1,9),x=h.choix([-1,1])*h.rnd(1,5),r=a*x+b,f="<i>f</i>("+X+") = "+lin(a,b);
+    return {titre:"Calculer une image",r:r,etapes:[
+      {dit:"On veut l’image de "+n(x)+" par cette fonction f.",lignes:[f]},
+      {dit:"L’image de "+n(x)+", c’est f("+n(x)+") : on remplace x par "+n(x)+".",lignes:["<i>f</i>("+n(x)+") = "+n(a)+" × [["+p(x)+"]]"+plus(b)]},
+      {dit:"On calcule la multiplication d’abord.",lignes:["= "+n(a*x)+plus(b)]},
+      {dit:"Puis "+(b<0?"la soustraction":"l’addition")+".",lignes:["= "+n(r)]},
+      {dit:"Piège : l’image, on la calcule. L’antécédent, on le cherche en résolvant une équation.",lignes:["!!Image : <i>f</i>("+n(x)+"). Antécédent : <i>f</i>("+X+") = …!!"]},
+      {dit:"L’image de "+n(x)+" est "+n(r)+".",lignes:["<i>f</i>("+n(x)+") = {{"+n(r)+"}}"]}]};
+  };
+  T.lecture.tuto=function(h){
+    var a=h.choix([-2,-1,1,2]),b=h.rnd(-3,3),xs=[];
+    for(var x=-4;x<=4;x++)if(Math.abs(a*x+b)<=4&&x!==0&&a*x+b!==0)xs.push(x);
+    var x0=h.choix(xs),y0=a*x0+b,u=26,o=120,GX=function(v){return o+v*u},GY=function(v){return o-v*u};
+    var g=graphe(a,b),pt='<line x1="'+GX(x0)+'" y1="'+GY(0)+'" x2="'+GX(x0)+'" y2="'+GY(y0)+'" stroke="#f472b6" stroke-width="2" stroke-dasharray="5 4"/>'+
+      '<line x1="'+GX(x0)+'" y1="'+GY(y0)+'" x2="'+GX(0)+'" y2="'+GY(y0)+'" stroke="#7fdca8" stroke-width="2" stroke-dasharray="5 4"/><circle cx="'+GX(x0)+'" cy="'+GY(y0)+'" r="5" fill="#f472b6"/></svg>';
+    return {titre:"Lire une image sur un graphique",r:y0,etapes:[
+      {dit:"Cette droite représente une fonction f. On cherche l’image de "+n(x0)+".",svg:g,lignes:["<i>f</i>("+n(x0)+") = ?"]},
+      {dit:"On part de "+n(x0)+" sur l’axe horizontal : l’axe des abscisses.",lignes:["Départ : "+X+" = [["+n(x0)+"]]"]},
+      {dit:"On "+(y0>0?"monte":"descend")+" jusqu’à la droite, puis on va horizontalement jusqu’à l’axe vertical.",svg:g.replace("</svg>",pt),lignes:["On lit l’ordonnée : "+n(y0)]},
+      {dit:"Piège : l’image se lit sur l’axe vertical. L’antécédent se lit sur l’axe horizontal.",lignes:["!!Image → axe vertical!!"]},
+      {dit:"L’image de "+n(x0)+" est "+n(y0)+".",lignes:["<i>f</i>("+n(x0)+") = {{"+n(y0)+"}}"]}]};
+  };
+  T.programme.tuto=function(h){
+    var depart,v,txt,calc;
+    do{depart=h.choix([-1,1])*h.rnd(1,9);v=depart;txt=[];calc=[];
+      O.melange(["mul","add","sub","carre"]).slice(0,3).forEach(function(o){
+        var k=h.rnd(2,9);
+        if(o==="mul"){txt.push("Multiplier par "+k);calc.push(p(v)+" × "+k+" = "+n(v*k));v*=k}
+        if(o==="add"){txt.push("Ajouter "+k);calc.push(p(v)+" + "+k+" = "+n(v+k));v+=k}
+        if(o==="sub"){txt.push("Soustraire "+k);calc.push(p(v)+" − "+k+" = "+n(v-k));v-=k}
+        if(o==="carre"){txt.push("Élever au carré");calc.push(p(v)+"² = "+n(v*v));v*=v}
+      })}while(Math.abs(v)>300);
+    return {titre:"Programme de calcul",r:v,etapes:[
+      {dit:"Voici un programme de calcul. On choisit le nombre "+n(depart)+".",lignes:["• Choisir un nombre : [["+n(depart)+"]]"].concat(txt.map(function(t){return "• "+t}))},
+      {dit:"On applique les étapes dans l’ordre. 1re étape : "+txt[0].toLowerCase()+".",efface:true,lignes:[calc[0]]},
+      {dit:"2e étape : on part du résultat précédent. "+txt[1]+".",lignes:[calc[1]]},
+      {dit:"3e étape : "+txt[2].toLowerCase()+".",lignes:[calc[2]]},
+      {dit:"Piège : chaque étape part du résultat précédent, pas du nombre de départ.",lignes:["!!On enchaîne les résultats!!"]},
+      {dit:"Avec "+n(depart)+", on obtient "+n(v)+".",lignes:["Résultat : {{"+n(v)+"}}"]}]};
+  };
+  T.scratch.tuto=function(h){
+    var c=h.choix([[3,"un triangle équilatéral"],[4,"un carré"],[5,"un pentagone régulier"],[6,"un hexagone régulier"],[8,"un octogone régulier"]]),k=c[0],ang=360/k;
+    var pts=[];for(var i=0;i<k;i++){var t=-Math.PI/2+2*Math.PI*i/k;pts.push((160+48*Math.cos(t)).toFixed(1)+","+(60+48*Math.sin(t)).toFixed(1))}
+    var svg='<svg viewBox="0 0 320 120"><polygon points="'+pts.join(" ")+'" fill="none" stroke="#ffd166" stroke-width="3"/></svg>';
+    return {titre:"Scratch : tracer un polygone régulier",r:ang,etapes:[
+      {dit:"Le lutin doit tracer "+c[1]+" : "+k+" côtés égaux et "+k+" angles égaux.",svg:svg,lignes:["répéter [["+k+"]] fois : avancer, tourner de ?"]},
+      {dit:"À chaque coin, le lutin tourne. Après les "+k+" côtés, il a fait un tour complet : 360°.",lignes:["En tout : 360°"]},
+      {dit:"Il tourne donc de 360 divisé par "+k+" à chaque coin.",lignes:["360 ÷ "+k+" = "+ang]},
+      {dit:"Piège : le lutin ne tourne pas de l’angle intérieur de la figure, ici "+(180-ang)+"°.",lignes:["!!Angle intérieur "+(180-ang)+"° ≠ angle tourné!!"]},
+      {dit:"Il faut tourner de "+ang+" degrés.",lignes:["tourner ↻ de {{"+ang+"}} degrés"]}]};
+  };
+  T.moyenne.tuto=function(h){
+    var k=h.choix([3,4,5]),l,s;do{l=[];for(var i=0;i<k;i++)l.push(h.rnd(5,20));s=somme(l)}while(s%k);
+    return {titre:"Calculer une moyenne",r:s/k,etapes:[
+      {dit:"On veut la moyenne de ces "+k+" notes.",lignes:[l.join(" ; ")]},
+      {dit:"Étape 1 : on additionne toutes les valeurs.",lignes:[l.join(" + ")+" = [["+s+"]]"]},
+      {dit:"Étape 2 : on divise par le nombre de valeurs : "+k+".",lignes:[s+" ÷ "+k+" = "+(s/k)]},
+      {dit:"Piège : on divise par le nombre de notes, pas par 10 ou 20.",lignes:["!!÷ nombre de valeurs ("+k+")!!"]},
+      {dit:"La moyenne est "+(s/k)+".",lignes:["Moyenne : {{"+(s/k)+"}}"]}]};
+  };
+  T.mediane.tuto=function(h){
+    var k=h.choix([5,7]),l;do{l=[];for(var i=0;i<k;i++)l.push(h.rnd(4,20))}while(tri(l)[(k-1)/2]===l[(k-1)/2]);
+    var t=tri(l),m=(k-1)/2,me=t[m];
+    return {titre:"Médiane et étendue",r:me,etapes:[
+      {dit:"On veut la médiane de cette série de "+k+" valeurs.",lignes:[l.join(" ; ")]},
+      {dit:"Étape 1 : on range les valeurs dans l’ordre croissant.",lignes:[t.join(" ; ")]},
+      {dit:"Il y a "+k+" valeurs : la médiane est celle du milieu, la "+(m+1)+"e.",lignes:[t.map(function(x,i){return i===m?"[["+x+"]]":x}).join(" ; ")]},
+      {dit:"Piège : sans ranger d’abord, on prendrait "+l[m]+". C’est faux.",lignes:["!!On range avant de chercher le milieu!!"]},
+      {dit:"Bonus : l’étendue, c’est la plus grande valeur moins la plus petite.",lignes:["Étendue : "+t[k-1]+" − "+t[0]+" = "+(t[k-1]-t[0])]},
+      {dit:"La médiane est "+me+".",lignes:["Médiane : {{"+me+"}}"]}]};
+  };
+  T.probaBoules.tuto=function(h){
+    var R=h.rnd(1,8),B=h.rnd(1,8),V=h.rnd(1,8),tot=R+B+V,c=h.choix([["rouge",R],["bleue",B],["verte",V]]),s=rend([c[1],tot]);
+    return {titre:"Probabilité d’un tirage",r:c[1]/tot,etapes:[
+      {dit:"Un sac contient "+R+" rouges, "+B+" bleues et "+V+" vertes. On tire une boule au hasard.",lignes:[R+" rouges ; "+B+" bleues ; "+V+" vertes"]},
+      {dit:"Les boules sont indiscernables : chaque boule a la même chance d’être tirée.",lignes:["Situation d’équiprobabilité"]},
+      {dit:"Nombre total de boules : "+tot+".",lignes:[R+" + "+B+" + "+V+" = [["+tot+"]] issues"]},
+      {dit:"Issues favorables à « "+c[0]+" » : "+c[1]+".",lignes:["Favorables : [["+c[1]+"]]"]},
+      {dit:"Probabilité = nombre de cas favorables divisé par nombre total.",lignes:["P = "+F(c[1],tot)+(s[1]!==tot?" = "+F(s[0],s[1]):"")]},
+      {dit:"Piège : on divise par le total, pas par le nombre des autres boules.",lignes:["!!~~"+F(c[1],tot-c[1])+"~~!!"]},
+      {dit:"La probabilité de tirer une boule "+c[0]+" est "+s[0]+" sur "+s[1]+".",lignes:["P("+c[0]+") = {{"+F(s[0],s[1])+"}}"]}]};
+  };
+  T.probaDe.tuto=function(h){
+    var e=h.choix([["un nombre pair",[2,4,6]],["un multiple de 3",[3,6]],["un nombre supérieur ou égal à 5",[5,6]],["un nombre premier",[2,3,5]],["un diviseur de 6",[1,2,3,6]],["un nombre inférieur à 3",[1,2]]]),k=e[1].length,s=rend([k,6]),c=rend([6-k,6]);
+    return {titre:"Probabilité avec un dé",r:k/6,etapes:[
+      {dit:"On lance un dé équilibré à 6 faces. Probabilité d’obtenir "+e[0]+" ?",lignes:["Issues : 1 ; 2 ; 3 ; 4 ; 5 ; 6"]},
+      {dit:"Le dé est équilibré : les 6 issues ont la même chance.",lignes:["6 issues équiprobables"]},
+      {dit:"Issues favorables : "+e[1].join(", ")+". Il y en a "+k+".",lignes:["Favorables : [["+e[1].join(" ; ")+"]]"]},
+      {dit:"Probabilité = cas favorables divisé par cas possibles.",lignes:["P = "+F(k,6)+(s[1]!==6?" = "+F(s[0],s[1]):"")]},
+      {dit:"Astuce : la probabilité de l’événement contraire, c’est 1 moins cette probabilité.",lignes:["!!P(non A) = 1 − P(A) = "+F(c[0],c[1])+"!!"]},
+      {dit:"La probabilité d’obtenir "+e[0]+" est "+s[0]+" sur "+s[1]+".",lignes:["P = {{"+F(s[0],s[1])+"}}"]}]};
+  };
+  T.perimetre.tuto=function(h){
+    var L=h.rnd(5,15),l=h.rnd(2,L-1),u=h.choix(["cm","m"]);
+    return {titre:"Périmètre et aire d’un rectangle",etapes:[
+      {dit:"Voici un rectangle de longueur "+L+" "+u+" et de largeur "+l+" "+u+".",svg:rectangle(L,l,u),lignes:["<i>L</i> = "+L+" "+u+" ; <i>l</i> = "+l+" "+u]},
+      {dit:"Le périmètre, c’est la longueur du tour : 2 fois longueur plus largeur.",lignes:["P = 2 × ("+L+" + "+l+") = 2 × "+(L+l)+" = [["+(2*(L+l))+" "+u+"]]"]},
+      {dit:"L’aire, c’est la surface : longueur fois largeur.",lignes:["A = "+L+" × "+l+" = [["+(L*l)+" "+u+"²]]"]},
+      {dit:"Piège : ne pas confondre ! Le périmètre est en "+u+", l’aire en "+u+" carrés.",lignes:["!!Périmètre en "+u+", aire en "+u+"²!!"]},
+      {dit:"Périmètre : "+(2*(L+l))+" "+u+". Aire : "+(L*l)+" "+u+" carrés.",lignes:["P = {{"+(2*(L+l))+" "+u+"}} ; A = {{"+(L*l)+" "+u+"²}}"]}]};
+  };
+  T.aireTriangle.tuto=function(h){
+    var b,c;do{b=h.rnd(3,12);c=h.rnd(2,10)}while((b*c)%2);
+    var L=h.choix([["A","B","C"],["E","F","G"],["R","S","T"]]);
+    return {titre:"Aire d’un triangle rectangle",r:b*c/2,etapes:[
+      {dit:"Le triangle "+L.join("")+" est rectangle en "+L[0]+". On cherche son aire.",svg:triangleRect(L,b,c,{bas:b+" cm",gauche:c+" cm"}),lignes:["Aire de "+L.join("")+" = ?"]},
+      {dit:"Formule : aire d’un triangle = base × hauteur ÷ 2.",lignes:["A = base × hauteur ÷ 2"]},
+      {dit:"Dans un triangle rectangle, les deux côtés de l’angle droit sont la base et la hauteur.",lignes:["base = [["+b+" cm]] ; hauteur = [["+c+" cm]]"]},
+      {dit:"On calcule : "+b+" × "+c+" = "+(b*c)+", puis on divise par 2.",lignes:["A = "+b+" × "+c+" ÷ 2 = "+(b*c)+" ÷ 2 = "+(b*c/2)]},
+      {dit:"Piège : sans le ÷ 2, on trouve l’aire du rectangle, deux fois trop grande.",lignes:["!!N’oublie pas ÷ 2!!"]},
+      {dit:"L’aire du triangle est "+(b*c/2)+" cm carrés.",lignes:["A = {{"+(b*c/2)+" cm²}}"]}]};
+  };
+  T.disque.tuto=function(h){
+    var r=h.rnd(2,9),diam=h.rnd(0,1),et=[];
+    et.push({dit:"On étudie un cercle "+(diam?"de diamètre "+(2*r):"de rayon "+r)+" cm.",lignes:[diam?"Diamètre : "+(2*r)+" cm":"Rayon : "+r+" cm"]});
+    if(diam)et.push({dit:"Les formules utilisent le rayon : c’est la moitié du diamètre.",lignes:["Rayon : "+(2*r)+" ÷ 2 = [["+r+" cm]]"]});
+    et.push({dit:"Périmètre du cercle = 2 × π × rayon.",lignes:["P = 2 × π × "+r+" = [["+(2*r)+"π cm]]"]},
+      {dit:"Aire du disque = π × rayon au carré.",lignes:["A = π × "+r+"² = π × "+(r*r)+" = [["+(r*r)+"π cm²]]"]},
+      {dit:"Piège : "+r+"², c’est "+r+" × "+r+" = "+(r*r)+", pas "+r+" × 2.",lignes:["!!r² = r × r!!"]},
+      {dit:"On laisse le résultat en fonction de π : c’est la valeur exacte.",lignes:["P = {{"+(2*r)+"π cm}} ; A = {{"+(r*r)+"π cm²}}"]});
+    return {titre:"Périmètre et aire du disque",etapes:et};
+  };
+  T.volume.tuto=function(h){
+    var a=h.rnd(2,10),b=h.rnd(2,6),c=h.choix([2,3,4,5,10]),v=a*b*c,k=h.rnd(2,5);
+    return {titre:"Volume d’un pavé droit",r:v,etapes:[
+      {dit:"Un pavé droit mesure "+a+" cm de long, "+b+" cm de large et "+c+" cm de haut.",lignes:[a+" cm ; "+b+" cm ; "+c+" cm"]},
+      {dit:"Volume d’un pavé = longueur × largeur × hauteur.",lignes:["V = <i>L</i> × <i>l</i> × <i>h</i>"]},
+      {dit:"On calcule : "+a+" × "+b+" = "+(a*b)+", puis "+(a*b)+" × "+c+" = "+v+".",lignes:["V = "+a+" × "+b+" × "+c+" = [["+v+"]]"]},
+      {dit:"Pour un cube d’arête "+k+" : arête × arête × arête.",lignes:["Cube : "+k+" × "+k+" × "+k+" = "+(k*k*k)+" cm³"]},
+      {dit:"Piège : un volume s’exprime en unités cubes, ici en cm³.",lignes:["!!Volume en cm³!!"]},
+      {dit:"Le volume du pavé est "+v+" cm cubes.",lignes:["V = {{"+v+" cm³}}"]}]};
+  };
+  T.angles.tuto=function(h){
+    if(h.rnd(0,1)){var s=2*h.rnd(10,70),r=(180-s)/2;
+      return {titre:"Angles d’un triangle isocèle",r:r,etapes:[
+        {dit:"ABC est isocèle en A, et l’angle en A mesure "+s+"°. On cherche l’angle en B.",lignes:["BÂC = "+s+"°"]},
+        {dit:"La somme des angles d’un triangle vaut 180°.",lignes:["Â + B̂ + Ĉ = 180°"]},
+        {dit:"Il reste "+(180-s)+"° pour les angles B et C.",lignes:["180 − "+s+" = [["+(180-s)+"]]"]},
+        {dit:"Isocèle en A : les angles en B et C sont égaux. On partage en deux.",lignes:[(180-s)+" ÷ 2 = "+r]},
+        {dit:"Piège : ne pas oublier de diviser par 2.",lignes:["!!Deux angles égaux à la base!!"]},
+        {dit:"L’angle en B mesure "+r+"°.",lignes:["AB̂C = {{"+r+"°}}"]}]};}
+    var a=h.rnd(20,100),b=h.rnd(20,150-a),c=180-a-b;
+    return {titre:"Angles d’un triangle",r:c,etapes:[
+      {dit:"Dans un triangle, deux angles mesurent "+a+"° et "+b+"°. Combien mesure le troisième ?",lignes:[a+"° ; "+b+"° ; ?"]},
+      {dit:"La somme des trois angles d’un triangle vaut toujours 180°.",lignes:["[[Somme = 180°]]"]},
+      {dit:"On enlève les deux angles connus à 180.",lignes:["180 − "+a+" − "+b+" = "+c]},
+      {dit:"Piège : c’est 180°, pas 360° (360°, c’est pour un tour complet).",lignes:["!!Triangle : 180°!!"]},
+      {dit:"Le troisième angle mesure "+c+"°.",lignes:["Troisième angle : {{"+c+"°}}"]}]};
+  };
+  T.agrandissement.tuto=function(h){
+    var k=h.choix([2,3,4,5]),A=h.rnd(2,9),V=h.rnd(2,6);
+    return {titre:"Agrandissement et réduction",r:A*k*k,etapes:[
+      {dit:"On agrandit une figure : toutes les longueurs sont multipliées par "+k+".",lignes:["Longueurs : × [["+k+"]]"]},
+      {dit:"Les aires sont multipliées par "+k+" au carré : "+k+" × "+k+" = "+(k*k)+".",lignes:["Aires : × "+k+"² = × [["+(k*k)+"]]"]},
+      {dit:"Les volumes sont multipliés par "+k+" au cube : "+(k*k*k)+".",lignes:["Volumes : × "+k+"³ = × "+(k*k*k)]},
+      {dit:"Exemple : un solide de "+V+" cm³ devient un solide de "+(V*k*k*k)+" cm³.",lignes:[V+" × "+(k*k*k)+" = "+(V*k*k*k)+" cm³"]},
+      {dit:"Piège : l’aire n’est pas multipliée par "+k+".",lignes:["!!Aire × "+k+"², pas × "+k+"!!"]},
+      {dit:"Une figure de "+A+" cm² devient une figure de "+(A*k*k)+" cm².",lignes:[A+" × "+(k*k)+" = {{"+(A*k*k)+" cm²}}"]}]};
+  };
+  T.pythagore.tuto=function(h){
+    var t=h.choix(TRIPLETS),L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],hyp=h.rnd(0,1);
+    if(hyp)return {titre:"Pythagore : calculer l’hypoténuse",r:t[2],etapes:[
+      {dit:"Le triangle "+A+B+C+" est rectangle en "+A+". On cherche "+B+C+".",svg:triangleRect(L,0,0,{bas:n(t[1])+" cm",gauche:n(t[0])+" cm",hyp:"?"}),lignes:[A+B+" = "+n(t[1])+" ; "+A+C+" = "+n(t[0])]},
+      {dit:B+C+" est en face de l’angle droit : c’est l’hypoténuse, le plus grand côté.",lignes:["Hypoténuse : [["+B+C+"]]"]},
+      {dit:"Théorème de Pythagore : l’hypoténuse au carré est la somme des carrés des deux autres côtés.",lignes:[B+C+"² = "+A+B+"² + "+A+C+"²"]},
+      {dit:"On remplace et on calcule.",lignes:[B+C+"² = "+n(t[1])+"² + "+n(t[0])+"² = "+n(t[1]*t[1])+" + "+n(t[0]*t[0])+" = "+n(t[2]*t[2])]},
+      {dit:"Piège : "+B+C+" n’est pas "+n(t[1])+" + "+n(t[0])+". On additionne les carrés.",lignes:["!!~~"+B+C+" = "+n(t[0]+t[1])+"~~!!"]},
+      {dit:B+C+" est le nombre positif dont le carré vaut "+n(t[2]*t[2])+".",lignes:[B+C+" = √"+n(t[2]*t[2])+" = {{"+n(t[2])+" cm}}"]}]};
+    return {titre:"Pythagore : calculer un côté de l’angle droit",r:t[0],etapes:[
+      {dit:"Le triangle "+A+B+C+" est rectangle en "+A+". On cherche "+A+C+".",svg:triangleRect(L,0,0,{bas:n(t[1])+" cm",gauche:"?",hyp:n(t[2])+" cm"}),lignes:[B+C+" = "+n(t[2])+" ; "+A+B+" = "+n(t[1])]},
+      {dit:"L’hypoténuse est "+B+C+", en face de l’angle droit.",lignes:["Hypoténuse : [["+B+C+"]]"]},
+      {dit:"Pythagore : "+B+C+"² = "+A+B+"² + "+A+C+"². Donc "+A+C+"² = "+B+C+"² − "+A+B+"².",lignes:[A+C+"² = "+B+C+"² − "+A+B+"²"]},
+      {dit:"On remplace et on calcule.",lignes:[A+C+"² = "+n(t[2]*t[2])+" − "+n(t[1]*t[1])+" = "+n(t[0]*t[0])]},
+      {dit:"Piège : pour un côté de l’angle droit, on soustrait. Le résultat doit être plus petit que l’hypoténuse.",lignes:["!!On soustrait : "+A+C+" < "+B+C+"!!"]},
+      {dit:A+C+" est le nombre positif dont le carré vaut "+n(t[0]*t[0])+".",lignes:[A+C+" = √"+n(t[0]*t[0])+" = {{"+n(t[0])+" cm}}"]}]};
+  };
+  T.thales.tuto=function(h){
+    var k,ab,ac;do{k=h.choix([2,3,1.5,2.5]);ab=h.rnd(2,8);ac=h.rnd(2,8)}while(k%1&&(ab%2||ac%2));
+    var ad=ab*k,ae=ac*k;
+    return {titre:"Théorème de Thalès",r:ae,etapes:[
+      {dit:"(BC) et (DE) sont parallèles. On connaît AB, AD et AC. On cherche AE.",svg:thales({ab:n(ab),ad:n(ad),ac:n(ac),ae:"?"}),lignes:["AB = "+n(ab)+" ; AD = "+n(ad)+" ; AC = "+n(ac)]},
+      {dit:"Les points sont alignés et les droites parallèles : on peut utiliser Thalès.",lignes:[F("AB","AD")+" = "+F("AC","AE")+" = "+F("BC","DE")]},
+      {dit:"On remplace par les longueurs connues.",lignes:[F(n(ab),n(ad))+" = "+F(n(ac),"[[AE]]")]},
+      {dit:"Produit en croix : AE = AC × AD ÷ AB.",lignes:["AE = "+n(ac)+" × "+n(ad)+" ÷ "+n(ab)+" = "+n(ae)]},
+      {dit:"Piège : en haut le petit triangle, en bas le grand. On ne mélange pas.",lignes:["!!Petit triangle en haut, grand en bas!!"]},
+      {dit:"AE mesure "+n(ae)+" cm.",lignes:["AE = {{"+n(ae)+" cm}}"]}]};
+  };
+  T.trigo.tuto=function(h){
+    var t=h.choix(TRIPLETS.filter(function(x){return x[0]%1===0&&x[2]<=20})),L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],r=h.choix(["cos","sin","tan"]);
+    var fr={cos:[t[1],t[2]],sin:[t[0],t[2]],tan:[t[0],t[1]]}[r],s=rend(fr),mot={cos:"adjacent ÷ hypoténuse",sin:"opposé ÷ hypoténuse",tan:"opposé ÷ adjacent"}[r];
+    var cotes={cos:A+B+" ÷ "+B+C,sin:A+C+" ÷ "+B+C,tan:A+C+" ÷ "+A+B}[r],ang=B+"&#770;";
+    return {titre:"Cosinus, sinus, tangente",etapes:[
+      {dit:"Le triangle "+A+B+C+" est rectangle en "+A+". On cherche "+r+" de l’angle "+B+".",svg:triangleRect(L,0,0,{bas:t[1]+" cm",gauche:t[0]+" cm",hyp:t[2]+" cm"}),lignes:[r+"("+B+"̂) = ?"]},
+      {dit:"On nomme les côtés vus depuis l’angle "+B+".",lignes:["Hypoténuse : "+B+C+" ; opposé : "+A+C+" ; adjacent : "+A+B]},
+      {dit:"Moyen mnémotechnique : SOH CAH TOA.",lignes:["cos = adj ÷ hyp ; sin = opp ÷ hyp ; tan = opp ÷ adj"]},
+      {dit:r+" = "+mot+".",lignes:[r+"("+B+"̂) = "+cotes+" = "+F(fr[0],fr[1])]},
+      {dit:"Piège : l’hypoténuse n’est jamais le côté adjacent.",lignes:["!!Adjacent = côté de l’angle qui n’est pas l’hypoténuse!!"]},
+      {dit:"On simplifie si possible.",lignes:[r+"("+B+"̂) = {{"+F(s[0],s[1])+"}}"]}]};
+  };
+  T.divisibilite.tuto=function(h){
+    var d=h.choix([2,5,3,9]),oui=h.rnd(0,1)===1,N;
+    do{N=h.rnd(102,9998)}while((N%d===0)!==oui||(d>2&&N%10===0));
+    var c=chiffres(N),s=somme(c),crit={2:"se termine par 0, 2, 4, 6 ou 8",5:"se termine par 0 ou 5",3:"a une somme des chiffres divisible par 3",9:"a une somme des chiffres divisible par 9"}[d];
+    var test=d<=5?n(N)+" se termine par [["+(N%10)+"]]":"Somme : "+c.join(" + ")+" = [["+s+"]]";
+    return {titre:"Critère de divisibilité par "+d,r:oui?"oui":"non",etapes:[
+      {dit:"Est-ce que "+n(N)+" est divisible par "+d+" ?",lignes:[n(N)+" ÷ "+d+" ?"]},
+      {dit:"Critère : un nombre est divisible par "+d+" s’il "+crit+".",lignes:["Divisible par "+d+" : "+crit]},
+      {dit:d<=5?"On regarde le chiffre des unités : "+(N%10)+".":"On additionne les chiffres : "+s+".",lignes:[test]},
+      {dit:d<=5?(oui?"Ce chiffre convient.":"Ce chiffre ne convient pas."):s+(oui?" est":" n’est pas")+" divisible par "+d+".",lignes:[oui?"Le critère est vérifié":"Le critère n’est pas vérifié"]},
+      {dit:"Piège : un nombre divisible par 3 ne l’est pas toujours par 9. Exemple : 12.",lignes:["!!12 : divisible par 3, pas par 9!!"]},
+      {dit:n(N)+(oui?" est":" n’est pas")+" divisible par "+d+".",lignes:["Divisible par "+d+" : {{"+(oui?"oui":"non")+"}}"]}]};
+  };
+  T.carres.tuto=function(h){
+    var m=h.rnd(3,12);
+    return {titre:"Carrés et racines carrées",r:m,etapes:[
+      {dit:"Le carré de "+m+", c’est "+m+" × "+m+".",lignes:[m+"² = "+m+" × "+m+" = [["+(m*m)+"]]"]},
+      {dit:"Piège : "+m+"², ce n’est pas "+m+" × 2 = "+(2*m)+".",lignes:["!!"+m+"² ≠ "+m+" × 2!!"]},
+      {dit:"La racine carrée de "+(m*m)+" est le nombre positif dont le carré vaut "+(m*m)+".",lignes:["√"+(m*m)+" = ? car ?² = "+(m*m)]},
+      {dit:"Il faut connaître les carrés de 1 à 12 par cœur.",lignes:["1 ; 4 ; 9 ; 16 ; 25 ; 36 ; 49 ; 64 ; 81 ; 100 ; 121 ; 144"]},
+      {dit:"Comme "+m+"² = "+(m*m)+", la racine carrée de "+(m*m)+" est "+m+".",lignes:["√"+(m*m)+" = {{"+m+"}}"]}]};
+  };
+  T.ecritures.tuto=function(h){
+    var E=h.choix([[1,4,0.25],[3,4,0.75],[1,5,0.2],[2,5,0.4],[3,5,0.6],[4,5,0.8],[3,10,0.3],[7,10,0.7],[1,20,0.05],[3,2,1.5],[5,4,1.25],[3,20,0.15]]),pc=Math.round(E[2]*100),k=100/E[1];
+    return {titre:"Fraction, décimal, pourcentage",r:pc,etapes:[
+      {dit:"On veut écrire la fraction "+E[0]+" sur "+E[1]+" en pourcentage.",lignes:[F(E[0],E[1])+" = … %"]},
+      {dit:"Un pourcentage, c’est une fraction sur 100.",lignes:["… % = "+F("…",100)]},
+      {dit:"On multiplie en haut et en bas par "+n(k)+" pour avoir 100 en bas.",lignes:[F(E[0],E[1])+" = "+F(E[0]+" × "+n(k),E[1]+" × "+n(k))+" = [["+F(pc,100)+"]]"]},
+      {dit:"Autre méthode : en décimal, "+E[0]+" ÷ "+E[1]+" = "+n(E[2])+", puis on multiplie par 100.",lignes:[n(E[2])+" × 100 = "+pc]},
+      {dit:"Piège : "+n(E[2])+", ce n’est pas "+n(E[2])+" %.",lignes:["!!"+n(E[2])+" = "+pc+" %, pas "+n(E[2])+" %!!"]},
+      {dit:E[0]+" sur "+E[1]+", c’est "+pc+" %.",lignes:[F(E[0],E[1])+" = {{"+pc+"&nbsp;%}}"]}]};
+  };
+  T.frequence.tuto=function(h){
+    var N,pc,k;do{N=h.choix([20,25,40,50,200]);pc=h.choix([5,10,15,20,25,30,40,45,60,75,80]);k=N*pc/100}while(k%1||k<1);
+    return {titre:"Calculer une fréquence",r:pc,etapes:[
+      {dit:"Dans une classe de "+N+" élèves, "+k+" font du sport en club. Quelle fréquence, en % ?",lignes:[k+" élèves sur "+N]},
+      {dit:"Fréquence = effectif divisé par effectif total.",lignes:["<i>f</i> = "+F("effectif","total")]},
+      {dit:"On remplace par les valeurs.",lignes:["<i>f</i> = "+F(k,N)]},
+      {dit:"On calcule la division : "+k+" ÷ "+N+" = "+n(pc/100)+".",lignes:["<i>f</i> = [["+n(pc/100)+"]]"]},
+      {dit:"Pour un pourcentage, on multiplie par 100.",lignes:[n(pc/100)+" × 100 = "+pc]},
+      {dit:"Piège : on divise par le total, pas le total par l’effectif.",lignes:["!!~~"+F(N,k)+"~~!!"]},
+      {dit:"La fréquence est "+pc+" %.",lignes:["<i>f</i> = {{"+pc+"&nbsp;%}}"]}]};
+  };
+  T.codage.tuto=function(h){
+    var cas=h.rnd(0,2),A=[.4,2.6],B=[6.4,2.6],I=cas===1?[2.4,2.6]:[3.4,2.6],els=[{seg:[A,B]},{point:A,nom:"A",pos:"so"},{point:B,nom:"B",pos:"se"}];
+    if(cas===2)els.push({droite:[I,[I[0]+1.2,I[1]-2]],nom:"(d)",posNom:[I[0]+1.55,.25]},{egal:[A,I],n:2},{egal:[I,B],n:2});
+    else{els.push({droite:[I,[I[0],0]],nom:"(d)",posNom:[I[0]+.2,.25]},{droit:[I,B,[I[0],0]]});if(cas===0)els.push({egal:[A,I],n:2},{egal:[I,B],n:2})}
+    var rep=["la médiatrice de [AB]","une perpendiculaire à (AB)","une droite qui passe par le milieu de [AB]"][cas];
+    return {titre:"Lire un codage : la médiatrice",etapes:[
+      {dit:"Que représente la droite (d) pour le segment [AB] ? On lit le codage.",svg:FIG.dessin(6.8,5.2,els,{px:40}),lignes:["(d) et [AB] : ?"]},
+      {dit:"La médiatrice de [AB] est perpendiculaire à [AB] ET passe par son milieu.",lignes:["Médiatrice = [[perpendiculaire]] + [[milieu]]"]},
+      {dit:cas===2?"Un angle droit est-il codé ? Non.":"Un angle droit est-il codé ? Oui.",lignes:["Angle droit codé : "+(cas===2?"non":"oui")]},
+      {dit:cas===1?"Les longueurs égales sont-elles codées ? Non.":"Les longueurs égales sont-elles codées ? Oui : c’est le milieu.",lignes:["Milieu codé : "+(cas===1?"non":"oui")]},
+      {dit:"Piège : il faut les DEUX codages. Sur le dessin, « ça a l’air », mais ça ne suffit pas.",lignes:["!!On lit le codage, pas le dessin!!"]},
+      {dit:"Donc (d) est "+rep+".",lignes:["(d) est {{"+rep+"}}"]}]};
+  };
+  T.anglesDroites.tuto=function(h){
+    var a;do{a=h.rnd(25,155)}while(a===90);
+    var f=h.rnd(0,2),q,rep,calc;
+    if(f===0){q="Deux droites sécantes : un angle mesure "+a+"°. Combien mesure l’angle opposé par le sommet ?";rep=a;calc="Opposés par le sommet : même mesure"}
+    else if(f===1){q="A, O, B sont alignés et AÔC = "+a+"°. Combien mesure CÔB ?";rep=180-a;calc="CÔB = 180° − "+a+"° = "+(180-a)+"°"}
+    else{q="Deux droites parallèles coupées par une sécante. Un angle mesure "+a+"°. Et l’angle alterne-interne ?";rep=a;calc="Parallèles : alternes-internes de même mesure"}
+    return {titre:"Angles et droites",r:rep,etapes:[
+      {dit:q,lignes:[q]},
+      {dit:"Rappel 1 : deux angles opposés par le sommet ont la même mesure.",lignes:["Opposés par le sommet : [[égaux]]"]},
+      {dit:"Rappel 2 : un angle plat mesure 180°. Deux angles qui le forment font 180° ensemble.",lignes:["Angle plat : [[180°]]"]},
+      {dit:"Rappel 3 : avec des droites parallèles, alternes-internes et correspondants sont égaux.",lignes:["Parallèles : alternes-internes et correspondants [[égaux]]"]},
+      {dit:"Piège : sans droites parallèles, les angles alternes-internes ne sont pas égaux.",lignes:["!!Il faut des droites parallèles!!"]},
+      {dit:"Ici : "+calc.charAt(0).toLowerCase()+calc.slice(1)+".",lignes:[calc,"Réponse : {{"+rep+"°}}"]}]};
+  };
+  T.volumesSolides.tuto=function(h){
+    var f=h.rnd(0,3),et=[{dit:"Prisme et cylindre : volume = aire de la base × hauteur.",lignes:["Prisme, cylindre : V = B × <i>h</i>"]},
+      {dit:"Pyramide et cône : on divise en plus par 3.",lignes:["Pyramide, cône : V = B × <i>h</i> ÷ 3"]}],rep;
+    if(f<2){var B=h.rnd(3,20),H=f===1?h.choix([3,6,9,12]):h.rnd(2,12),v=f===1?B*H/3:B*H,nm=f===1?"une pyramide":"un prisme droit";
+      et.push({dit:"Exemple : "+nm+" de base "+B+" cm² et de hauteur "+H+" cm.",lignes:["B = "+B+" cm² ; <i>h</i> = "+H+" cm"]},
+        {dit:"On calcule.",lignes:["V = "+B+" × "+H+(f===1?" ÷ 3":"")+" = [["+v+"]]"]});rep=v+" cm³";}
+    else{var r=h.rnd(1,5),H3=f===3?h.choix([3,6,9]):h.rnd(2,10),c=f===3?r*r*H3/3:r*r*H3,nm2=f===3?"un cône":"un cylindre";
+      et.push({dit:"Exemple : "+nm2+" de rayon "+r+" cm et de hauteur "+H3+" cm. La base est un disque.",lignes:["B = π × "+r+"² = "+(r*r)+"π cm²"]},
+        {dit:"On multiplie par la hauteur"+(f===3?", puis on divise par 3.":"."),lignes:["V = "+(r*r)+"π × "+H3+(f===3?" ÷ 3":"")+" = [["+c+"π]]"]});rep=c+"π cm³";}
+    et.push({dit:"Piège : n’oublie pas le ÷ 3 pour la pyramide et le cône.",lignes:["!!Pyramide, cône : ÷ 3!!"]},
+      {dit:"Le volume est "+rep.replace("cm³","cm cubes")+".",lignes:["V = {{"+rep+"}}"]});
+    return {titre:"Volumes des solides",etapes:et};
+  };
+  T.transformation.tuto=function(h){
+    var q=T.transformation.gen(h),s=svgDe(q.q);
+    return {titre:"Reconnaître une transformation",r:q.r,etapes:[
+      {dit:"Par quelle transformation passe-t-on de la figure bleue F₁ à la figure rose F₂ ?",svg:s,lignes:["F₁ → F₂ : ?"]},
+      {dit:"Question 1 : la figure est-elle retournée, comme dans un miroir ? Alors c’est une symétrie axiale.",lignes:["Retournée → [[symétrie axiale]]"]},
+      {dit:"Sinon, elle a seulement glissé sans tourner ? C’est une translation.",lignes:["Glissée → [[translation]]"]},
+      {dit:"Elle a tourné : d’un demi-tour, c’est une symétrie centrale ; d’un quart de tour, une rotation de 90°.",lignes:["Demi-tour → [[symétrie centrale]]","Quart de tour → [[rotation de 90°]]"]},
+      {dit:"Piège : la symétrie centrale ne retourne pas la figure. C’est un demi-tour.",lignes:["!!Symétrie centrale = demi-tour!!"]},
+      {dit:"Ici, c’est "+q.r+".",lignes:["Réponse : {{"+q.r+"}}"]}]};
+  };
+  T.equationSimple.tuto=function(h){
+    var x0=h.choix([-1,1])*h.rnd(1,12);
+    if(h.rnd(0,1)){var b=h.choix([-1,1])*h.rnd(1,15),c=x0+b,e=lin(1,b)+" = "+n(c);
+      return {titre:"Résoudre x + b = c",r:x0,etapes:[
+        {dit:"On veut résoudre cette équation.",lignes:[e]},
+        {dit:"On veut x seul. On "+(b>0?"soustrait "+b:"ajoute "+(-b))+" des deux côtés.",lignes:[X+" = "+n(c)+(b>0?" − "+b:" + "+(-b))]},
+        {dit:"On calcule.",lignes:[X+" = [["+n(x0)+"]]"]},
+        {dit:"Piège : on fait l’opération contraire. On ne garde pas le même signe.",lignes:["!!"+(b>0?"+ "+b+" devient − "+b:"− "+(-b)+" devient + "+(-b))+"!!"]},
+        {dit:"Vérification : "+n(x0)+(b>0?" + ":" − ")+Math.abs(b)+" = "+n(c)+". La solution est "+n(x0)+".",lignes:[X+" = {{"+n(x0)+"}}"]}]};}
+    var a=h.choix([-1,1])*h.rnd(2,9),c2=a*x0,e2=lin(a,0)+" = "+n(c2);
+    return {titre:"Résoudre ax = c",r:x0,etapes:[
+      {dit:"On veut résoudre cette équation.",lignes:[e2]},
+      {dit:n(a)+"x, c’est "+n(a)+" × x. Pour avoir x seul, on divise les deux côtés par "+n(a)+".",lignes:[X+" = "+n(c2)+" ÷ "+p(a)]},
+      {dit:"Règle des signes pour la division.",lignes:[X+" = [["+n(x0)+"]]"]},
+      {dit:"Piège : on divise par "+n(a)+", on ne soustrait pas "+n(a)+".",lignes:["!!~~"+X+" = "+n(c2)+" − "+p(a)+"~~!!"]},
+      {dit:"Vérification : "+n(a)+" × "+p(x0)+" = "+n(c2)+". La solution est "+n(x0)+".",lignes:[X+" = {{"+n(x0)+"}}"]}]};
+  };
+  T.coordonnees.tuto=function(h){
+    var P=pointRep(h),x=P[0],y=P[1],s=repere4().point(P,"A").svg();
+    return {titre:"Lire les coordonnées d’un point",r:coord(x,y),etapes:[
+      {dit:"On veut lire les coordonnées du point A.",svg:s,lignes:["A( … ; … )"]},
+      {dit:"D’abord l’abscisse : on descend ou on monte jusqu’à l’axe horizontal. On lit "+n(x)+".",lignes:["Abscisse : [["+n(x)+"]]"]},
+      {dit:"Puis l’ordonnée : on va horizontalement jusqu’à l’axe vertical. On lit "+n(y)+".",lignes:["Ordonnée : [["+n(y)+"]]"]},
+      {dit:"Piège : l’ordre compte. D’abord l’axe horizontal, ensuite l’axe vertical.",lignes:["!!(abscisse ; ordonnée)!!"]},
+      {dit:"Les coordonnées de A sont "+n(x)+" et "+n(y)+".",lignes:["A{{"+coord(x,y)+"}}"]}]};
+  };
+  T.placerPoint.tuto=function(h){
+    var P=pointRep(h),x=P[0],y=P[1],L=O.melange(["A","B"]),G=repere4();G.point([x,y],L[0]);G.point([y,x],L[1]);
+    return {titre:"Repérer un point",r:L[0],etapes:[
+      {dit:"Quel point a pour coordonnées "+n(x)+" ; "+n(y)+" ?",svg:G.svg(),lignes:["Point de coordonnées "+coord(x,y)+" ?"]},
+      {dit:"Le 1er nombre est l’abscisse : on se déplace de "+n(x)+" sur l’axe horizontal, vers la "+(x<0?"gauche":"droite")+".",lignes:["Abscisse "+n(x)+" : [["+(x<0?"à gauche":"à droite")+"]]"]},
+      {dit:"Le 2e est l’ordonnée : on se déplace de "+n(y)+" verticalement, vers le "+(y<0?"bas":"haut")+".",lignes:["Ordonnée "+n(y)+" : [["+(y<0?"en bas":"en haut")+"]]"]},
+      {dit:"Piège : le point "+L[1]+" a les coordonnées inversées : "+n(y)+" ; "+n(x)+".",lignes:["!!"+L[1]+coord(y,x)+" ≠ "+coord(x,y)+"!!"]},
+      {dit:"Le point cherché est "+L[0]+".",lignes:["Réponse : {{"+L[0]+"}}"]}]};
+  };
+  T.droiteGraduee.tuto=function(h){
+    var a=h.rnd(-3,4),p=h.choix([2,4,5,10]),k;do{k=h.rnd(1,2*p-1)}while(k%p===0);
+    var v=a+k/p,x0=20,L=280,y=40,s='<svg class="fig" viewBox="0 0 320 70" role="img" aria-label="droite graduée">';
+    s+='<line x1="4" y1="'+y+'" x2="316" y2="'+y+'" stroke="#e8ecff" stroke-width="1.5"/>';
+    for(var i=0;i<=2*p;i++){var gx=x0+i*L/(2*p),ent=i%p===0;s+='<line x1="'+gx+'" y1="'+(y-(ent?9:5))+'" x2="'+gx+'" y2="'+(y+(ent?9:5))+'" stroke="#e8ecff" stroke-width="1.5"/>';
+      if(ent)s+='<text x="'+gx+'" y="'+(y+25)+'" text-anchor="middle">'+n(a+i/p)+'</text>'}
+    var xa=x0+k*L/(2*p);s+='<circle cx="'+xa+'" cy="'+y+'" r="5" fill="#f472b6"/><text x="'+xa+'" y="'+(y-14)+'" text-anchor="middle" font-weight="700" fill="#f472b6">A</text></svg>';
+    var e=a+Math.floor(k/p),g=k%p;
+    return {titre:"Abscisse sur une droite graduée",r:v,etapes:[
+      {dit:"On cherche l’abscisse du point A.",svg:s,lignes:["A( ? )"]},
+      {dit:"Entre deux entiers, l’unité est partagée en "+p+" parts égales.",lignes:["1 graduation = "+F(1,p)+" = [["+n(1/p)+"]]"]},
+      {dit:"A est "+g+" graduation"+(g>1?"s":"")+" après "+n(e)+".",lignes:[n(e)+" + "+g+" × "+n(1/p)]},
+      {dit:"On calcule.",lignes:["= "+n(e)+" + "+n(g/p)+" = "+n(v)]},
+      {dit:"Piège : on compte les parts (les espaces), pas les traits.",lignes:["!!"+p+" parts, donc "+(p-1)+" petits traits entre deux entiers!!"]},
+      {dit:"L’abscisse de A est "+n(v)+".",lignes:["A({{"+n(v)+"}})"]}]};
+  };
+  T.courbe.tuto=function(h){
+    var t1=h.choix([1,2]),v1=h.choix([10,20]),pause=h.choix([.5,1]),t2=h.choix([1,2]),v2=h.choix([10,20]),d1=v1*t1,d2=v2*t2,tf=t1+pause+t2;
+    var G=GRAPHE.repere({xmin:0,xmax:Math.ceil(tf),ymin:0,ymax:Math.ceil((d1+d2)/10)*10,pasX:.5,pasY:5,etX:1,etY:10,titreX:"Durée (h)",titreY:"Distance (km)"});
+    G.ligne([[0,0],[t1,d1],[t1+pause,d1],[tf,d1+d2]]);
+    var bonP=pause===1?"1 h":"30 min";
+    return {titre:"Lire un graphique",r:d1,etapes:[
+      {dit:"Ce graphique donne la distance parcourue par un cycliste en fonction de la durée.",svg:G.svg(),lignes:["Durée → axe horizontal ; distance → axe vertical"]},
+      {dit:"On lit d’abord les graduations de chaque axe.",lignes:["Horizontal : 1 carreau = 30 min ; vertical : 1 carreau = 5 km"]},
+      {dit:"Distance au bout de "+t1+" h : on part de "+t1+" h, on monte jusqu’à la courbe, on lit à gauche.",lignes:["Au bout de "+t1+" h : [["+d1+" km]]"]},
+      {dit:"Quand la courbe est horizontale, la distance ne change pas : le cycliste fait une pause.",lignes:["Pause de "+duree(t1)+" à "+duree(t1+pause)+" : "+bonP]},
+      {dit:"Piège : une partie horizontale ne veut pas dire « il roule ». Il est arrêté !",lignes:["!!Horizontal = arrêt!!"]},
+      {dit:"Au bout de "+t1+" h, il a parcouru "+d1+" km. Sa pause a duré "+bonP+".",lignes:["Distance : {{"+d1+" km}} ; pause : {{"+bonP+"}}"]}]};
+  };
+  T.diagramme.tuto=function(h){
+    var pas=h.choix([2,5]),noms=["Lun","Mar","Mer","Jeu","Ven"],val=noms.map(function(){return pas*h.rnd(1,8)}),tot=somme(val),k=h.rnd(0,4);
+    var jours={Lun:"lundi",Mar:"mardi",Mer:"mercredi",Jeu:"jeudi",Ven:"vendredi"};
+    return {titre:"Lire un diagramme en barres",r:tot,etapes:[
+      {dit:"Ce diagramme donne le nombre de livres empruntés au CDI chaque jour.",svg:GRAPHE.barres(noms,val,pas),lignes:["Livres empruntés par jour"]},
+      {dit:"On regarde les graduations de l’axe vertical : elles vont de "+pas+" en "+pas+".",lignes:["1 graduation = [["+pas+"]]"]},
+      {dit:"Le "+jours[noms[k]]+" : on lit en face du haut de la barre. On trouve "+val[k]+".",lignes:[jours[noms[k]]+" : "+val[k]+" livres"]},
+      {dit:"Pour le total, on lit chaque barre et on additionne.",lignes:[val.join(" + ")+" = "+tot]},
+      {dit:"Piège : on lit sur l’axe vertical, en face du haut de la barre. On ne compte pas les graduations.",lignes:["!!Lire la valeur, pas le nombre de traits!!"]},
+      {dit:"En tout, "+tot+" livres ont été empruntés.",lignes:["Total : {{"+tot+"}} livres"]}]};
+  };
+
+  // =====================================================================
   //  SUJET BLANC : 9 questions, une par grand thème (comme les sujets 2026)
   //  Chaque « case » pioche une question dans son thème ; elle n'est pas reprise au grand entraînement.
   // =====================================================================
   function caseSujet(nom,liste){
-    return {nom:"Sujet blanc : "+nom,horsTest:true,gen:function(h){var t=h.choix(liste),q=t.gen(h);q.section=nom;return q}};
+    return {nom:"Sujet blanc : "+nom,horsTest:true,gen:function(h){var t=h.choix(liste),q=t.gen(h);q.section=nom;return q},
+      tuto:function(h,TT){return h.choix(liste).tuto(h,TT)}};
   }
   var SUJET=[
     caseSujet("calcul numérique",[T.relatifs,T.produitRel,T.priorites,T.fractionDe,T.divisibilite,T.carres]),

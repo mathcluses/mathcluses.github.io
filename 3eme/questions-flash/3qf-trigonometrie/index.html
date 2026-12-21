@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/interactif.js"></script>
 <script>
 (function(){
@@ -34,6 +35,24 @@
     return s+'</svg>';
   }
   var RAPPORTS={cos:["adjacent","hypoténuse"],sin:["opposé","hypoténuse"],tan:["opposé","adjacent"]};
+  // ---- pour les tutos : triangle rectangle en L[0], angle étudié en L[1], côtés colorés ----
+  var COUL={hyp:"#fb923c",adj:"#60a5fa",opp:"#f472b6",ang:"#fbbf24"};
+  // c : {ab:[couleur,texte], ac:[…], bc:[…]} (ab = côté adjacent, ac = côté opposé, bc = hypoténuse) ; ang : texte de l’angle
+  function figT(L,c,ang){
+    c=c||{};
+    var s='<svg class="fig" viewBox="-50 20 340 160" role="img" aria-label="triangle rectangle">';
+    s+='<polygon class="trait" points="40,150 250,150 40,40"/><polyline class="trait" points="40,136 54,136 54,150"/>';
+    var P={ab:[40,150,250,150],ac:[40,150,40,40],bc:[250,150,40,40]},T={ab:[145,170,"middle"],ac:[32,100,"end"],bc:[152,88,"start"]};
+    ["ab","ac","bc"].forEach(function(k){if(!c[k])return;var p=P[k],t=T[k];
+      s+='<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+p[2]+'" y2="'+p[3]+'" stroke="'+c[k][0]+'" stroke-width="5" stroke-linecap="round"/>';
+      if(c[k][1])s+='<text x="'+t[0]+'" y="'+t[1]+'" text-anchor="'+t[2]+'" font-weight="700" style="fill:'+c[k][0]+'">'+c[k][1]+'</text>'});
+    s+='<path d="M222 150 A28 28 0 0 0 225.2 137" fill="none" stroke="'+COUL.ang+'" stroke-width="2.5"/>';
+    if(ang)s+='<text x="186" y="142" font-weight="700" style="fill:'+COUL.ang+'">'+ang+'</text>';
+    s+='<text x="22" y="166" font-weight="700">'+L[0]+'</text><text x="256" y="166" font-weight="700">'+L[1]+'</text><text x="22" y="40" font-weight="700">'+L[2]+'</text>';
+    return s+'</svg>';
+  }
+  function eg(x){return Math.abs(arr(x,4)-x)<1e-12?" = ":" ≈ "}   // « = » si la valeur est exacte, sinon « ≈ »
+  function c4(x){return n(arr(x,4))}   // valeur affichée par la calculatrice (arrondie à 0,0001)
 
   FLASH.chapitre({
     niveau: "3e",
@@ -48,6 +67,17 @@
 
       { groupe: "Les formules", nom: "Cosinus, sinus, tangente", image: "SOH CAH", types: [
         { nom: "Nommer les côtés",
+          tuto: function(h){
+            var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],cote=h.choix(["hypoténuse","côté adjacent","côté opposé"]);
+            var r={"hypoténuse":"["+B+C+"]","côté adjacent":"["+A+B+"]","côté opposé":"["+A+C+"]"}[cote];
+            return { titre: "Nommer les côtés d’un triangle rectangle", r:r, etapes: [
+              { dit: A+B+C+" est rectangle en "+A+". On regarde l’angle "+B+"̂. On cherche le "+cote+".", svg: figT(L), lignes: ["Angle étudié : [["+B+"̂]]"] },
+              { dit: "L’hypoténuse est en face de l’angle droit. C’est le plus grand côté.", svg: figT(L,{bc:[COUL.hyp,"hypoténuse"]}), lignes: ["Hypoténuse : ["+B+C+"]"] },
+              { dit: "Le côté adjacent touche l’angle "+B+"̂ et ce n’est pas l’hypoténuse.", svg: figT(L,{bc:[COUL.hyp,"hypoténuse"],ab:[COUL.adj,"adjacent"]}), lignes: ["Côté adjacent à "+B+"̂ : ["+A+B+"]"] },
+              { dit: "Le côté opposé est en face de l’angle "+B+"̂.", svg: figT(L,{bc:[COUL.hyp,"hypoténuse"],ab:[COUL.adj,"adjacent"],ac:[COUL.opp,"opposé"]}), lignes: ["Côté opposé à "+B+"̂ : ["+A+C+"]"] },
+              { dit: "Piège : pour l’angle "+C+"̂, adjacent et opposé s’échangent. Seule l’hypoténuse ne change pas.", lignes: ["!!Adjacent et opposé dépendent de l’angle choisi!!"] },
+              { dit: "Le "+cote+" pour l’angle "+B+"̂ est "+r+".", lignes: [cote.charAt(0).toUpperCase()+cote.slice(1)+" : {{"+r+"}}"] } ] };
+          },
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],cote=h.choix(["hypoténuse","côté adjacent","côté opposé"]);
             var r={"hypoténuse":"["+B+C+"]","côté adjacent":"["+A+B+"]","côté opposé":"["+A+C+"]"}[cote];
@@ -56,6 +86,18 @@
                      correction: "L’hypoténuse est en face de l’angle droit : ["+B+C+"]. Le côté adjacent à "+B+"̂ touche "+B+" : ["+A+B+"]. Le côté opposé est en face : ["+A+C+"]." };
           } },
         { nom: "Écrire une formule",
+          tuto: function(h){
+            var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],t=h.choix(["cos","sin","tan"]);
+            var cote={adjacent:A+B,"opposé":A+C,"hypoténuse":B+C},R=RAPPORTS[t],bon=F(cote[R[0]],cote[R[1]]);
+            var fig={adjacent:["ab",COUL.adj],"opposé":["ac",COUL.opp],"hypoténuse":["bc",COUL.hyp]},c={};
+            c[fig[R[0]][0]]=[fig[R[0]][1],R[0]];c[fig[R[1]][0]]=[fig[R[1]][1],R[1]];
+            return { titre: "Écrire "+t+"("+B+"̂)", r:bon, etapes: [
+              { dit: "On retient les formules avec CAH SOH TOA.", svg: figT(L), lignes: ["C = A ÷ H   S = O ÷ H   T = O ÷ A"] },
+              { dit: "Ici on veut "+t+"("+B+"̂) : "+t+" = "+R[0]+" ÷ "+R[1]+".", lignes: ["[["+t+" = "+R[0]+" ÷ "+R[1]+"]]"] },
+              { dit: "On repère ces côtés pour l’angle "+B+"̂ : "+R[0]+" = "+cote[R[0]]+", "+R[1]+" = "+cote[R[1]]+".", svg: figT(L,c), lignes: [R[0]+" : "+cote[R[0]]+" ; "+R[1]+" : "+cote[R[1]]] },
+              { dit: "Piège : l’hypoténuse est toujours en face de l’angle droit, ici "+B+C+".", lignes: ["!!Hypoténuse = côté en face de l’angle droit "+A+"!!"] },
+              { dit: "On écrit la fraction : "+cote[R[0]]+" sur "+cote[R[1]]+".", lignes: [t+"("+B+"̂) = {{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],t=h.choix(["cos","sin","tan"]);
             var cote={adjacent:A+B,"opposé":A+C,"hypoténuse":B+C},bon=F(cote[RAPPORTS[t][0]],cote[RAPPORTS[t][1]]);
@@ -64,6 +106,16 @@
                      correction: t+" = "+RAPPORTS[t][0]+" ÷ "+RAPPORTS[t][1]+" : "+t+"("+B+"̂) = "+bon+"." };
           } },
         { nom: "Choisir la formule",
+          tuto: function(h){
+            var paires=[["le côté adjacent","l’hypoténuse","cos","CAH"],["le côté opposé","l’hypoténuse","sin","SOH"],["le côté opposé","le côté adjacent","tan","TOA"]];
+            var p=h.choix(paires),lettres={"le côté adjacent":"A","le côté opposé":"O","l’hypoténuse":"H"},l1=lettres[p[0]],l2=lettres[p[1]];
+            return { titre: "Choisir cos, sin ou tan", r:p[2], etapes: [
+              { dit: "On connaît (ou on cherche) "+p[0]+" et "+p[1]+".", lignes: [p[0]+" et "+p[1]] },
+              { dit: "On les écrit avec une lettre : A pour adjacent, O pour opposé, H pour hypoténuse.", lignes: ["→ [["+l1+"]] et [["+l2+"]]"] },
+              { dit: "On cherche le mot de CAH SOH TOA qui contient ces deux lettres.", lignes: [["CAH","SOH","TOA"].map(function(m){return m===p[3]?"[["+m+"]]":"~~"+m+"~~"}).join("   ")] },
+              { dit: "Astuce : le côté qu’on ne connaît pas et qu’on ne cherche pas ne sert à rien.", lignes: ["!!On oublie le 3e côté!!"] },
+              { dit: p[3]+" : on utilise "+p[2]+".", lignes: [p[3]+" → {{"+p[2]+"}}"] } ] };
+          },
           gen: function(h){
             var paires=[["le côté adjacent","l’hypoténuse","cos"],["le côté opposé","l’hypoténuse","sin"],["le côté opposé","le côté adjacent","tan"]];
             var p=h.choix(paires),sw=h.choix([true,false]);
@@ -71,6 +123,21 @@
                      correction: "CAH : cos = adjacent ÷ hypoténuse ; SOH : sin = opposé ÷ hypoténuse ; TOA : tan = opposé ÷ adjacent. Ici : "+p[2]+"." };
           } },
         { nom: "Vrai ou faux ?",
+          tuto: function(h){
+            var tr=h.choix([[3,4,5],[5,12,13],[8,15,17],[7,24,25]]),k=h.choix([1,2]),o=tr[0]*k,a=tr[1]*k,y=tr[2]*k;
+            var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2];
+            var c=h.choix([["Le cosinus d’un angle aigu est toujours compris entre 0 et 1.","vrai","cos = adjacent ÷ hypoténuse, et l’hypoténuse est le plus grand côté."],
+                           ["Le sinus d’un angle aigu peut valoir 1,3.","faux","sin = opposé ÷ hypoténuse, et l’hypoténuse est le plus grand côté : sin < 1."],
+                           ["La tangente d’un angle aigu peut être plus grande que 1.","vrai","tan = opposé ÷ adjacent : si l’opposé est plus long, tan > 1."],
+                           ["On peut utiliser la trigonométrie dans n’importe quel triangle.","faux","Seulement dans un triangle rectangle."]]);
+            return { titre: "Vrai ou faux en trigonométrie", r:c[1], etapes: [
+              { dit: "La trigonométrie, c’est seulement dans un triangle rectangle.", svg: figT(L,{ab:[COUL.adj,a],ac:[COUL.opp,o],bc:[COUL.hyp,y]}), lignes: [A+B+C+" rectangle en "+A] },
+              { dit: "L’hypoténuse est le plus grand côté : "+y+" est plus grand que "+a+" et "+o+".", lignes: ["hypoténuse = [["+y+"]]"] },
+              { dit: "cos et sin divisent par l’hypoténuse : ils sont entre 0 et 1.", lignes: ["cos("+B+"̂) = "+F(a,y)+eg(a/y)+n(arr(a/y,4))+"   sin("+B+"̂) = "+F(o,y)+eg(o/y)+n(arr(o/y,4))] },
+              { dit: "tan divise l’opposé par l’adjacent : elle peut dépasser 1.", lignes: ["tan("+C+"̂) = "+F(a,o)+eg(a/o)+n(arr(a/o,4))+" !!> 1!!"] },
+              { dit: "On lit l’affirmation : « "+c[0]+" »", lignes: ["« "+c[0]+" »"] },
+              { dit: c[2], lignes: ["C’est {{"+c[1]+"}}."] } ] };
+          },
           gen: function(h){
             var c=h.choix([["Le cosinus d’un angle aigu est toujours compris entre 0 et 1.","vrai","C’est un côté divisé par l’hypoténuse, qui est le plus grand côté."],
                            ["Le sinus d’un angle aigu peut valoir 1,3.","faux","sin = opposé ÷ hypoténuse, et l’hypoténuse est le plus grand côté : sin < 1."],
@@ -82,6 +149,18 @@
 
       { groupe: "Calculer", nom: "Calculer une longueur", image: "? cm", types: [
         { nom: "Écrire le calcul",
+          tuto: function(h){
+            var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([25,30,35,40,50,55,60]),hyp=h.rnd(5,15),t=h.choix(["cos","sin"]);
+            var cherche=t==="cos"?A+B:A+C,bon=n(hyp)+" × "+t+"("+ang+"°)",c={bc:[COUL.hyp,hyp+" cm"]};
+            if(t==="cos")c.ab=[COUL.adj,"?"];else c.ac=[COUL.opp,"?"];
+            return { titre: "Écrire le calcul d’une longueur", r:bon, etapes: [
+              { dit: "On connaît l’hypoténuse "+B+C+" et l’angle "+B+"̂. On cherche "+cherche+".", svg: figT(L,c,ang+"°"), lignes: [B+C+" = "+hyp+" cm ; "+B+"̂ = "+ang+"°"] },
+              { dit: cherche+" est le côté "+(t==="cos"?"adjacent":"opposé")+" à "+B+"̂. Avec l’hypoténuse, on utilise "+t+".", lignes: [(t==="cos"?"A et H → CAH":"O et H → SOH")+" → [["+t+"]]"] },
+              { dit: "On écrit la formule avec les longueurs.", lignes: [t+"("+ang+"°) = "+F(cherche,hyp)] },
+              { dit: "Pour trouver "+cherche+", on multiplie les deux côtés par "+hyp+".", lignes: [cherche+" = "+hyp+" × "+t+"("+ang+"°)"] },
+              { dit: "Piège : on ne divise pas ! L’inconnue est en haut de la fraction, donc on multiplie.", lignes: ["!!Inconnue en haut → on multiplie!!"] },
+              { dit: "Le calcul est "+hyp+" fois "+t+" de "+ang+" degrés.", lignes: [cherche+" = {{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([25,30,35,40,50,55,60]),hyp=h.rnd(5,15),t=h.choix(["cos","sin"]);
             var cherche=t==="cos"?A+B:A+C;
@@ -91,6 +170,18 @@
                      correction: t+"("+B+"̂) = "+F(cherche,B+C)+" donc "+cherche+" = "+B+C+" × "+t+"("+ang+"°) = "+bon+"." };
           } },
         { nom: "Calculer au dixième",
+          tuto: function(h){
+            var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([20,25,30,35,40,50,55,60,65]),hyp=h.rnd(5,15),t=h.choix(["cos","sin"]);
+            var f=t==="cos"?Math.cos:Math.sin,x=hyp*f(rad(ang)),v=arr(x,1),cherche=t==="cos"?A+B:A+C,c={bc:[COUL.hyp,hyp+" cm"]};
+            if(t==="cos")c.ab=[COUL.adj,"?"];else c.ac=[COUL.opp,"?"];
+            return { titre: "Calculer une longueur au dixième", r:v, etapes: [
+              { dit: "On connaît "+B+C+" = "+hyp+" cm et "+B+"̂ = "+ang+"°. On cherche "+cherche+".", svg: figT(L,c,ang+"°"), lignes: [cherche+" = ?"] },
+              { dit: cherche+" est "+(t==="cos"?"adjacent":"opposé")+" à "+B+"̂, "+B+C+" est l’hypoténuse : on utilise "+t+".", lignes: [t+"("+B+"̂) = "+F(cherche,B+C)+" donc "+t+"("+ang+"°) = "+F(cherche,hyp)] },
+              { dit: "L’inconnue est en haut : on multiplie.", lignes: [cherche+" = [["+hyp+" × "+t+"("+ang+"°)]]"] },
+              { dit: "À la calculatrice : "+hyp+" × "+t+"("+ang+") ≈ "+c4(x)+".", lignes: [cherche+" ≈ "+c4(x)] },
+              { dit: "Piège : la calculatrice doit être en degrés (mode DEG), sinon le résultat est faux.", lignes: ["!!Mode DEG sur la calculatrice!!"] },
+              { dit: "On arrondit au dixième : "+cherche+" ≈ "+n(v)+" cm.", lignes: [cherche+" ≈ {{"+n(v)+" cm}}"] } ] };
+          },
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([20,25,30,35,40,50,55,60,65]),hyp=h.rnd(5,15),t=h.choix(["cos","sin"]);
             var f=t==="cos"?Math.cos:Math.sin,v=arr(hyp*f(rad(ang)),1),cherche=t==="cos"?A+B:A+C,autre=arr(hyp*(t==="cos"?Math.sin:Math.cos)(rad(ang)),1);
@@ -99,6 +190,16 @@
                      correction: cherche+" = "+hyp+" × "+t+"("+ang+"°) ≈ "+n(v)+" cm." };
           } },
         { nom: "Avec la tangente",
+          tuto: function(h){
+            var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([20,25,30,35,40,45,50,55]),ab=h.rnd(4,12),x=ab*Math.tan(rad(ang)),v=arr(x,1);
+            return { titre: "Calculer une longueur avec la tangente", r:v, etapes: [
+              { dit: "On connaît "+A+B+" = "+ab+" cm et "+B+"̂ = "+ang+"°. On cherche "+A+C+".", svg: figT(L,{ab:[COUL.adj,ab+" cm"],ac:[COUL.opp,"?"]},ang+"°"), lignes: [A+C+" = ?"] },
+              { dit: "Pour "+B+"̂, "+A+B+" est adjacent et "+A+C+" est opposé. Pas d’hypoténuse : c’est TOA.", lignes: ["O et A → TOA → [[tan]]"] },
+              { dit: "On écrit la formule avec les longueurs.", lignes: ["tan("+B+"̂) = "+F(A+C,A+B)+" donc tan("+ang+"°) = "+F(A+C,ab)] },
+              { dit: "L’inconnue est en haut : on multiplie par "+ab+".", lignes: [A+C+" = "+ab+" × tan("+ang+"°) ≈ "+c4(x)] },
+              { dit: "Piège : l’hypoténuse ne sert pas ici. On n’utilise ni cos ni sin.", lignes: ["!!Pas d’hypoténuse → tan!!"] },
+              { dit: "Au dixième près, "+A+C+" mesure environ "+n(v)+" cm.", lignes: [A+C+" ≈ {{"+n(v)+" cm}}"] } ] };
+          },
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([20,25,30,35,40,45,50,55]),ab=h.rnd(4,12),v=arr(ab*Math.tan(rad(ang)),1);
             return { q: A+B+C+" est rectangle en "+A+", "+A+B+" = "+ab+" cm, "+B+"̂ = "+ang+"°. Calcule "+A+C+" au dixième près."+(FLASH.CALC||"")+figure(L,{ab:ab+" cm",ang:ang+"°"}),
@@ -106,6 +207,16 @@
                      correction: "tan("+B+"̂) = "+F(A+C,A+B)+" donc "+A+C+" = "+ab+" × tan("+ang+"°) ≈ "+n(v)+" cm." };
           } },
         { nom: "L’hypoténuse",
+          tuto: function(h){
+            var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([30,35,40,50,55,60]),ab=h.rnd(4,12),x=ab/Math.cos(rad(ang)),v=arr(x,1);
+            return { titre: "Calculer l’hypoténuse", r:v, etapes: [
+              { dit: "On connaît "+A+B+" = "+ab+" cm et "+B+"̂ = "+ang+"°. On cherche l’hypoténuse "+B+C+".", svg: figT(L,{ab:[COUL.adj,ab+" cm"],bc:[COUL.hyp,"?"]},ang+"°"), lignes: [B+C+" = ?"] },
+              { dit: A+B+" est adjacent à "+B+"̂ et "+B+C+" est l’hypoténuse : CAH, on utilise cos.", lignes: ["A et H → CAH → [[cos]]"] },
+              { dit: "On écrit la formule avec les longueurs.", lignes: ["cos("+ang+"°) = "+F(ab,B+C)] },
+              { dit: "Cette fois, l’inconnue est en bas de la fraction : on divise "+ab+" par cos("+ang+"°).", lignes: [B+C+" = [["+ab+" ÷ cos("+ang+"°)]] ≈ "+c4(x)] },
+              { dit: "Piège : ne multiplie pas ! Et vérifie : l’hypoténuse est plus longue que "+A+B+".", lignes: ["!!Inconnue en bas → on divise!!", n(v)+" > "+ab+" ✓"] },
+              { dit: "Au dixième près, "+B+C+" mesure environ "+n(v)+" cm.", lignes: [B+C+" ≈ {{"+n(v)+" cm}}"] } ] };
+          },
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],ang=h.choix([30,35,40,50,55,60]),ab=h.rnd(4,12),v=arr(ab/Math.cos(rad(ang)),1);
             return { q: A+B+C+" est rectangle en "+A+", "+A+B+" = "+ab+" cm, "+B+"̂ = "+ang+"°. Calcule "+B+C+" au dixième près."+(FLASH.CALC||"")+figure(L,{ab:ab+" cm",ang:ang+"°"}),
@@ -116,6 +227,20 @@
 
       { groupe: "Calculer", nom: "Calculer un angle", image: "? °", types: [
         { nom: "Angle au degré près",
+          tuto: function(h){
+            var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],t=h.choix(["cos","sin","tan"]),a,b;
+            do{a=h.rnd(2,12);b=h.rnd(3,15);if(t!=="tan"&&a>=b){var z=a;a=b;b=z}}while(a===b||(t!=="tan"&&a>=b));
+            var deg=(t==="cos"?Math.acos(a/b):t==="sin"?Math.asin(a/b):Math.atan(a/b))*180/Math.PI,v=Math.round(deg);
+            var c=t==="cos"?{ab:[COUL.adj,a+" cm"],bc:[COUL.hyp,b+" cm"]}:t==="sin"?{ac:[COUL.opp,a+" cm"],bc:[COUL.hyp,b+" cm"]}:{ac:[COUL.opp,a+" cm"],ab:[COUL.adj,b+" cm"]};
+            var mot={cos:"A et H → CAH",sin:"O et H → SOH",tan:"O et A → TOA"}[t];
+            return { titre: "Calculer un angle", r:v, etapes: [
+              { dit: "On connaît deux côtés et on cherche l’angle "+B+"̂.", svg: figT(L,c,"?"), lignes: [B+"̂ = ?"] },
+              { dit: "Pour "+B+"̂ : "+{cos:"adjacent et hypoténuse",sin:"opposé et hypoténuse",tan:"opposé et adjacent"}[t]+". On utilise "+t+".", lignes: [mot+" → [["+t+"]]"] },
+              { dit: "On écrit la formule avec les longueurs.", lignes: [t+"("+B+"̂) = "+F(a,b)] },
+              { dit: "Pour retrouver l’angle, on utilise la touche "+t+"⁻¹ de la calculatrice.", lignes: [B+"̂ = [["+t+"⁻¹("+a+" ÷ "+b+")]] ≈ "+n(arr(deg,2))+"°"] },
+              { dit: "Piège : on tape "+t+"⁻¹ (souvent seconde ou shift puis "+t+"), pas "+t+".", lignes: ["!!Touche "+t+"⁻¹, en mode degrés!!"] },
+              { dit: "Au degré près, l’angle "+B+"̂ mesure environ "+v+"°.", lignes: [B+"̂ ≈ {{"+v+"°}}"] } ] };
+          },
           gen: function(h){
             var L=h.choix(NOMS),A=L[0],B=L[1],C=L[2],t=h.choix(["cos","sin","tan"]),a,b,v,inv;
             do{a=h.rnd(2,12);b=h.rnd(3,15);if(t!=="tan"&&a>=b){var z=a;a=b;b=z}}while(a===b||(t!=="tan"&&a>=b));
@@ -127,12 +252,30 @@
                      correction: t+"("+B+"̂) = "+F(a,b)+" donc "+B+"̂ = "+t+"⁻¹("+a+" ÷ "+b+") ≈ "+v+"° (touche "+t+"⁻¹ de la calculatrice)." };
           } },
         { nom: "Angles remarquables",
+          tuto: function(h){
+            var c=h.choix([["cos",60,"0,5"],["sin",30,"0,5"],["tan",45,"1"]]);
+            return { titre: "Les angles remarquables", r:c[1], etapes: [
+              { dit: "On sait que "+c[0]+"(x) = "+c[2]+" et on cherche l’angle aigu x.", lignes: [c[0]+"(x) = "+c[2]] },
+              { dit: "Pour passer du "+c[0]+" à l’angle, on utilise la touche "+c[0]+"⁻¹.", lignes: ["x = [["+c[0]+"⁻¹("+c[2]+")]]"] },
+              { dit: "À retenir : cos(60°) = 0,5 ; sin(30°) = 0,5 ; tan(45°) = 1.", lignes: ["cos(60°) = 0,5   sin(30°) = 0,5   tan(45°) = 1"] },
+              { dit: "Piège : cos(x) = 0,5 donne 60°, mais sin(x) = 0,5 donne 30°. Ne les mélange pas !", lignes: ["!!cos → 60° ; sin → 30°!!"] },
+              { dit: "Donc x = "+c[1]+"°.", lignes: ["x = {{"+c[1]+"°}}"] } ] };
+          },
           gen: function(h){
             var c=h.choix([["cos(x) = 0,5",60],["sin(x) = 0,5",30],["tan(x) = 1",45]]);
             return { q: "x est un angle aigu et "+c[0]+". Combien mesure x (en degrés) ?", r:c[1], pieges:[30,45,60,90].filter(function(v){return v!==c[1]}),
                      correction: "À la calculatrice : x = "+c[0].slice(0,3)+"⁻¹("+c[0].split("= ")[1]+") = "+c[1]+"°." };
           } },
         { nom: "Le troisième angle",
+          tuto: function(h){
+            var L=h.choix(NOMS),ang=h.rnd(15,75);
+            return { titre: "Le troisième angle d’un triangle rectangle", r:90-ang, etapes: [
+              { dit: L[0]+L[1]+L[2]+" est rectangle en "+L[0]+" et "+L[1]+"̂ = "+ang+"°. On cherche "+L[2]+"̂.", svg: figT(L,null,ang+"°"), lignes: [L[2]+"̂ = ?"] },
+              { dit: "Dans un triangle, la somme des trois angles vaut 180°.", lignes: [L[0]+"̂ + "+L[1]+"̂ + "+L[2]+"̂ = 180°"] },
+              { dit: "L’angle droit fait déjà 90°. Il reste 90° pour les deux angles aigus.", lignes: [L[1]+"̂ + "+L[2]+"̂ = 180° − 90° = [[90°]]"] },
+              { dit: "Piège : on enlève à 90°, pas à 180° !", lignes: ["!!~~180° − "+ang+"°~~!!"] },
+              { dit: "Donc "+L[2]+"̂ = 90° − "+ang+"° = "+(90-ang)+"°.", lignes: [L[2]+"̂ = 90° − "+ang+"° = {{"+(90-ang)+"°}}"] } ] };
+          },
           gen: function(h){
             var L=h.choix(NOMS),ang=h.rnd(15,75);
             return { q: L[0]+L[1]+L[2]+" est rectangle en "+L[0]+" et "+L[1]+"̂ = "+ang+"°. Combien mesure "+L[2]+"̂ ?", r:90-ang, pieges:[180-ang,ang,90+ang],

@@ -14,6 +14,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/interactif.js"></script>
 <script>
 (function(){
@@ -23,6 +24,10 @@
   function tri(l){return l.slice().sort(function(x,y){return x-y})}
   function somme(l){return l.reduce(function(a,b){return a+b},0)}
   function table(l1,l2,t1,t2){return '<table class="tab-prop"><tr><th>'+t1+'</th>'+l1.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr><tr><th>'+t2+'</th>'+l2.map(function(x){return '<td>'+x+'</td>'}).join("")+'</tr></table>'}
+  // tuto : série rangée en cases, les cases d'indice i et j surlignées
+  function boites(t,i,j){var n=t.length,w=Math.min(40,300/n),x0=(320-w*n)/2,s='<svg viewBox="0 0 320 56">';
+    t.forEach(function(x,k){var on=k===i||k===j;s+='<rect x="'+(x0+k*w+2)+'" y="6" width="'+(w-4)+'" height="30" rx="5" fill="'+(on?'#fbbf24':'#3b4a7a')+'"/><text x="'+(x0+k*w+w/2)+'" y="27" font-size="15" text-anchor="middle" fill="'+(on?'#1a1a2e':'#fff')+'">'+x+'</text><text x="'+(x0+k*w+w/2)+'" y="51" font-size="10" text-anchor="middle" fill="#aab">'+(k?(k+1)+'e':'1re')+'</text>'});
+    return s+'</svg>'}
   var PRENOMS=["Alice","Karim","Sulyvan","Inès","Tom","Clara","Léo","Maëlys","Noah","Jade"];
 
   FLASH.chapitre({
@@ -38,6 +43,16 @@
 
       { groupe: "Étendue, médiane et moyenne", nom: "Étendue", image: "max − min", types: [
         { nom: "Calculer l’étendue",
+          tuto: function(h){
+            var l,mx,mn;do{l=serie(h,7,3,19);mx=Math.max.apply(null,l);mn=Math.min.apply(null,l)}while(mx-mn<4);
+            var p=h.choix(PRENOMS),marque=l.map(function(x){return x===mx||x===mn?"[["+x+"]]":x}).join(" ; ");
+            return { titre: "Calculer l’étendue", r:mx-mn, etapes: [
+              { dit: "L’étendue mesure l’écart entre la plus grande et la plus petite valeur.", lignes: ["Étendue = [[plus grande]] − [[plus petite]]"] },
+              { dit: "Voici les notes de "+p+".", lignes: ["Notes : "+l.join(" ; ")] },
+              { dit: "On repère la plus grande valeur, "+mx+", et la plus petite, "+mn+".", lignes: [marque, "Max = "+mx+" ; min = "+mn] },
+              { dit: "Piège : on ne fait pas la dernière moins la première valeur.", lignes: ["!!Pas « dernière − première » : max − min!!"] },
+              { dit: "On soustrait : "+mx+" − "+mn+" = "+(mx-mn)+". L’étendue est "+(mx-mn)+".", lignes: ["Étendue = "+mx+" − "+mn+" = {{"+(mx-mn)+"}}"] } ] };
+          },
           gen: function(h){
             var l=serie(h,h.rnd(6,9),2,20),mx=Math.max.apply(null,l),mn=Math.min.apply(null,l);
             if(mx===mn)l[0]=mn===20?2:20,mx=Math.max.apply(null,l),mn=Math.min.apply(null,l);
@@ -45,6 +60,17 @@
                      correction: "Étendue = plus grande valeur − plus petite valeur = "+mx+" − "+mn+" = "+(mx-mn)+"." };
           } },
         { nom: "Comparer deux étendues",
+          tuto: function(h){
+            var a,b,ea,eb;do{a=serie(h,5,7,15);b=serie(h,5,3,19);ea=Math.max.apply(null,a)-Math.min.apply(null,a);eb=Math.max.apply(null,b)-Math.min.apply(null,b)}while(ea===eb);
+            var p=O.melange(PRENOMS).slice(0,2),bon=ea<eb?p[0]:p[1];
+            return { titre: "Comparer deux étendues", r:bon, etapes: [
+              { dit: "Plus l’étendue est petite, plus les valeurs sont regroupées : elles sont plus régulières.", lignes: ["Petite étendue → notes [[régulières]]"] },
+              { dit: "Voici les notes de "+p[0]+" et de "+p[1]+".", lignes: [p[0]+" : "+a.join(" ; "), p[1]+" : "+b.join(" ; ")] },
+              { dit: "Étendue de "+p[0]+" : "+Math.max.apply(null,a)+" − "+Math.min.apply(null,a)+" = "+ea+".", lignes: [p[0]+" : "+Math.max.apply(null,a)+" − "+Math.min.apply(null,a)+" = [["+ea+"]]"] },
+              { dit: "Étendue de "+p[1]+" : "+Math.max.apply(null,b)+" − "+Math.min.apply(null,b)+" = "+eb+".", lignes: [p[1]+" : "+Math.max.apply(null,b)+" − "+Math.min.apply(null,b)+" = [["+eb+"]]"] },
+              { dit: "Piège : on ne regarde pas qui a la meilleure note, ni la moyenne.", lignes: ["!!Régulier ≠ meilleur : on compare les étendues!!"] },
+              { dit: Math.min(ea,eb)+" est plus petit que "+Math.max(ea,eb)+" : ce sont les notes de "+bon+" les plus régulières.", lignes: [Math.min(ea,eb)+" < "+Math.max(ea,eb)+" → {{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var a=serie(h,6,6,16),b=serie(h,6,2,20),ea=Math.max.apply(null,a)-Math.min.apply(null,a),eb=Math.max.apply(null,b)-Math.min.apply(null,b);
             if(ea===eb)return this.gen(h);
@@ -56,12 +82,32 @@
 
       { groupe: "Étendue, médiane et moyenne", nom: "Médiane", image: "Me", types: [
         { nom: "Médiane (effectif impair)",
+          tuto: function(h){
+            var k=h.choix([5,7]),l=serie(h,k,2,20),t=tri(l),i=(k-1)/2,me=t[i];
+            return { titre: "Médiane d’une série (effectif impair)", r:me, etapes: [
+              { dit: "La médiane partage la série rangée en deux groupes de même effectif.", lignes: ["Médiane = valeur du [[milieu]] de la série rangée"] },
+              { dit: "Voici la série. D’abord, on la range dans l’ordre croissant.", lignes: ["Série : "+l.join(" ; "), "Rangée : "+t.join(" ; ")], svg: boites(t,-1) },
+              { dit: "Il y a "+k+" valeurs. On calcule ("+k+" + 1) ÷ 2 = "+(i+1)+" : la médiane est la "+(i+1)+"e valeur.", lignes: ["("+k+" + 1) ÷ 2 = [["+(i+1)+"]] → "+(i+1)+"e valeur"] },
+              { dit: "On compte jusqu’à la "+(i+1)+"e valeur : il en reste "+i+" de chaque côté.", lignes: [t.map(function(x,j){return j===i?"[["+x+"]]":x}).join(" ; ")], svg: boites(t,i) },
+              { dit: "Piège : il faut ranger la série avant de prendre le milieu.", lignes: ["!!Toujours ranger d’abord !!"] },
+              { dit: "La médiane de cette série est "+me+".", lignes: ["Médiane = {{"+me+"}}"] } ] };
+          },
           gen: function(h){
             var l=serie(h,h.choix([5,7,9]),2,20),t=tri(l),me=t[(t.length-1)/2];
             return { q: "Quelle est la médiane de cette série ?"+FLASH.serieTri(l), r:me, pieges:[l[(l.length-1)/2],Math.round(somme(l)/l.length),t[(t.length+1)/2]].filter(function(x){return x!==me}),
                      correction: "On range dans l’ordre croissant : "+t.join(" ; ")+". Il y a "+t.length+" valeurs : la médiane est la "+((t.length+1)/2)+"e, c’est "+me+"." };
           } },
         { nom: "Médiane (effectif pair)",
+          tuto: function(h){
+            var k=h.choix([6,8]),l=serie(h,k,2,20),t=tri(l),a=t[k/2-1],b=t[k/2],me=(a+b)/2;
+            return { titre: "Médiane d’une série (effectif pair)", r:me, etapes: [
+              { dit: "La médiane partage la série rangée en deux groupes de même effectif.", lignes: ["Médiane = valeur du [[milieu]] de la série rangée"] },
+              { dit: "On range la série dans l’ordre croissant.", lignes: ["Série : "+l.join(" ; "), "Rangée : "+t.join(" ; ")], svg: boites(t,-1) },
+              { dit: "Il y a "+k+" valeurs, un nombre pair. "+k+" ÷ 2 = "+(k/2)+" : le milieu est entre la "+(k/2)+"e et la "+(k/2+1)+"e valeur.", lignes: [k+" ÷ 2 = "+(k/2)+" → entre la "+(k/2)+"e et la "+(k/2+1)+"e"], svg: boites(t,k/2-1,k/2) },
+              { dit: "Les deux valeurs du milieu sont "+a+" et "+b+". On prend le nombre au milieu des deux.", lignes: ["Valeurs du milieu : [["+a+"]] et [["+b+"]]", "("+a+" + "+b+") ÷ 2 = "+nb(me)] },
+              { dit: "Piège : la médiane n’est pas toujours une valeur de la série.", lignes: ["!!La médiane peut ne pas être dans la série!!"] },
+              { dit: "La médiane de cette série est "+nb(me)+".", lignes: ["Médiane = {{"+nb(me)+"}}"] } ] };
+          },
           gen: function(h){
             var l=serie(h,h.choix([6,8]),2,20),t=tri(l),a=t[t.length/2-1],b=t[t.length/2],me=(a+b)/2;
             return { q: "Quelle est la médiane de cette série ?"+FLASH.serieTri(l), r:nb(me), large:false,
@@ -76,6 +122,16 @@
                      correction: "On range : "+t.join(" ; ")+". Il y a "+t.length+" valeurs : la médiane est entre la "+(t.length/2)+"e et la "+(t.length/2+1)+"e, ("+a+" + "+b+") ÷ 2 = "+nb(me)+"." };
           } },
         { nom: "Ce que dit la médiane",
+          tuto: function(h){
+            var me=h.rnd(148,162),n=h.choix([25,27,29]);
+            var bon="Au moins la moitié des élèves mesure "+me+" cm ou moins";
+            return { titre: "Ce que dit la médiane", r:bon, etapes: [
+              { dit: "Dans une classe de "+n+" élèves, la médiane des tailles est "+me+" cm. Que peut-on dire ?", lignes: ["Médiane des tailles : [["+me+" cm]]"] },
+              { dit: "La médiane partage la série rangée en deux groupes de même effectif.", svg: '<svg viewBox="0 0 320 70"><rect x="10" y="20" width="135" height="30" rx="6" fill="#60a5fa" opacity=".6"/><rect x="175" y="20" width="135" height="30" rx="6" fill="#f472b6" opacity=".6"/><line x1="160" y1="8" x2="160" y2="62" stroke="#fbbf24" stroke-width="4"/><text x="77" y="41" fill="#fff" font-size="14" text-anchor="middle">≤ '+me+'</text><text x="242" y="41" fill="#fff" font-size="14" text-anchor="middle">≥ '+me+'</text></svg>', lignes: ["Une moitié en dessous, une moitié au-dessus"] },
+              { dit: "Donc au moins la moitié des élèves mesure "+me+" cm ou moins, et au moins la moitié "+me+" cm ou plus.", lignes: ["Au moins la moitié : ≤ "+me+" cm", "Au moins la moitié : ≥ "+me+" cm"] },
+              { dit: "Piège : la médiane n’est pas la moyenne. Et la moitié ne mesure pas exactement "+me+" cm.", lignes: ["!!Médiane ≠ moyenne!!", "~~La moitié mesure exactement "+me+" cm~~"] },
+              { dit: "La bonne phrase : au moins la moitié des élèves mesure "+me+" cm ou moins.", lignes: ["{{"+bon+"}}"] } ] };
+          },
           gen: function(h){
             var me=h.rnd(10,15),bon="Au moins la moitié des élèves a "+me+" ou moins";
             var l=[bon,"La moitié des élèves a exactement "+me,"La moyenne de la classe est "+me,"Tous les élèves ont plus de "+me];
@@ -86,6 +142,17 @@
 
       { groupe: "Étendue, médiane et moyenne", nom: "Moyenne", image: "x̄", types: [
         { nom: "Moyenne simple",
+          tuto: function(h){
+            var k=h.choix([4,5]),l,s;do{l=serie(h,k,4,20);s=somme(l)}while((s*10)%k!==0);
+            var m=s/k;
+            return { titre: "Calculer une moyenne", r:m, etapes: [
+              { dit: "Pour calculer une moyenne, on additionne toutes les valeurs, puis on divise par le nombre de valeurs.", lignes: ["Moyenne = [[somme des valeurs]] ÷ [[nombre de valeurs]]"] },
+              { dit: "Voici la série : "+k+" valeurs.", lignes: ["Série : "+l.join(" ; ")] },
+              { dit: "On additionne tout : on trouve "+s+".", lignes: ["Somme : "+l.join(" + ")+" = [["+s+"]]"] },
+              { dit: "Il y a "+k+" valeurs : on divise "+s+" par "+k+".", lignes: [s+" ÷ "+k+" = "+nb(m)] },
+              { dit: "Piège : la somme n’est pas la moyenne. Il ne faut pas oublier de diviser.", lignes: ["!!Ne pas s’arrêter à la somme "+s+"!!"] },
+              { dit: "La moyenne de cette série est "+nb(m)+".", lignes: ["Moyenne = {{"+nb(m)+"}}"] } ] };
+          },
           gen: function(h){
             var k=h.choix([4,5]),l,s;do{l=serie(h,k,4,20);s=somme(l)}while((s*10)%k!==0);
             var m=s/k;
@@ -93,6 +160,18 @@
                      correction: "On additionne tout : "+l.join(" + ")+" = "+s+", puis on divise par le nombre de valeurs : "+s+" ÷ "+k+" = "+nb(m)+"." };
           } },
         { nom: "Moyenne pondérée",
+          tuto: function(h){
+            var notes,coefs,s,c;
+            do{notes=serie(h,3,6,20);coefs=[h.rnd(1,3),h.rnd(1,3),h.rnd(1,4)];s=notes[0]*coefs[0]+notes[1]*coefs[1]+notes[2]*coefs[2];c=somme(coefs)}while((s*10)%c!==0||c===3);
+            var m=s/c,p=h.choix(PRENOMS);
+            return { titre: "Moyenne pondérée (coefficients)", r:m, etapes: [
+              { dit: "Une note de coefficient 2 compte comme si on l’avait eue 2 fois.", lignes: ["Coefficient = nombre de fois où la note [[compte]]"] },
+              { dit: p+" a eu "+notes[0]+" (coef. "+coefs[0]+"), "+notes[1]+" (coef. "+coefs[1]+") et "+notes[2]+" (coef. "+coefs[2]+").", lignes: notes.map(function(x,i){return x+" (coef. "+coefs[i]+")"}) },
+              { dit: "On multiplie chaque note par son coefficient, puis on additionne : "+s+".", lignes: [notes.map(function(x,i){return x+" × "+coefs[i]}).join(" + ")+" = [["+s+"]]"] },
+              { dit: "On additionne les coefficients : "+coefs.join(" + ")+" = "+c+".", lignes: [coefs.join(" + ")+" = [["+c+"]]"] },
+              { dit: "Piège : on divise par la somme des coefficients, pas par le nombre de notes.", lignes: ["!!Diviser par "+c+", pas par 3!!"] },
+              { dit: "On divise : "+s+" ÷ "+c+" = "+nb(m)+". La moyenne est "+nb(m)+".", lignes: [s+" ÷ "+c+" = {{"+nb(m)+"}}"] } ] };
+          },
           gen: function(h){
             var notes,coefs,s,c;
             do{notes=serie(h,3,6,20);coefs=[h.rnd(1,3),h.rnd(1,3),h.rnd(1,4)];s=notes[0]*coefs[0]+notes[1]*coefs[1]+notes[2]*coefs[2];c=somme(coefs)}while((s*10)%c!==0||c===3);
@@ -102,6 +181,17 @@
                      correction: "("+notes[0]+" × "+coefs[0]+" + "+notes[1]+" × "+coefs[1]+" + "+notes[2]+" × "+coefs[2]+") ÷ ("+coefs.join(" + ")+") = "+s+" ÷ "+c+" = "+nb(m)+"." };
           } },
         { nom: "Moyenne avec un tableau d’effectifs",
+          tuto: function(h){
+            var v=[h.rnd(8,10),h.rnd(11,13),h.rnd(14,16),h.rnd(17,19)],e,s,n;
+            do{e=[h.rnd(1,5),h.rnd(2,8),h.rnd(2,8),h.rnd(1,4)];s=v[0]*e[0]+v[1]*e[1]+v[2]*e[2]+v[3]*e[3];n=somme(e)}while((s*10)%n!==0);
+            var m=s/n;
+            return { titre: "Moyenne avec un tableau d’effectifs", r:m, etapes: [
+              { dit: "Voici les notes d’un contrôle. L’effectif dit combien d’élèves ont eu chaque note.", lignes: [table(v,e,"Note","Effectif")] },
+              { dit: "On multiplie chaque note par son effectif, puis on additionne : "+s+".", lignes: [v.map(function(x,i){return x+" × "+e[i]}).join(" + ")+" = [["+s+"]]"] },
+              { dit: "On calcule l’effectif total : "+e.join(" + ")+" = "+n+" élèves.", lignes: ["Effectif total : "+e.join(" + ")+" = [["+n+"]]"] },
+              { dit: "Piège : on divise par l’effectif total, pas par le nombre de colonnes.", lignes: ["!!Diviser par "+n+", pas par 4!!"] },
+              { dit: "On divise : "+s+" ÷ "+n+" = "+nb(m)+". La moyenne de la classe est "+nb(m)+".", lignes: [s+" ÷ "+n+" = {{"+nb(m)+"}}"] } ] };
+          },
           gen: function(h){
             var v=[h.rnd(8,10),h.rnd(11,13),h.rnd(14,16),h.rnd(17,19)],e,s,n;
             do{e=[h.rnd(1,5),h.rnd(2,8),h.rnd(2,8),h.rnd(1,4)];s=v[0]*e[0]+v[1]*e[1]+v[2]*e[2]+v[3]*e[3];n=somme(e)}while((s*10)%n!==0);
@@ -114,18 +204,46 @@
 
       { groupe: "Fréquences", nom: "Fréquence et pourcentage", image: "eff / total", types: [
         { nom: "Effectif total",
+          tuto: function(h){
+            var c=["0","1","2","3"],e=[h.rnd(2,6),h.rnd(5,10),h.rnd(3,8),h.rnd(1,4)],n=somme(e);
+            return { titre: "L’effectif total", r:n, etapes: [
+              { dit: "On a demandé aux élèves leur nombre de frères et sœurs.", lignes: [table(c,e,"Frères et sœurs","Effectif")] },
+              { dit: "L’effectif total, c’est le nombre total d’élèves interrogés.", lignes: ["Effectif total = [[somme des effectifs]]"] },
+              { dit: "On additionne les effectifs : "+e.join(" + ")+" = "+n+".", lignes: [e.join(" + ")+" = [["+n+"]]"] },
+              { dit: "Piège : on n’additionne pas la ligne des valeurs, et on ne compte pas les colonnes.", lignes: ["!!On additionne la ligne « Effectif »!!"] },
+              { dit: "L’effectif total est "+n+" élèves.", lignes: ["Effectif total = {{"+n+"}}"] } ] };
+          },
           gen: function(h){
             var c=["150 à 155","155 à 160","160 à 165","165 à 170"],e=[h.rnd(1,6),h.rnd(3,9),h.rnd(3,9),h.rnd(1,6)],n=somme(e);
             return { q: "Taille des élèves d’une classe (en cm) :"+table(c,e,"Taille","Effectif")+"Quel est l’effectif total ?", r:n, pieges:[4,Math.max.apply(null,e),n-1],
                      correction: "On additionne les effectifs : "+e.join(" + ")+" = "+n+" élèves." };
           } },
         { nom: "Calculer une fréquence",
+          tuto: function(h){
+            var tot=h.choix([20,25,40,50]),e=h.rnd(2,tot/2),f=e/tot;
+            return { titre: "Calculer une fréquence", r:f, etapes: [
+              { dit: "La fréquence d’une valeur, c’est son effectif divisé par l’effectif total.", lignes: ["Fréquence = [[effectif]] ÷ [[effectif total]]"] },
+              { dit: "Dans un club de "+tot+" sportifs, "+e+" font de la natation. Quelle est la fréquence des nageurs ?", lignes: ["Effectif : "+e+" ; effectif total : "+tot] },
+              { dit: "On divise "+e+" par "+tot+".", lignes: [e+" ÷ "+tot+" = "+nb(f)] },
+              { dit: "Piège : on ne fait pas "+tot+" ÷ "+e+". Une fréquence est toujours entre 0 et 1.", lignes: ["!!0 ≤ fréquence ≤ 1!!"] },
+              { dit: "La fréquence des nageurs est "+nb(f)+".", lignes: ["Fréquence = {{"+nb(f)+"}}"] } ] };
+          },
           gen: function(h){
             var tot=h.choix([20,25,40,50]),e=h.rnd(1,tot/2),f=e/tot;
             return { q: "Dans une classe de "+tot+" élèves, "+e+" mesurent entre 155 et 160 cm. Quelle est la fréquence de ce groupe ?", r:f, pieges:[tot/e>10?0:Math.round(tot/e*100)/100,e/100,f*100].filter(function(x){return x>0&&x!==f}),
                      correction: "Fréquence = effectif ÷ effectif total = "+e+" ÷ "+tot+" = "+nb(f)+"." };
           } },
         { nom: "En pourcentage",
+          tuto: function(h){
+            var tot,p,e;do{tot=h.choix([20,25,40,50,200,500]);p=h.choix([5,10,15,20,25,30,40,60,75]);e=tot*p/100}while(e%1||e<2);
+            return { titre: "Exprimer une fréquence en pourcentage", r:p, etapes: [
+              { dit: "Pour un pourcentage, on calcule la fréquence, puis on la multiplie par 100.", lignes: ["Pourcentage = [[fréquence]] × 100"] },
+              { dit: "Sur "+nb(tot)+" spectateurs, "+nb(e)+" sont venus en vélo. Quel pourcentage cela représente-t-il ?", lignes: ["Effectif : "+nb(e)+" ; effectif total : "+nb(tot)] },
+              { dit: "Fréquence : "+nb(e)+" ÷ "+nb(tot)+" = "+nb(p/100)+".", lignes: [nb(e)+" ÷ "+nb(tot)+" = [["+nb(p/100)+"]]"] },
+              { dit: "On multiplie par 100 : "+nb(p/100)+" × 100 = "+p+".", lignes: [nb(p/100)+" × 100 = "+p] },
+              { dit: "Piège : le pourcentage n’est pas l’effectif "+nb(e)+".", lignes: ["!!Pourcentage ≠ effectif!!"] },
+              { dit: "Cela représente "+p+" % des spectateurs.", lignes: ["{{"+p+" %}}"] } ] };
+          },
           gen: function(h){
             var tot=h.choix([20,25,40,50,200,500,2000]),p=h.choix([5,10,15,20,25,30,35,40,45,60,75]),e=tot*p/100;
             if(e%1||e<2)return this.gen(h);

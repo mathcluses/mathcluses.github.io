@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script src="../../../6eme/questions-flash/commun/algebre.js"></script>
 <script>
@@ -42,7 +43,162 @@
   }
   function nature(a,b){return a===0?"constante":b===0?"linéaire":"affine"}
 
-  FLASH.chapitre({
+  // ---------- TUTOS « VIDÉO » (commun/tuto-video.js) : un par type, rattachés par leur nom ----------
+  function PX(x){return 120+26*x}function PY(y){return 120-26*y}
+  function repere(a,b,nom,extra){return droite(a,b,nom).replace(/ width="\d+"/,"").replace("</svg>",(extra||"")+"</svg>")}
+  function pt(x,y,c){return '<circle cx="'+PX(x)+'" cy="'+PY(y)+'" r="5" fill="'+(c||"#06d6a0")+'"/>'}
+  function seg(x1,y1,x2,y2,c){return '<line x1="'+PX(x1)+'" y1="'+PY(y1)+'" x2="'+PX(x2)+'" y2="'+PY(y2)+'" stroke="'+c+'" stroke-width="3"/>'}
+  function sb(b){return b<0?" − "+n(-b):" + "+n(b)}
+  var TUTOS={
+    "Quelle nature ?": function(h){
+      var t=h.rnd(0,3),a=rel(h,-9,9),b=rel(h,-9,9),f=h.choix(NOMS),e,r,ex;
+      if(t===0){e=A.lin(a,0);r="linéaire";ex="Forme [[ax]] avec a = "+n(a)+", sans nombre seul."}
+      else if(t===1){e=A.lin(a,b);r="affine";ex="Forme [[ax + b]] avec a = "+n(a)+" et b = "+n(b)+"."}
+      else if(t===2){e=n(b);r="constante";ex="Pas de x : seulement le nombre [["+n(b)+"]]."}
+      else{e=A.poly([a,0,b]);r="ni affine, ni linéaire";ex="Il y a un [[x²]] : ce n’est pas de la forme ax + b."}
+      return { titre:"Reconnaître la nature d’une fonction", r:r, etapes:[
+        {dit:"Trois formes à connaître.", lignes:["linéaire : [[ax]]","affine : [[ax + b]]","constante : [[b]]"]},
+        {dit:"Voici notre exemple.", lignes:[f+"(x) = "+e]},
+        {dit:"On regarde la forme de l’expression.", lignes:[ex]},
+        {dit:"Attention : une fonction linéaire est aussi affine, avec b = 0.", lignes:["!!Un x² ou un x au dénominateur : ni affine, ni linéaire!!"]},
+        {dit:t===3?"Donc "+f+" n’est ni affine, ni linéaire.":"Donc "+f+" est "+r+".", lignes:[f+"(x) = "+e+" : {{"+r+"}}"]} ] };
+    },
+    "Coefficients a et b": function(h){
+      var a=rel(h,-9,9),b=rel(h,-9,9),f=h.choix(NOMS),u=Math.abs(a)===1;
+      var e=n(b)+(a<0?" − ":" + ")+(u?"":Math.abs(a))+"x";
+      return { titre:"Trouver a et b", etapes:[
+        {dit:"Dans ax + b : a est devant x, b est le nombre seul.", lignes:["f(x) = [[a]]x + [[b]]"]},
+        {dit:"Exemple : ici, le nombre seul est écrit en premier.", lignes:[f+"(x) = "+e]},
+        {dit:"On remet dans l’ordre : le terme en x d’abord.", lignes:[f+"(x) = "+A.lin(a,b)].concat(u?["x seul, c’est "+(a<0?"−1":"1")+" × x"]:[])},
+        {dit:"Le signe devant un nombre fait partie du nombre.", lignes:["!!On garde le signe − avec le nombre!!"]},
+        {dit:"a vaut "+n(a)+" et b vaut "+n(b)+".", lignes:["{{a = "+n(a)+"}} et {{b = "+n(b)+"}}"]} ] };
+    },
+    "Proportionnalité": function(h){
+      var c=h.choix([["Le prix de l’essence à 1,80 € le litre, selon le nombre de litres.","P = 1,8x","linéaire","oui"],
+                     ["La location d’un vélo : 5 € de caution puis 2 € par heure.","P = 2x + 5","affine, mais pas linéaire","non"],
+                     ["La distance parcourue à 50 km/h, selon la durée en heures.","d = 50t","linéaire","oui"],
+                     ["Le volume d’un cube selon la longueur de son arête.","V = c³","ni affine, ni linéaire","non"],
+                     ["Le prix de cahiers à 3 € l’unité, selon le nombre de cahiers.","P = 3x","linéaire","oui"]]);
+      return { titre:"Proportionnalité et fonction linéaire", r:c[3], etapes:[
+        {dit:"Proportionnalité veut dire fonction linéaire : y = ax.", lignes:["proportionnalité ⇔ [[y = ax]]"]},
+        {dit:"Voici la situation.", lignes:[c[0]]},
+        {dit:"On écrit la formule.", lignes:[c[1]]},
+        {dit:"On reconnaît sa nature.", lignes:["C’est une fonction [["+c[2]+"]]."]},
+        {dit:"Attention : un prix de départ en plus empêche la proportionnalité.", lignes:["!!ax + b avec b ≠ 0 : pas proportionnel!!"]},
+        {dit:"Réponse : "+c[3]+".", lignes:["Proportionnalité ? {{"+c[3]+"}}"]} ] };
+    },
+    "Calculer une image": function(h){
+      var a=rel(h,-6,6),b=rel(h,-9,9),x=rel(h,-5,5),f=h.choix(NOMS),p=a*x,r=p+b;
+      return { titre:"Calculer une image", r:r, etapes:[
+        {dit:"Pour calculer "+f+"("+n(x)+"), on remplace x par "+n(x)+".", lignes:[f+"(x) = "+A.lin(a,b)]},
+        {dit:x<0?"Le nombre est négatif : on le met entre parenthèses.":"On écrit le calcul.", lignes:[f+"("+n(x)+") = "+n(a)+" × [["+np(x)+"]]"+sb(b)]},
+        {dit:"Priorité : d’abord la multiplication.", lignes:["= [["+n(p)+"]]"+sb(b)]},
+        {dit:"Puis l’addition.", lignes:["= "+n(r)]},
+        {dit:"Attention aux signes dans le produit.", lignes:["!!On multiplie avant d’ajouter ; − × − donne +!!"]},
+        {dit:"L’image de "+n(x)+" est "+n(r)+".", lignes:["{{"+f+"("+n(x)+") = "+n(r)+"}}"]} ] };
+    },
+    "Fonction linéaire : trouver a": function(h){
+      var a=rel(h,-8,8),x=h.rnd(2,6),f=h.choix(NOMS),y=a*x;
+      return { titre:"Fonction linéaire : trouver a", r:a, etapes:[
+        {dit:"Une fonction linéaire s’écrit "+f+"(x) = ax.", lignes:[f+"(x) = [[a]]x"]},
+        {dit:"On sait que "+f+"("+x+") = "+n(y)+".", lignes:["a × "+x+" = "+n(y)]},
+        {dit:"Pour trouver a, on divise l’image par "+x+".", lignes:["a = "+n(y)+" ÷ "+x+" = "+n(a)]},
+        {dit:"Piège : on divise l’image par x, pas x par l’image.", lignes:["!!a = image ÷ antécédent!!"]},
+        {dit:"On vérifie, puis on conclut : a = "+n(a)+".", lignes:[n(a)+" × "+x+" = "+n(y)+" ✓","{{a = "+n(a)+"}}"]} ] };
+    },
+    "Fonction affine : trouver a": function(h){
+      var a=rel(h,-5,5),b=rel(h,-9,9),x1=h.rnd(-3,2),x2=x1+h.rnd(1,4),f=h.choix(NOMS),y1=a*x1+b,y2=a*x2+b;
+      return { titre:"Fonction affine : trouver a", r:a, etapes:[
+        {dit:"On connaît deux images : "+f+"("+n(x1)+") = "+n(y1)+" et "+f+"("+n(x2)+") = "+n(y2)+".", lignes:[f+"("+n(x1)+") = "+n(y1)+" ; "+f+"("+n(x2)+") = "+n(y2)]},
+        {dit:"Formule : différence des images sur différence des x.", lignes:["a = "+O.frac(f+"("+n(x2)+") − "+f+"("+n(x1)+")",n(x2)+" − "+np(x1))]},
+        {dit:"On remplace par les valeurs.", lignes:["a = "+O.frac(n(y2)+" − "+np(y1),n(x2)+" − "+np(x1))]},
+        {dit:"On calcule en haut et en bas.", lignes:["a = "+O.frac("[["+n(y2-y1)+"]]","[["+n(x2-x1)+"]]")]},
+        {dit:"Piège : garder le même ordre en haut et en bas.", lignes:["!!Le 2e moins le 1er, en haut ET en bas!!"]},
+        {dit:"Le coefficient directeur est "+n(a)+".", lignes:[n(y2-y1)+" ÷ "+n(x2-x1)+" = {{"+n(a)+"}}"]} ] };
+    },
+    "Croissante ou décroissante ?": function(h){
+      var a=h.rnd(-3,3),b=rel(h,-2,2),f=h.choix(NOMS),r=a>0?"croissante":a<0?"décroissante":"constante",e=a===0?n(b):A.lin(a,b);
+      return { titre:"Sens de variation", r:r, etapes:[
+        {dit:"Le sens de variation dépend du signe de a.", lignes:["a &gt; 0 : croissante","a &lt; 0 : décroissante","a = 0 : constante"]},
+        {dit:"Voici notre fonction.", lignes:[f+"(x) = "+e]},
+        {dit:"On lit le coefficient a, devant x.", lignes:[a===0?"Pas de x : [[a = 0]]":"[[a = "+n(a)+"]] "+(a>0?"&gt; 0":"&lt; 0")]},
+        {dit:a>0?"La droite monte.":a<0?"La droite descend.":"La droite est horizontale.", lignes:[], svg:repere(a,b,f)},
+        {dit:"Attention : b ne change pas le sens de variation.", lignes:["!!Seul le signe de a compte, pas b!!"]},
+        {dit:"Donc "+f+" est "+r+".", lignes:["{{"+r+"}}"]} ] };
+    },
+    "Ordonnée à l’origine": function(h){
+      var a=h.choix([-2,-1,1,2,0.5,-0.5]),b=h.rnd(-3,3),f=h.choix(NOMS);
+      return { titre:"Lire l’ordonnée à l’origine", r:b, etapes:[
+        {dit:"L’ordonnée à l’origine b, c’est "+f+"(0).", lignes:["b = "+f+"(0)"]},
+        {dit:"On regarde où la droite coupe l’axe vertical.", lignes:[], svg:repere(a,b,f)},
+        {dit:"Elle le coupe ici, au point d’abscisse 0.", lignes:["point ( 0 ; [["+n(b)+"]] )"], svg:repere(a,b,f,pt(0,b))},
+        {dit:"Piège : on lit sur l’axe des ordonnées, pas des abscisses.", lignes:["!!Axe vertical, là où x = 0!!"]},
+        {dit:"L’ordonnée à l’origine vaut "+n(b)+".", lignes:["{{b = "+n(b)+"}}"]} ] };
+    },
+    "Coefficient directeur": function(h){
+      var a=h.choix([-3,-2,-1,1,2,3,0.5,-0.5]),b=h.rnd(-2,2),f=h.choix(NOMS),dx=a%1===0?1:2,dy=a*dx,x0=null;
+      [0,-1,1,-2,2,-3,-4].forEach(function(x){var y=a*x+b;if(x0===null&&y%1===0&&Math.abs(y)<=4&&Math.abs(y+dy)<=4&&x+dx<=4)x0=x});
+      var y0=a*x0+b,P=pt(x0,y0),H=seg(x0,y0,x0+dx,y0,"#4cc9f0"),V=seg(x0+dx,y0,x0+dx,y0+dy,"#ff9f43");
+      return { titre:"Lire le coefficient directeur", r:a, etapes:[
+        {dit:"a, c’est de combien la droite monte ou descend quand on avance de 1.", lignes:["a = déplacement vertical ÷ déplacement horizontal"]},
+        {dit:"On part d’un point de la droite bien placé sur le quadrillage.", lignes:["départ ("+n(x0)+" ; "+n(y0)+")"], svg:repere(a,b,f,P)},
+        {dit:"On avance de "+dx+" vers la droite.", lignes:["horizontal : [[+"+dx+"]]"], svg:repere(a,b,f,H+P)},
+        {dit:"Pour rejoindre la droite, on "+(dy>0?"monte":"descend")+" de "+n(Math.abs(dy))+".", lignes:["vertical : [["+(dy>0?"+":"")+n(dy)+"]]"], svg:repere(a,b,f,H+V+P)},
+        {dit:"Attention : si la droite descend, a est négatif.", lignes:["!!Descend → a &lt; 0 ; monte → a &gt; 0!!"]},
+        {dit:"Le coefficient directeur vaut "+n(a)+".", lignes:["a = "+n(dy)+" ÷ "+dx+" = {{"+n(a)+"}}"]} ] };
+    },
+    "Quelle droite ?": function(h){
+      var k=h.rnd(0,2),f=h.choix(NOMS),a,b,nat,rep;
+      if(k===0){a=h.choix([-2,-1,1,2,0.5]);b=0;nat="linéaire";rep="une droite qui passe par l’origine du repère"}
+      else if(k===1){a=0;b=rel(h,-3,3);nat="constante";rep="une droite parallèle à l’axe des abscisses"}
+      else{a=h.choix([-2,-1,1,2,0.5]);b=rel(h,-3,3);nat="affine";rep="une droite (qui ne passe pas forcément par l’origine)"}
+      return { titre:"Représentation d’une fonction "+nat, r:rep, etapes:[
+        {dit:"Une fonction affine est toujours représentée par une droite.", lignes:["affine : une [[droite]]"]},
+        {dit:"Linéaire : f(0) = 0, donc la droite passe par l’origine.", lignes:["linéaire : passe par [[(0 ; 0)]]"]},
+        {dit:"Constante : même valeur partout, donc droite horizontale.", lignes:["constante : [[horizontale]]"]},
+        {dit:"Exemple : "+f+"(x) = "+(a===0?n(b):A.lin(a,b))+", fonction "+nat+".", lignes:[f+"(x) = "+(a===0?n(b):A.lin(a,b))], svg:repere(a,b,f,b===0?pt(0,0):"")},
+        {dit:"Piège : une courbe en U, c’est x², pas une fonction affine.", lignes:["!!Courbe en U : pas affine!!"]},
+        {dit:"Fonction "+nat+" : "+rep+".", lignes:["{{"+rep+"}}"]} ] };
+    },
+    "Le point est-il sur la droite ?": function(h){
+      var a=rel(h,-5,5),b=rel(h,-9,9),x=rel(h,-5,5),f=h.choix(NOMS),oui=h.choix([true,false]),v=a*x+b,y=v+(oui?0:h.choix([-2,-1,1,2])),r=oui?"oui":"non";
+      return { titre:"Un point est-il sur la droite ?", r:r, etapes:[
+        {dit:"Méthode : on calcule l’image de l’abscisse et on compare à l’ordonnée.", lignes:["point (x ; y) sur la droite ⇔ "+f+"(x) = y"]},
+        {dit:"Exemple : le point ("+n(x)+" ; "+n(y)+") et "+f+"(x) = "+A.lin(a,b)+".", lignes:["("+n(x)+" ; "+n(y)+") ?  "+f+"(x) = "+A.lin(a,b)]},
+        {dit:"On calcule "+f+"("+n(x)+").", lignes:[f+"("+n(x)+") = "+n(a)+" × "+np(x)+sb(b)+" = [["+n(v)+"]]"]},
+        {dit:"On compare avec l’ordonnée "+n(y)+".", lignes:[n(v)+(oui?" = ":" ≠ ")+n(y)]},
+        {dit:"Piège : x est le 1er nombre du point, y le 2e.", lignes:["!!On remplace x par l’abscisse (le 1er nombre)!!"]},
+        {dit:oui?"Égalité : le point est sur la droite.":"Pas d’égalité : le point n’est pas sur la droite.", lignes:["Sur la droite ? {{"+r+"}}"]} ] };
+    },
+    "Tarif le plus avantageux": function(h){
+      var p,q,c,abo,x,tA,tB,tC,m;
+      do{p=h.choix([5,6,7]);q=p-h.rnd(1,3);c=h.choix([20,30,40]);abo=h.choix([100,120,150]);x=h.rnd(5,30);tA=p*x;tB=q*x+c;tC=abo;m=Math.min(tA,tB,tC)}
+      while([tA,tB,tC].filter(function(v){return v===m}).length>1);
+      var r=m===tA?"tarif A":m===tB?"tarif B":"tarif C";
+      return { titre:"Choisir le tarif le moins cher", r:r, etapes:[
+        {dit:"On calcule le prix de chaque tarif pour "+x+" entrées.", lignes:["A : "+p+" € l’entrée ; B : "+q+" € l’entrée + carte "+c+" € ; C : "+abo+" €"]},
+        {dit:"Tarif A : prix d’une entrée fois le nombre d’entrées.", lignes:["A : "+p+" × "+x+" = [["+tA+" €]]"]},
+        {dit:"Tarif B : on ajoute le prix de la carte.", lignes:["B : "+q+" × "+x+" + "+c+" = [["+tB+" €]]"]},
+        {dit:"Tarif C : le prix ne dépend pas du nombre d’entrées.", lignes:["C : [["+tC+" €]]"]},
+        {dit:"Piège : ne pas oublier la carte du tarif B.", lignes:["!!La carte se paie une fois, en plus des entrées!!"]},
+        {dit:"Le plus petit prix est "+m+" € : c’est le "+r+".", lignes:["Le moins cher : {{"+r+"}}"]} ] };
+    },
+    "Quelle fonction pour quel tarif ?": function(h){
+      var p=h.choix([5,6,7]),q=p-h.rnd(1,3),c=h.choix([20,30,40]),abo=h.choix([100,120,150]),t=h.choix(["A","B","C"]);
+      var F={A:n(p)+"x",B:n(q)+"x + "+c,C:String(abo)},N={A:"linéaire",B:"affine",C:"constante"};
+      return { titre:"Écrire la fonction d’un tarif", r:F[t], etapes:[
+        {dit:"x est le nombre d’entrées. On cherche le prix en fonction de x.", lignes:["A : "+p+" € l’entrée ; B : "+q+" € l’entrée + carte "+c+" € ; C : "+abo+" €"]},
+        {dit:"Tarif A : "+p+" € par entrée, donc "+p+" fois x.", lignes:["A(x) = [["+F.A+"]] (linéaire)"]},
+        {dit:"Tarif B : "+q+" € par entrée, plus la carte.", lignes:["B(x) = [["+F.B+"]] (affine)"]},
+        {dit:"Tarif C : le même prix quel que soit x.", lignes:["C(x) = [["+F.C+"]] (constante)"]},
+        {dit:"Piège : la carte s’ajoute, elle ne se multiplie pas par x.", lignes:["!!Pas "+n(c)+"x + "+q+" !!"]},
+        {dit:"Le tarif "+t+" est la fonction "+N[t]+" "+F[t]+".", lignes:["Tarif "+t+" : {{"+F[t]+"}}"]} ] };
+    }
+  };
+  function avecTutos(def){def.sections.forEach(function(s){s.types.forEach(function(t){if(TUTOS[t.nom])t.tuto=TUTOS[t.nom]})});return def}
+
+
+  FLASH.chapitre(avecTutos({
     niveau: "3e",
     titre: "Fonctions linéaires et affines",
     image: '<span class="ill-dec">ax + b</span>',
@@ -155,7 +311,7 @@
           } }
       ]}
     ]
-  });
+  }));
 })();
 </script>
 </body>
