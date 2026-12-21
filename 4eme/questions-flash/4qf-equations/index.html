@@ -67,7 +67,9 @@
       ]},
 
       { groupe: "Comprendre", nom: "Balance niveau 2 : x et 1 négatifs", nb: 5, image: BALANCE.icone("n2"), types: [
-        BALANCE.type("ax-b=c",{niveau2:true}), BALANCE.type("-x+b=c",{niveau2:true}), BALANCE.type("ax+b=-cx+d",{niveau2:true}), BALANCE.type("ax-b=cx-d",{niveau2:true})
+        BALANCE.type("ax-b=c",{niveau2:true,divNeg:true}), BALANCE.type("-x+b=c",{niveau2:true,divNeg:true}), BALANCE.type("-ax=c",{niveau2:true,divNeg:true}),
+        BALANCE.type("-ax+b=c",{niveau2:true,divNeg:true}), BALANCE.type("b-ax=c",{niveau2:true,divNeg:true}),
+        BALANCE.type("ax+b=-cx+d",{niveau2:true,divNeg:true}), BALANCE.type("ax-b=cx-d",{niveau2:true,divNeg:true})
       ]},
 
       { groupe: "Résoudre", nom: "Équations en une étape", image: "−4x = 12", types: [

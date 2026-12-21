@@ -31,11 +31,22 @@
 //  Les coefficients de x sont relatifs (x < 0 : boîtes −x). Si l'élève arrive à « −x = 3 », on ne lui demande pas
 //  x : un message l'invite à ajouter x des deux côtés (le x doit finir avec le coefficient 1). Pas de ballons ici.
 //
+//  DIVISER PAR UN NÉGATIF (option divNeg, niveau 2 en 4e et 3e ; pas en 5e, où la multiplication et la division des
+//  nombres relatifs ne sont pas encore au programme : on y garde « ajoute x des deux côtés ») : le bouton « ÷ » propose
+//  ÷ 2 … ÷ 6 et ÷ (−1) … ÷ (−5). Diviser par −1, c'est remplacer CHAQUE objet de CHAQUE plateau par son opposé
+//  (x ↔ −x, 1 ↔ −1 : les objets se retournent, face rose / face normale) ; diviser par −k, c'est retourner puis
+//  partager en k groupes, en une seule étape notée « ÷ (−3) ». Comme le partage, c'est fait sur les deux plateaux à la
+//  fois et seulement à l'équilibre : on divise les deux plateaux par le même nombre (ils restent de même masse, la
+//  balance reste horizontale). Une division qui ne tombe pas juste est refusée et expliquée. « −x = 3 » propose
+//  alors ÷ (−1) (ajouter x des deux côtés reste accepté) ; le minimum d'étapes compte aussi ce chemin
+//  (−3x + 4 = 10 : − 4 puis ÷ (−3), 2 étapes).
+//
 //  BALANCE.tache({ gauche:{x:3,u:2}, droite:{x:0,u:11}, mode })  → fonction widget(zone, termine, H) pour une question
 //                               (mode : rien = poids seulement, "ballons" = ballons pour −1, "n2" = niveau 2)
-//  BALANCE.question(a,b,c,d,mode) → question toute faite pour a x + b = c x + d (b, d entiers relatifs ; sans mode,
+//  BALANCE.question(a,b,c,d,mode,o) → question toute faite pour a x + b = c x + d (b, d entiers relatifs ; sans mode,
 //                               a, c ≥ 0 et avec un b ou un d négatif, ou une solution négative, la balance a des ballons ;
-//                               en mode "n2", a et c relatifs, objets négatifs colorés)
+//                               en mode "n2", a et c relatifs, objets négatifs colorés ; o.divNeg : division par un
+//                               négatif ; o.ecrit : l'équation telle qu'elle est écrite, ex. « 5 − 2x = 11 »)
 //  BALANCE.icone(sorte)       → petite balance pour le bouton de la partie (sorte : rien, "ballons" ou "n2")
 // ============================================================================
 (function(){
@@ -106,7 +117,14 @@
     ".bl-boutons.bl-n2 .bl-c-g{background:color-mix(in srgb,var(--paper) 88%,#818cf8)}"+
     ".bl-boutons.bl-n2 button.bl-plus b{color:#fb7185}"+
     ".bl-aide .bl-mini{display:inline-block;vertical-align:-.2em;font-weight:900;font-style:normal;color:#0b1020;background:#fb7185;border:1.5px dashed #fff1f2;border-radius:4px;padding:0 .2em;line-height:1.25;font-size:.85em}"+
-    "@media (prefers-reduced-motion:reduce){.bl-svg .bl-part,.bl-svg .bl-reste,.bl-svg .bl-arrive,.bl-svg .bl-tombe,.bl-svg .bl-eclate,.bl-svg .bl-annule,.bl-svg .bl-zero,.bl-svg .bl-fil-in{animation-duration:.01s;animation-delay:0s}"+
+    // division par un négatif : chaque objet se retourne (face normale → face rose, ou l'inverse)
+    ".bl-svg .bl-flip1{animation:bl-flip1 .24s ease-in forwards}.bl-svg .bl-flip2{animation:bl-flip2 .26s ease-out}"+
+    "@keyframes bl-flip1{to{transform:scaleX(0)}}@keyframes bl-flip2{from{transform:scaleX(0)}}"+
+    ".bl-boutons.bl-groupes.bl-dn{grid-template-columns:repeat(6,1fr);gap:.4rem .3rem}.bl-boutons.bl-groupes.bl-dn button{padding:.2rem 0}"+
+    ".bl-boutons.bl-groupes.bl-dn .bl-annuler{grid-column:auto;min-height:3.2rem;font-size:.8rem}"+
+    ".bl-boutons.bl-groupes.bl-dn button small{font-size:.95rem;color:var(--ink);font-weight:800}.bl-boutons.bl-groupes.bl-dn button b{font-size:1.2rem}"+
+    ".bl-boutons.bl-groupes button.bl-dneg{border-color:#fb7185}.bl-boutons.bl-groupes button.bl-dneg b{color:#fb7185;font-size:1.1rem}"+
+    "@media (prefers-reduced-motion:reduce){.bl-svg .bl-flip1,.bl-svg .bl-flip2{animation:none}.bl-svg .bl-part,.bl-svg .bl-reste,.bl-svg .bl-arrive,.bl-svg .bl-tombe,.bl-svg .bl-eclate,.bl-svg .bl-annule,.bl-svg .bl-zero,.bl-svg .bl-fil-in{animation-duration:.01s;animation-delay:0s}"+
       ".bl-svg .bl-barre,.bl-svg .bl-cote-g,.bl-svg .bl-cote-d{transition:none}}";
   document.head.appendChild(st);
 
@@ -122,7 +140,7 @@
   function pluriel(n,mot){return n+" "+mot+(n>1&&!/s$/.test(mot)?"s":"")}
   function nomOp(op){
     var k=op.n===1?"":op.n;
-    return op.t==="u"?"− "+op.n:op.t==="p"?"+ "+op.n:op.t==="x"?"− "+k+"x":op.t==="q"?"+ "+k+"x":"÷ "+op.n;
+    return op.t==="u"?"− "+op.n:op.t==="p"?"+ "+op.n:op.t==="x"?"− "+k+"x":op.t==="q"?"+ "+k+"x":"÷ "+(op.n<0?"("+fmt(op.n)+")":op.n);
   }
   function isole(e){                           // x seul d'un côté, que des 1 (ou −1) de l'autre → valeur de x, sinon null
     if(e.g.x===1&&e.g.u===0&&e.d.x===0)return e.d.u;
@@ -136,17 +154,35 @@
   }
   // nombre minimal d'étapes : faire disparaître les x du côté qui en a le moins (coefficients relatifs : −2x < x,
   // on ajoute alors 2x), pour que x reste avec un coefficient positif ; puis les 1 du côté des x, puis partager
-  function minimum(e){
+  // Avec la division par un négatif (divNeg), autre chemin : faire disparaître les x du côté qui en a le PLUS, les 1 de
+  // l'autre côté, puis diviser par le coefficient (négatif) qui reste : −3x + 4 = 10 → −3x = 6 → x = −2 (2 étapes).
+  function cheminA(e){
     var lo=Math.min(e.g.x,e.d.x),hi=Math.max(e.g.x,e.d.x),cX=e.g.x>e.d.x?e.g:e.d;
     return (lo!==0?1:0)+(cX.u!==0?1:0)+(hi-lo>1?1:0);
   }
+  function cheminB(e){
+    var hi=Math.max(e.g.x,e.d.x),cL=e.g.x>e.d.x?e.d:e.g;
+    return (hi!==0?1:0)+(cL.u!==0?1:0)+1;
+  }
+  function minimum(e,divNeg){return divNeg?Math.min(cheminA(e),cheminB(e)):cheminA(e)}
   // la résolution « modèle », pour la correction
-  function modele(e0){
+  function modele(e0,divNeg){
+    if(divNeg&&cheminB(e0)<cheminA(e0))return modeleNeg(e0);
     var e=copie(e0),l=[],k=Math.min(e.g.x,e.d.x);
     if(k){e.g.x-=k;e.d.x-=k;l.push("on "+(k>0?"enlève ":"ajoute ")+coef(Math.abs(k))+"x des deux côtés : "+equation(e))}
     var cX=e.g.x?e.g:e.d,cA=e.g.x?e.d:e.g;
     if(cX.u!==0){var u=cX.u;cX.u=0;cA.u-=u;l.push("on "+(u>0?"enlève "+u:"ajoute "+(-u))+" des deux côtés : "+equation(e))}
     if(cX.x>1){var a=cX.x;cX.x=1;cA.u/=a;l.push("on partage en "+a+" : "+equation(e))}
+    return l;
+  }
+  // le chemin « division par un négatif » : x gardé du côté qui en a le moins, avec un coefficient négatif
+  function modeleNeg(e0){
+    var e=copie(e0),l=[],k=Math.max(e.g.x,e.d.x);
+    if(k){e.g.x-=k;e.d.x-=k;l.push("on "+(k>0?"enlève ":"ajoute ")+coef(Math.abs(k))+"x des deux côtés : "+equation(e))}
+    var cX=e.g.x?e.g:e.d,cA=e.g.x?e.d:e.g;
+    if(cX.u!==0){var u=cX.u;cX.u=0;cA.u-=u;l.push("on "+(u>0?"enlève "+u:"ajoute "+(-u))+" des deux côtés : "+equation(e))}
+    var a=cX.x;cX.x=1;cA.u/=a;
+    l.push("on divise les deux membres par "+fmt(a)+" (chaque objet devient son opposé"+(a<-1?", puis on partage en "+(-a):"")+") : "+equation(e));
     return l;
   }
 
@@ -242,7 +278,9 @@
   // « à moitié faits » (l'opération faite sur un seul plateau, balance penchée) : pour réserver la place des objets
   // à venir et pour vérifier qu'une équation tirée reste lisible (pas trop d'objets). Coefficients relatifs : on fait
   // disparaître les x du côté qui en a le moins (−2x < x : on ajoute 2x), les 1 du côté des x, puis on partage.
-  function etatsChemins(e0){
+  // Avec divNeg, on ajoute le chemin « division par un négatif » (x du côté qui en a le moins) : le retournement ne
+  // change pas le nombre d'objets, seul l'état final (après partage) est à ajouter.
+  function etatsChemins(e0,divNeg){
     var l=[copie(e0)],cX=e0.g.x>e0.d.x?"g":"d",cA=cX==="g"?"d":"g";
     function pousser(av,ap){
       l.push({g:copie(ap).g,d:copie(av).d},{g:copie(av).g,d:copie(ap).d},copie(ap));
@@ -254,6 +292,14 @@
       if(ordre){X();U()}else{U();X()}
       var a=e[cX].x;                                 // partager : l'état final
       if(a>1&&e[cA].u%a===0){e[cX].x=1;e[cA].u/=a;l.push(copie(e))}
+    });
+    if(divNeg)[0,1].forEach(function(ordre){
+      var cL=cA,cH=cX,e=copie(e0),k=Math.max(e.g.x,e.d.x);
+      function X(){if(!k)return;var av=copie(e);e.g.x-=k;e.d.x-=k;pousser(av,e)}
+      function U(){var u=e[cL].u;if(!u)return;var av=copie(e);e[cL].u=0;e[cH].u-=u;pousser(av,e)}
+      if(ordre){X();U()}else{U();X()}
+      var a=e[cL].x;
+      if(a<0&&e[cH].u%a===0){e[cL].x=1;e[cH].u/=a;l.push(copie(e))}
     });
     return l;
   }
@@ -268,18 +314,20 @@
   function tache(o){
     var depart={g:{x:o.gauche.x||0,u:o.gauche.u||0},d:{x:o.droite.x||0,u:o.droite.u||0}};
     var mode=o.mode||(o.negatifs?"ballons":""),n2=mode==="n2",neg=mode!=="";   // neg : des nombres négatifs (ballons ou niveau 2)
-    var mini=minimum(depart),haut=hautPile(depart,n2);
-    if(neg)haut=Math.min.apply(null,etatsChemins(depart).map(function(s){return hautPile(s,n2)}));   // la place des objets qui viendront
+    var divNeg=n2&&!!o.divNeg,ecrit=o.ecrit||equation(depart);                 // divNeg : diviser par un négatif (4e, 3e)
+    var mini=minimum(depart,divNeg),haut=hautPile(depart,n2);
+    if(neg)haut=Math.min.apply(null,etatsChemins(depart,divNeg).map(function(s){return hautPile(s,n2)}));   // la place des objets qui viendront
     return function(zone,termine,Hf){
       Hf=Hf||FLASH.outils;
       // attente : action faite d'un seul côté, pas encore refaite en face → {t:"u"|"p"|"x"|"q", cote:"g"|"d", n:fois de ce côté,
       //   m:fois en face, av:état avant} ; null si la balance est en équilibre
-      var e,hist,occupe,attente,inclin=0,debut=Date.now(),fini=false,vus;
+      var e,hist,occupe,attente,inclin=0,debut=Date.now(),fini=false,vus,apres="";   // apres : message gardé pour la suite
       var sol=(depart.d.u-depart.g.u)/(depart.g.x-depart.d.x);      // la vraie valeur de x : masse d'une boîte x (pour l'angle)
       zone.className="widget bl";
       zone.innerHTML=(n2?'<p class="bl-aide">Les objets <b>roses</b> sont <b>négatifs</b> : <span class="bl-mini">−x</span> et <span class="bl-mini">−1</span>. '+
         '<span class="nw">x + (−x) = 0</span> et <span class="nw">1 + (−1) = 0</span> : pour en faire disparaître un, <b>ajoute</b> son opposé (+ x, + 1, ou touche-le) sur <b>un</b> plateau, '+
-        'puis fais la même chose sur l’autre, jusqu’à avoir <b>une boîte x seule</b>.</p>':
+        'puis fais la même chose sur l’autre, jusqu’à avoir <b>une boîte x seule</b>.'+
+        (divNeg?' Diviser par un <b>négatif</b> (÷) retourne chaque objet en son <b>opposé</b>.':'')+'</p>':
         neg?'<p class="bl-aide">'+MINI_BALLON+' Un <b>ballon</b> tire son plateau vers le haut : il compte pour <b>−1</b>. '+
         'Agis sur <b>un</b> plateau, puis fais la même chose sur l’autre, jusqu’à avoir <b>une boîte x seule</b>.</p>':
         '<p class="bl-aide">Enlève des objets d’<b>un</b> plateau (boutons, ou touche un objet), puis fais la même chose sur l’autre, '+
@@ -309,7 +357,7 @@
       function ecrire(){
         zE.innerHTML=hist.map(function(h,i){
           return '<span class="bl-pas">'+(h.op?'<span class="bl-op"><small>'+nomOp(h.op)+'</small>⇔</span>':'')+
-            '<span class="bl-eq'+(i===hist.length-1&&!attente?' bl-act':'')+'">'+equation(h.e)+'</span></span>';
+            '<span class="bl-eq'+(i===hist.length-1&&!attente?' bl-act':'')+'">'+(i?equation(h.e):ecrit)+'</span></span>';
         }).join("")+(attente?'<span class="bl-pas"><span class="bl-eq bl-neq">'+equation(e).replace(" = "," ≠ ")+'</span></span>':'');
         zone.querySelector(".bl-compte").textContent="Étapes : "+etapes();
       }
@@ -332,16 +380,26 @@
         else (neg?[["u","− 1","moins1"],["p","+ 1","plus1"],["x","− x","moinsx"]]:[["u","− 1","moins1"],["x","− x","moinsx"]]).forEach(function(r){
           ["g","d"].forEach(function(c){b1(r,c)});
         });
-        zB.appendChild(bouton('<b>÷</b><small>partager en groupes</small>',"bl-partager"+(attente?" bl-bloque":""),function(){
+        zB.appendChild(bouton('<b>÷</b><small>'+(divNeg?"diviser les deux plateaux":"partager en groupes")+'</small>',"bl-partager"+(attente?" bl-bloque":""),function(){
           if(attente){rappel(true);return}groupes()}));
         zB.appendChild(bouton('<b>↺</b><small>recommencer</small>',"bl-sec bl-recommencer",function(){init();message("On recommence depuis le début.","ok")}));
         if(attente)zB.appendChild(bouton('<b>↶ Annuler</b><small>'+(OPS[attente.t].s>0?"reprendre ce que j’ai ajouté ":neg&&(attente.t==="u"||n2)?"défaire ce que j’ai fait ":"remettre ce que j’ai enlevé ")+COTE[attente.cote]+'</small>',"bl-annuler-op",annuler));
       }
       function groupes(){
         message("");
-        zB.className="bl-boutons bl-groupes";zB.innerHTML="<p>Partager chaque plateau en combien de groupes égaux ?</p>";
-        [2,3,4,5,6].forEach(function(n){zB.appendChild(bouton("<b>"+n+"</b>","bl-n"+n,function(){boutons();partager(n)}))});
-        zB.appendChild(bouton("Annuler","bl-sec bl-annuler",boutons));
+        zB.className="bl-boutons bl-groupes";
+        zB.innerHTML=divNeg?"<p>Diviser <b>les deux plateaux</b> par le même nombre : par 2, 3… on partage en groupes égaux ; "+
+          "par un nombre <b>négatif</b>, chaque objet devient aussi son <b>opposé</b> (<span class=\"nw\">x ↔ −x</span>, <span class=\"nw\">1 ↔ −1</span>).</p>":
+          "<p>Partager chaque plateau en combien de groupes égaux ?</p>";
+        [2,3,4,5,6].forEach(function(n){zB.appendChild(bouton(divNeg?"<small>÷</small><b>"+n+"</b>":"<b>"+n+"</b>","bl-n"+n,function(){boutons();partager(n)}))});
+        if(divNeg){                                    // 6 colonnes : ÷ 2 … ÷ 6, Annuler, puis ÷ (−1) … ÷ (−6)
+          zB.classList.add("bl-dn");
+          zB.appendChild(bouton("Annuler","bl-sec bl-annuler",boutons));
+          [-1,-2,-3,-4,-5,-6].forEach(function(n){
+            zB.appendChild(bouton("<small>÷</small><b>("+fmt(n)+")</b>","bl-dneg bl-n"+n,function(){boutons();partager(n)}));
+          });
+        }
+        else zB.appendChild(bouton("Annuler","bl-sec bl-annuler",boutons));
       }
       // toucher un objet sur un plateau = l'enlever de ce plateau ; toucher un objet négatif (ballon, −1, −x) = lui
       // ajouter son opposé (+ 1, + x) : les deux s'annulent
@@ -428,49 +486,69 @@
         var v=isole(e);
         if(v!==null){valeur(v);return}
         var c=n2&&opposeSeul(e);
-        if(c)message("Il reste <b>−x</b> seul "+COTE[c]+" : c’est l’<b>opposé</b> de x, pas x ! "+
+        if(c&&divNeg)message("Il reste <b>−x</b> seul "+COTE[c]+" : c’est l’<b>opposé</b> de x, pas x ! "+
+          "Divise les deux plateaux par <b>−1</b> (÷, puis ÷ (−1)) : chaque objet devient son opposé, et tu auras x. "+
+          "(Tu peux aussi ajouter x des deux côtés.)","ok");
+        else if(c)message("Il reste <b>−x</b> seul "+COTE[c]+" : c’est l’<b>opposé</b> de x, pas x ! "+
           "Pour avoir x, ajoute x d’un côté puis de l’autre (+ x), puis continue.","ok");
       }
 
       // partager : des deux côtés à la fois (balance en équilibre seulement). Partager un seul plateau en n groupes
       // n'a pas de sens sur la balance : c'est la comparaison des deux plateaux (chaque groupe de gauche pèse autant
       // qu'un groupe de droite) qui permet de n'en garder qu'un de chaque côté.
+      // n < 0 (divNeg) : diviser par −k = remplacer chaque objet des deux plateaux par son opposé (x ↔ −x, 1 ↔ −1 :
+      // les deux plateaux restent de même masse, la balance reste horizontale), puis partager en k groupes. Une seule
+      // étape, notée « ÷ (−k) », et comme le partage, seulement à l'équilibre et sur les deux plateaux à la fois : on
+      // divise les deux plateaux par le même nombre.
       function partager(n){
-        var g=e.g,d=e.d,av=copie(e),marques={g:{},d:{}};
-        ["x","u","b","y","m"].forEach(function(z){marques.g[z]={};marques.d[z]={}});
-        var pas=[g.x,g.u,d.x,d.u].filter(function(v){return v%n!==0});
+        var g=e.g,d=e.d,av=copie(e),k=Math.abs(n),dn=n<0?"diviser par "+fmt(n)+" : on ne peut pas partager ":"partager ";
+        var pas=[g.x,g.u,d.x,d.u].filter(function(v){return v%k!==0});
         if(pas.length){
           var lq=[];
           [["à gauche",g],["à droite",d]].forEach(function(c){
             var x=c[1].x,u=c[1].u;
-            if(x%n)lq.push((x<0?(-x)+" boîte"+(x<-1?"s":"")+" −x":pluriel(x,"boîte"))+" "+c[0]);
-            if(u%n)lq.push((u<0?(n2?(-u)+" poids −1":pluriel(-u,"ballon")):pluriel(u,"poids"))+" "+c[0]);
+            if(x%k)lq.push((x<0?(-x)+" boîte"+(x<-1?"s":"")+" −x":pluriel(x,"boîte"))+" "+c[0]);
+            if(u%k)lq.push((u<0?(n2?(-u)+" poids −1":pluriel(-u,"ballon")):pluriel(u,"poids"))+" "+c[0]);
           });
-          message("On ne peut pas partager "+lq.join(" et ")+" en "+n+" groupes égaux.");
+          message("On ne peut pas "+dn+lq.join(" et ")+" en "+k+" groupes égaux."+
+            (n<0?" Essaie un autre nombre (le coefficient de x, par exemple).":""));
           return;
         }
-        message("");
-        ["g","d"].forEach(function(c){["x","u"].forEach(function(k){
-          var tot=av[c][k],kk=k;
-          if(tot<0){tot=-tot;kk=k==="x"?"y":n2?"m":"b"}                       // des objets négatifs
-          var garde=tot/n;
-          for(var i=0;i<tot;i++)marques[c][kk][i]=i<garde?"bl-reste":"bl-part";
+        var op2={g:{x:-g.x,u:-g.u},d:{x:-d.x,u:-d.u}};                      // les opposés (si n < 0)
+        var mid=n<0?op2:av;                                                  // ce qu'on partage ensuite
+        function vide(){var m={g:{},d:{}};["x","u","b","y","m"].forEach(function(z){m.g[z]={};m.d[z]={}});return m}
+        function cles(c,k0,v){return v<0?(k0==="x"?"y":n2?"m":"b"):k0}       // la clé des objets dessinés
+        function toutes(et,cls){var m=vide();["g","d"].forEach(function(c){["x","u"].forEach(function(k0){
+          var v=et[c][k0];for(var i=0;i<Math.abs(v);i++)m[c][cles(c,k0,v)][i]=cls})});return m}
+        var marques=vide();
+        ["g","d"].forEach(function(c){["x","u"].forEach(function(k0){
+          var v=mid[c][k0],tot=Math.abs(v),garde=tot/k;
+          for(var i=0;i<tot;i++)marques[c][cles(c,k0,v)][i]=i<garde?"bl-reste":"bl-part";
         })});
-        g.x/=n;g.u/=n;d.x/=n;d.u/=n;
+        g.x=mid.g.x/k;g.u=mid.g.u/k;d.x=mid.d.x/k;d.u=mid.d.u/k;
         hist.push({op:{t:"d",n:n},e:copie(e)});
-        // animation : les objets enlevés s'envolent, puis la balance se redessine
+        if(n<0)message(apres=(vus.dneg?"":'<span class="bl-note">Diviser par un négatif : on divise les deux plateaux par le même nombre, '+
+          'donc chaque objet des <b>deux</b> plateaux devient son opposé (<span class="nw">x ↔ −x</span>, <span class="nw">1 ↔ −1</span>)'+(k>1?", puis on partage en "+k+" groupes":"")+'.</span>')+
+          "Les deux plateaux sont divisés par "+fmt(n)+" : la balance reste en équilibre. ✓ ","ok");
+        else message(apres="");
+        vus.dneg=vus.dneg||n<0;
+        // animation : (n < 0) les objets se retournent, puis les objets enlevés s'envolent, puis la balance se redessine
         occupe=true;
-        var sv=e;e=av;dessiner(marques);e=sv;ecrire();
-        setTimeout(function(){
-          occupe=false;
-          dessiner();
-          fin();
-        },560);
+        var calme=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var sv=e,suite=[];
+        if(n<0&&!calme)suite.push([av,toutes(av,"bl-flip1"),240],[op2,toutes(op2,"bl-flip2"),k>1?300:280]);
+        if(k>1)suite.push([mid,marques,560]);
+        ecrire();
+        (function pas(i){
+          if(i>=suite.length){e=sv;occupe=false;dessiner();fin();return}
+          e=suite[i][0];dessiner(suite[i][1]);e=sv;
+          setTimeout(function(){pas(i+1)},suite[i][2]);
+        })(0);
       }
 
       // x est seul : l'élève choisit sa valeur
       function valeur(v){
-        message("La boîte x est seule sur son plateau : <b>x = ?</b>","ok");
+        message((apres||"")+"La boîte x est seule sur son plateau : <b>x = ?</b>","ok");apres="";
         var cand=(neg?[v+1,v-1,-v,v+2,v-2,depart.g.u,depart.d.u,depart.g.u+depart.d.u,v*2,v+3]:
                   [v+1,v-1,v+2,v-2,depart.g.u,depart.d.u,Math.abs(depart.d.u-depart.g.u),v*2,v+3])
           .filter(function(c,i,l){return (neg?c!==0:c>0)&&c!==v&&l.indexOf(c)===i});
@@ -480,8 +558,8 @@
           zB.appendChild(bouton(fmt(p),"",function(b){
             fini=true;zB.className+=" repondu";
             [].forEach.call(zB.children,function(c,i){if(props[i]===v)c.className="bon";else if(c===b)c.className="faux"});
-            var ok=p===v,n=etapes(),corr=modele(depart);
-            var verif="Vérification : "+equation(depart).replace(/(\d*)x/g,function(m0,k){return (k?k+" × ":"")+(v<0?"("+fmt(v)+")":v)})+" ("+
+            var ok=p===v,n=etapes(),corr=modele(depart,divNeg);
+            var verif="Vérification : "+ecrit.replace(/(\d*)x/g,function(m0,k){return (k?k+" × ":"")+(v<0?"("+fmt(v)+")":v)})+" ("+
               fmt(depart.g.x*v+depart.g.u)+" = "+fmt(depart.d.x*v+depart.d.u)+").";
             var texte="on "+corr.join(", puis ").replace(/^on /,"")+". "+verif,Texte="O"+texte.slice(1);
             var fv=fmt(v),fp=fmt(p);
@@ -495,7 +573,7 @@
       }
 
       function init(){
-        e=copie(depart);hist=[{op:null,e:copie(e)}];occupe=false;attente=null;vus={};
+        e=copie(depart);hist=[{op:null,e:copie(e)}];occupe=false;attente=null;vus={};apres="";
         message("");dessiner();reincliner();ecrire();boutons();
       }
       init();
@@ -508,12 +586,13 @@
   }
 
   // question toute faite : a x + b = c x + d
-  function question(a,b,c,d,mode){
-    var e={g:{x:a,u:b},d:{x:c,u:d}},v=(d-b)/(a-c),eq=equation(e),l=modele(e);
+  function question(a,b,c,d,mode,o){
+    o=o||{};
+    var dn=mode==="n2"&&!!o.divNeg,e={g:{x:a,u:b},d:{x:c,u:d}},v=(d-b)/(a-c),eq=o.ecrit||equation(e),l=modele(e,dn);
     var t="On "+l.join(", puis ").replace(/^on /,"")+".";
     if(!mode&&(b<0||d<0||v<0))mode="ballons";
-    return { q:"Résous : <span class=\"nw\">"+eq+"</span>", widget:tache({gauche:{x:a,u:b},droite:{x:c,u:d},mode:mode}), r:"x = "+fmt(v),
-             correction:t.charAt(0).toUpperCase()+t.slice(1), equation:eq, valeur:v, minimum:minimum(e) };
+    return { q:"Résous : <span class=\"nw\">"+eq+"</span>", widget:tache({gauche:{x:a,u:b},droite:{x:c,u:d},mode:mode,divNeg:dn,ecrit:o.ecrit}), r:"x = "+fmt(v),
+             correction:t.charAt(0).toUpperCase()+t.slice(1), equation:eq, valeur:v, minimum:minimum(e,dn), coefs:[a,b,c,d] };
   }
 
   function icone(sorte){
@@ -584,7 +663,10 @@
   //   ax+b=-cx+d      a x + b = −c x + d         (4e, 3e)
   //   ax-b=cx-d       a x − b = c x − d          (4e, 3e ; parfois a < c : x finit à droite)
   //   -ax+b=cx-d      −a x + b = c x − d         (3e)
-  function tirerN2(h,f,neg){
+  //   -ax=c           −a x = c                   (4e, 3e : division par un négatif, ex. −3x = 6, −x = 2)
+  //   b-ax=c          b − a x = c, écrit ainsi   (4e, 3e : 5 − 2x = 11 → − 5 puis ÷ (−2))
+  // divNeg : la balance permet de diviser par un négatif (le chemin ÷ (−a) est aussi vérifié : au plus MAX objets).
+  function tirerN2(h,f,neg,divNeg){
     function rel(m,M){var v;do v=h.rnd(m,M);while(!v);return v}
     for(var essai=0;essai<800;essai++){
       var a,b,c,x,d;
@@ -592,29 +674,38 @@
       if(f==="ax-b=c"){a=h.rnd(2,4);b=-h.rnd(1,8);c=0}
       else if(f==="-x+b=c"){a=-1;b=h.rnd(1,8);c=0;x=neg?rel(-4,8):h.rnd(1,8)}
       else if(f==="-ax+b=c"){a=-h.rnd(2,4);b=h.rnd(1,9);c=0}
+      else if(f==="-ax=c"){a=-h.rnd(1,5);b=0;c=0;if(a===-1&&Math.random()<.5)continue}
+      else if(f==="b-ax=c"){a=-h.rnd(1,4);b=h.rnd(1,9);c=0}
       else if(f==="x+b=-x+d"){a=1;c=-1;b=h.rnd(1,6)}
       else if(f==="ax+b=-cx+d"){a=h.rnd(1,4);c=-h.rnd(1,3);b=h.rnd(0,6)}
       else if(f==="ax-b=cx-d"){a=h.rnd(1,5);c=h.rnd(1,5);b=-h.rnd(1,7);if(a===c)continue}
       else{a=-h.rnd(1,3);c=h.rnd(1,4);b=h.rnd(1,6)}                       // -ax+b=cx-d
       d=(a-c)*x+b;
       if(f==="ax-b=cx-d"||f==="-ax+b=cx-d"){if(d>=0)continue}                // un « − d » à droite
+      if(f==="b-ax=c"&&d===0)continue;
+      if(Math.abs(a-c)>6)continue;                                           // le bouton ÷ va jusqu'à 6 (et −6)
       var e={g:{x:a,u:b},d:{x:c,u:d}};
-      if(Math.max.apply(null,etatsChemins(e).map(encombrement))>MAX)continue;
-      if(Math.abs(a-c)===1&&Math.random()<.3&&f!=="-x+b=c")continue;         // souvent un partage à faire
+      if(Math.max.apply(null,etatsChemins(e,divNeg).map(encombrement))>MAX)continue;
+      if(Math.abs(a-c)===1&&Math.random()<.3&&f!=="-x+b=c"&&f!=="-ax=c")continue;   // souvent un partage à faire
       if(f==="ax+b=-cx+d"&&d===0&&Math.random()<.7)continue;
-      return Math.random()<.25?question(c,d,a,b,"n2"):question(a,b,c,d,"n2");
+      var inv=Math.random()<.25,o={divNeg:divNeg};
+      if(f==="b-ax=c"){var bx=b+" − "+coef(-a)+"x";o.ecrit=inv?fmt(d)+" = "+bx:bx+" = "+fmt(d)}   // « 5 − 2x = 11 »
+      return inv?question(c,d,a,b,"n2",o):question(a,b,c,d,"n2",o);
     }
-    return question(2,-3,0,5,"n2");
+    return question(2,-3,0,5,"n2",{divNeg:divNeg});
   }
   var NOMS={"x-b=c":"x − b = c","ax-b=c":"a x − b = c","ax-b=cx+d":"a x − b = c x + d","ax+b=cx-d":"a x + b = c x − d (x négatif)","x+b=c":"x + b = c","ax=c":"a x = c","ax+b=c":"a x + b = c","ax=cx+d":"a x = c x + d","ax+b=cx+d":"a x + b = c x + d",
-    "-x+b=c":"−x + b = c","-ax+b=c":"−a x + b = c","x+b=-x+d":"x + b = −x + d","ax+b=-cx+d":"a x + b = −c x + d","ax-b=cx-d":"a x − b = c x − d","-ax+b=cx-d":"−a x + b = c x − d"};
+    "-x+b=c":"−x + b = c","-ax+b=c":"−a x + b = c","x+b=-x+d":"x + b = −x + d","ax+b=-cx+d":"a x + b = −c x + d","ax-b=cx-d":"a x − b = c x − d","-ax+b=cx-d":"−a x + b = c x − d",
+    "-ax=c":"−a x = c","b-ax=c":"b − a x = c"};
   // type("ax+b=c") : niveau 1 ; type("ax-b=c") : ballons ; type("ax-b=c",{niveau2:true}) : niveau 2 (objets négatifs
-  // colorés), avec {niveau2:true,positif:true} pour une solution toujours positive
+  // colorés), avec {niveau2:true,positif:true} pour une solution toujours positive, {niveau2:true,divNeg:true} pour
+  // pouvoir diviser par un négatif (4e, 3e)
   function type(f,o){
     o=o||{};
-    if(o.niveau2)return {nom:"Balance niveau 2 : "+NOMS[f]+(o.positif?"":" (x relatif)"),horsTest:true,gen:function(h){return tirerN2(h,f,!o.positif)}};
+    if(o.niveau2)return {nom:"Balance niveau 2 : "+NOMS[f]+(o.positif?"":" (x relatif)"),horsTest:true,gen:function(h){return tirerN2(h,f,!o.positif,!!o.divNeg)}};
     return {nom:"Balance : "+NOMS[f],horsTest:true,gen:function(h){return /-/.test(f)?tirerNeg(h,f):tirer(h,f)}};
   }
 
-  window.BALANCE={tache:tache,question:question,type:type,icone:icone,equation:equation,minimum:minimum};
+  window.BALANCE={tache:tache,question:question,type:type,icone:icone,equation:equation,minimum:minimum,
+    _:{etatsChemins:etatsChemins,encombrement:encombrement,modele:modele}};   // outils (pour les tests)
 })();
