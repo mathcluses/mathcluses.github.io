@@ -49,6 +49,15 @@ var SITE = {
 var EXERCICES = [
 
   {
+    titre: "Figures guidées : dessins géométriques à construire",
+    description: "Rosace, hibou, chat, tigre, mandala, spirale d’or… : 13 dessins à construire pas à pas à la règle, à l’équerre et au compas, avec aperçu, correction animée, construction à l’écran et fiches A4 (élève et corrigé) à imprimer.",
+    niveaux: ["6eme", "5eme", "4eme", "3eme"],
+    themes: ["Géométrie"],
+    format: "Programmes de construction · Correction animée · Impression A4",
+    url: "6eme/figures-guidees/index.html"
+  },
+
+  {
     titre: "3eme Brevet : sujet d’entraînement",
     description: "Un sujet de brevet original à chaque clic (partie problèmes, format 2026), avec barème et corrigé détaillé, à imprimer.",
     niveaux: ["3eme"],

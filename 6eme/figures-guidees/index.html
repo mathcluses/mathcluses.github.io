@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Figures guidées : dessins géométriques à construire</title>
+<!--
+  FIGURES GUIDÉES (6e → 3e)
+  Des dessins « artistiques » à construire pas à pas à la règle, à l'équerre et au compas (rosaces, animaux, mandala…).
+  Pour chaque figure : aperçu du résultat, consignes, correction animée, construction à l'écran (atelier geo.js)
+  et fiches A4 à imprimer (élève + corrigé, en vrais centimètres).
+  Les figures sont décrites dans figures.js (mode d'emploi en haut du fichier) ; la page dans app.js ; les styles dans figures-guidees.css.
+-->
+<link rel="stylesheet" href="../questions-flash/commun/flash.css">
+<link rel="stylesheet" href="figures-guidees.css">
+</head>
+<body>
+<main class="large" id="app">
+  <p class="retour"><a class="vers-chapitres" href="../../index.html">← Tous les exercices</a></p>
+  <header class="bandeau"><div><span class="sur">Géométrie · 6e → 3e</span><h1>Figures guidées</h1></div><div class="ill-chap fg-ill" id="ill"></div></header>
+  <noscript><p class="card">Cette page a besoin de JavaScript.</p></noscript>
+
+  <section id="vue-galerie">
+    <p class="muted">Des dessins géométriques à construire pas à pas : on suit les consignes, et à la fin… une rosace, un hibou, un tigre ! Choisis une figure grâce à son aperçu, fais-la à l’écran avec les instruments, ou imprime la fiche pour la tracer sur papier.</p>
+    <div class="fg-filtres">
+      <div class="fg-ligne"><span class="fg-lbl">Niveau</span><div id="filtre-niveau" class="fg-puces"></div></div>
+      <div class="fg-ligne"><span class="fg-lbl">Instruments</span><div id="filtre-instr" class="fg-puces"></div></div>
+    </div>
+    <div id="galerie" class="fg-galerie"></div>
+    <p id="galerie-vide" class="card hide">Aucune figure avec ces réglages : ajoute un instrument ou change de niveau.</p>
+    <details class="card fg-sources">
+      <summary>Pour le professeur : comment s’en servir, sources d’inspiration</summary>
+      <p><b>En classe</b> : choisis une figure d’après son aperçu, montre la correction animée au tableau (bouton ▶ Lecture), ou imprime la fiche élève (consignes + cadre de 10 cm × 7,5 cm, quadrillé ou non, points de départ placés ou non, avec ou sans coloriage) et le corrigé en taille réelle, à superposer à la copie. Imprime à l’échelle 100 % (« taille réelle ») : un trait de contrôle de 5 cm est sur la fiche.</p>
+      <p><b>À l’écran</b> : l’élève suit les étapes avec la règle, l’équerre et le compas de l’atelier de géométrie ; « Vérifier » contrôle l’étape, « Voir l’étape » la montre. Réglage : partir à chaque étape de la figure juste (déjà tracée), ou garder ses propres tracés.</p>
+      <p><b>Sources d’inspiration</b> (idées et niveaux de difficulté ; consignes et figures écrites pour ce site) : les « animaux compassés » (tête de tigre, panda) d’Yvan Monari, bulletin APMEP n° 479, repris par l’IREM de Lille et l’académie de Nice ; les fiches « programmes de construction » et rosaces des académies (Lille, Nancy-Metz, La Réunion, Lyon) ; l’étoile de Pompéi (académie de Rennes) ; le dodécagone de Mathadoc (Sésamath) ; l’atelier « Rosaces magiques » de la Cité de l’architecture ; les ressources Éduscol sur la reproduction de figures complexes en 6e ; les mandalas de carrés en spirale de Clarissa Grandi.</p>
+    </details>
+  </section>
+
+  <section id="vue-figure" class="hide">
+    <p class="retour"><button type="button" id="fig-retour" class="fg-retour">← Toutes les figures</button></p>
+    <div class="card fg-entete">
+      <div class="fg-entete-txt"><h2 id="fig-titre"></h2><p id="fig-meta" class="fg-meta"></p><p id="fig-resume" class="fg-resume-l"></p></div>
+    </div>
+    <div class="fg-onglets" role="tablist">
+      <button type="button" data-o="consignes" role="tab">📋 Consignes</button>
+      <button type="button" data-o="correction" role="tab">▶ Correction animée</button>
+      <button type="button" data-o="ecran" role="tab">✏️ À l’écran</button>
+      <button type="button" data-o="imprimer" role="tab">🖨 Imprimer</button>
+    </div>
+
+    <div id="p-consignes" class="fg-panneau card">
+      <div class="fg-deux"><div id="fig-apercu" class="fg-grand"></div>
+      <div><h3>Les étapes</h3><ol id="fig-consignes" class="fg-consignes"></ol></div></div>
+    </div>
+
+    <div id="p-correction" class="fg-panneau card hide">
+      <div id="corr-svg" class="fg-grand"></div>
+      <div class="row fg-nav"><button type="button" class="sec petit" id="corr-debut" aria-label="Première étape">⏮</button><button type="button" class="sec" id="corr-prec">◀</button>
+        <b id="corr-num"></b><button type="button" class="sec" id="corr-suiv">▶</button><button type="button" class="sec petit" id="corr-fin" aria-label="Dernière étape">⏭</button>
+        <button type="button" id="corr-lire">▶ Lecture</button></div>
+      <p id="corr-texte" class="fg-etape-txt"></p>
+      <label class="fg-case"><input type="checkbox" id="corr-noms" checked> Montrer les points et leurs noms</label>
+    </div>
+
+    <div id="p-ecran" class="fg-panneau card hide">
+      <label class="fg-case"><input type="checkbox" id="ecran-propre" checked> À chaque étape, repartir de la figure juste (les étapes d’avant sont déjà tracées)</label>
+      <div class="row fg-nav"><button type="button" class="sec" id="ecran-prec">◀</button><b id="ecran-num"></b></div>
+      <p id="ecran-texte" class="fg-etape-txt"></p>
+      <div id="ecran-atelier" class="fg-atelier"></div>
+      <p id="ecran-msg" class="fg-msg hide" aria-live="polite"></p>
+      <div class="row"><button type="button" id="ecran-verif">Vérifier</button><button type="button" class="sec" id="ecran-voir">👁 Voir l’étape</button><button type="button" id="ecran-suiv">Étape suivante →</button></div>
+    </div>
+
+    <div id="p-imprimer" class="fg-panneau card hide">
+      <div class="fg-imp-reglages">
+        <label>Cadre <select id="imp-grille"><option value="1" selected>quadrillé (1 cm)</option><option value="0.5">quadrillé (5 mm)</option><option value="0">vierge</option></select></label>
+        <label class="fg-case"><input type="checkbox" id="imp-depart" checked> Points de l’étape 1 déjà placés</label>
+        <label class="fg-case"><input type="checkbox" id="imp-couleurs" checked> Avec le coloriage</label>
+      </div>
+      <div class="row"><button type="button" id="imp-eleve">🖨 Fiche élève</button><button type="button" id="imp-corrige" class="sec">🖨 Corrigé</button><button type="button" id="imp-tout" class="sec">🖨 Les deux</button></div>
+      <p class="muted">Imprime à l’échelle 100 % (« taille réelle ») pour que 1 unité = 1 cm. Aperçu de la fiche élève :</p>
+      <div id="imp-apercu" class="fg-imp-apercu"></div>
+    </div>
+  </section>
+</main>
+<div id="impression"></div>
+
+<script src="../questions-flash/commun/flash.js"></script>
+<script src="../questions-flash/commun/geo.js"></script>
+<script src="../questions-flash/commun/tuto.js"></script>
+<script src="figures.js"></script>
+<script src="app.js"></script>
+<script>document.getElementById("ill").innerHTML=FG.svg(FG.figures.filter(function(f){return f.id==="rosace"})[0],{aides:"cache",cadre:false});</script>
+</body>
+</html>
