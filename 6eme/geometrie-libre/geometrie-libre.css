@@ -30,7 +30,7 @@ body.gl-corps{min-height:0}
 .gl-zone .gb-reglage{flex:none;margin:0 0 .3rem}
 .gl-zone .gb-cadre{flex:1;min-height:0;display:flex;align-items:flex-start;justify-content:center;overflow:hidden;margin:0}
 .gl-zone .gb-svg{flex:none;width:auto;height:auto;max-width:100%;max-height:100%;border-radius:4px;border:1px solid #94a3b8;box-shadow:0 4px 18px rgba(0,0,0,.45)}
-.gl-zone .gb-zoom0{top:auto;bottom:.4rem;right:.4rem}
+.gl-zone .gb-zoom0{top:.4rem;bottom:auto;right:.4rem}
 .gl-zone .gb-tutos,.gl-zone .gb-fin{display:none}
 
 .gl-msg{position:absolute;left:50%;bottom:.4rem;transform:translateX(-50%);max-width:calc(100% - 7rem);width:max-content;box-sizing:border-box;z-index:2;pointer-events:none;
