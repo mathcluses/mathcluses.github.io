@@ -143,8 +143,8 @@
         { nom: "Urne",
           gen: function(h){
             var r=h.rnd(1,8),b=h.rnd(1,8),v=h.rnd(0,5),t=r+b+v,g=pgcd(r,t);
-            return { q: "Un sac contient "+r+" boules rouges, "+b+" bleues"+(v?" et "+v+" vertes":"")+". On tire une boule au hasard. Probabilité qu’elle soit rouge ?", fraction:[r/g,t/g], pieges:[[r,b+v||1],[1,3]],
-                     correction: r+" boules rouges sur "+t+" boules : "+O.frac(r,t)+(g>1?" = "+O.frac(r/g,t/g):"")+"." };
+            return { q: "Un sac contient "+r+(r>1?" boules rouges, ":" boule rouge, ")+b+(b>1?" bleues":" bleue")+(v?" et "+v+(v>1?" vertes":" verte"):"")+". On tire une boule au hasard. Probabilité qu’elle soit rouge ?", fraction:[r/g,t/g], pieges:[[r,b+v||1],[1,3]],
+                     correction: r+(r>1?" boules rouges":" boule rouge")+" sur "+t+" boules : "+O.frac(r,t)+(g>1?" = "+O.frac(r/g,t/g):"")+"." };
           } },
         { nom: "Roue",
           gen: function(h){
