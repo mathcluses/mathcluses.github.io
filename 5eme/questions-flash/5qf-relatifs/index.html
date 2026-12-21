@@ -48,6 +48,51 @@
   }
   function relatif(h,a,b){var x;do{x=h.rnd(a,b)}while(x===0);return x}
 
+  // ----- PLACER UN POINT (questions « Quel point… ? ») -----
+  var LETTRES=["A","B","C","D","E"];
+  // droite graduée de min à max (pas donné), plusieurs points nommés : pts = [{v, nom}] ; cible : valeur entourée (tuto)
+  function droitePts(min,max,pas,pts,cible){
+    var N=(max-min)/pas,L=320,x0=18,u=L/N,y=40,s='<svg class="fig" viewBox="0 0 '+(L+44)+' 70" width="'+(L+44)+'" role="img" aria-label="droite graduée">';
+    s+='<line class="trait" x1="4" y1="'+y+'" x2="'+(x0+L+20)+'" y2="'+y+'"/><path class="trait" d="M'+(x0+L+20)+' '+y+' l-8 -5 M'+(x0+L+20)+' '+y+' l-8 5"/>';
+    for(var i=0;i<=N;i++){
+      var v=min+i*pas,x=x0+i*u,zero=Math.abs(v)<1e-9,lab=zero||i===0||Math.abs(v-(min+pas))<1e-9;
+      s+='<line class="trait" x1="'+x+'" y1="'+(y-(zero?10:6))+'" x2="'+x+'" y2="'+(y+(zero?10:6))+'"/>';
+      if(lab)s+='<text x="'+x+'" y="'+(y+26)+'" text-anchor="middle">'+n(v)+'</text>';
+    }
+    pts.forEach(function(p){var xp=x0+(p.v-min)/pas*u;
+      if(cible!==undefined&&Math.abs(p.v-cible)<1e-9)s+='<circle cx="'+xp+'" cy="'+y+'" r="11" fill="none" stroke="#7fdca8" stroke-width="3"/>';
+      s+='<circle class="point" cx="'+xp+'" cy="'+y+'" r="5"/><text x="'+xp+'" y="'+(y-14)+'" text-anchor="middle" font-weight="700">'+p.nom+'</text>'});
+    return s+'</svg>';
+  }
+  // repère du plan de −5 à 5 avec plusieurs points nommés : pts = [{x, y, nom}] ; extra : dessin en plus (tuto)
+  function reperePts(pts,extra){
+    var u=24,c=6*u,s='<svg class="fig" viewBox="0 0 '+(12*u)+' '+(12*u)+'" width="'+(12*u)+'" role="img" aria-label="repère">';
+    for(var i=1;i<12;i++){s+='<line x1="'+(i*u)+'" y1="'+u+'" x2="'+(i*u)+'" y2="'+(11*u)+'" stroke="#2c3760"/><line x1="'+u+'" y1="'+(i*u)+'" x2="'+(11*u)+'" y2="'+(i*u)+'" stroke="#2c3760"/>'}
+    s+='<line class="trait" x1="'+u+'" y1="'+c+'" x2="'+(11*u+8)+'" y2="'+c+'"/><line class="trait" x1="'+c+'" y1="'+(11*u)+'" x2="'+c+'" y2="'+(u-8)+'"/>';
+    s+='<text x="'+(7*u)+'" y="'+(c+18)+'" text-anchor="middle">1</text><text x="'+(c-10)+'" y="'+(5*u+5)+'" text-anchor="middle">1</text><text x="'+(c-10)+'" y="'+(c+18)+'" text-anchor="middle">0</text>';
+    if(extra)s+=extra;
+    pts.forEach(function(p){var px=c+p.x*u,py=c-p.y*u;
+      s+='<circle class="point" cx="'+px+'" cy="'+py+'" r="5"/><text x="'+(px+8)+'" y="'+(py-7)+'" font-weight="700">'+p.nom+'</text>'});
+    return s+'</svg>';
+  }
+  // valeurs proposées sur la droite : la bonne a et des pièges (opposé, une graduation à côté, graduation lue comme 1)
+  function placerDroite(h){
+    var pas=h.choix([1,1,2,0.5]),min=-pas*h.rnd(4,8),max=min+pas*10,a;
+    do{a=min+pas*h.rnd(2,10)}while(Math.abs(a)<1e-9);   // pas sur les deux nombres écrits au début (trop facile)
+    var k=Math.round(a/pas),cand=[-a,a+pas,a-pas,k,-a+pas,-a-pas,a+2*pas,a-2*pas,a+3*pas,a-3*pas],vals=[a];
+    cand.forEach(function(v){v=Math.round(v*100)/100;
+      if(vals.length<5&&v>=min-1e-9&&v<=max+1e-9&&Math.abs(v)>1e-9&&Math.abs(Math.round((v-min)/pas)-(v-min)/pas)<1e-9&&vals.indexOf(v)<0)vals.push(v)});
+    var noms=h.melange(LETTRES.slice(0,vals.length)),pts=vals.map(function(v,i){return {v:v,nom:noms[i]}});
+    return {pas:pas,min:min,max:max,a:a,pts:pts,r:noms[0],choix:LETTRES.slice(0,vals.length)};
+  }
+  // points proposés dans le repère : la bonne (x ; y) et des pièges (coordonnées inversées, signe changé)
+  function placerRepere(h){
+    var x=relatif(h,-4,4),y=relatif(h,-4,4),cand=[[y,x],[-x,y],[x,-y],[-x,-y],[-y,-x]],l=[[x,y]];
+    cand.forEach(function(p){if(l.length<5&&!l.some(function(q){return q[0]===p[0]&&q[1]===p[1]}))l.push(p)});
+    var noms=h.melange(LETTRES.slice(0,l.length)),pts=l.map(function(p,i){return {x:p[0],y:p[1],nom:noms[i]}});
+    return {x:x,y:y,pts:pts,r:noms[0],choix:LETTRES.slice(0,l.length)};
+  }
+
   // ----- pour les TUTOS (commun/tuto-video.js) -----
   function A(x){return Math.abs(x)}
   // abscisse (dans le dessin) d'une valeur v sur droite(min, max, a, pas)
@@ -146,6 +191,23 @@
             var a=relatif(h,-30,30);
             return { q: "Quelle est la distance à zéro de "+n(a)+" ?", r:Math.abs(a), pieges:[-Math.abs(a),a+1],
                      correction: "La distance à zéro est toujours positive : "+Math.abs(a)+"." };
+          } },
+        { nom: "Placer un point",
+          tuto: function(h){
+            var P=placerDroite(h),a=P.a,pas=P.pas,k=Math.round(A(a)/pas);
+            return { titre: "Trouver le point qui a une abscisse donnée", r:P.r, etapes: [
+              { dit: "Quel point a pour abscisse "+n(a)+" ? On repère d’abord le 0.", svg: droitePts(P.min,P.max,pas,P.pts), lignes: ["Abscisse cherchée : "+n(a)] },
+              { dit: "Combien vaut une graduation ? Regarde l’écart entre deux nombres écrits : "+n(pas)+".", lignes: ["1 graduation = [["+n(pas)+"]]"] },
+              { dit: "Combien de graduations depuis 0 ? "+n(A(a))+" divisé par "+n(pas)+", ça fait "+k+".", lignes: [pas===1?k+" graduations":n(A(a))+" ÷ "+n(pas)+" = [["+k+"]] graduations"] },
+              { dit: a<0?"Le nombre est négatif : on va vers la gauche de 0.":"Le nombre est positif : on va vers la droite de 0.", lignes: [a<0?"Négatif → [[à gauche]] de 0":"Positif → [[à droite]] de 0"] },
+              { dit: "On compte "+k+" graduations à partir de 0 : on arrive sur le point "+P.r+".", svg: droitePts(P.min,P.max,pas,P.pts,a) },
+              { dit: "Piège : on compte depuis 0, et on regarde bien la valeur d’une graduation.", lignes: ["!!On part de 0, pas du bord!!"] },
+              { dit: "Le point d’abscisse "+n(a)+" est le point "+P.r+".", lignes: ["{{"+P.r+"("+n(a)+")}}"] } ] };
+          },
+          gen: function(h){
+            var P=placerDroite(h);
+            return { q: "Quel point a pour abscisse "+h.nw(n(P.a)+" ?")+droitePts(P.min,P.max,P.pas,P.pts), choix:P.choix, r:P.r,
+                     correction: "Une graduation vaut "+n(P.pas)+". On part de 0 et on avance de "+Math.round(A(P.a)/P.pas)+" graduation"+(Math.round(A(P.a)/P.pas)>1?"s":"")+" vers la "+(P.a<0?"gauche":"droite")+" : c’est le point "+P.r+"." };
           } }
       ]},
 
@@ -173,6 +235,50 @@
             var choix=[c(x,y),c(y,x),c(-x,y),c(x,-y),c(-y,-x),c(-x,-y)].filter(function(v,i,l){return l.indexOf(v)===i});
             return { q: "Quelles sont les coordonnées du point A ?"+repere(x,y), choix:choix, r:c(x,y),
                      correction: "D’abord l’abscisse (horizontale) "+n(x)+", puis l’ordonnée (verticale) "+n(y)+" : A"+c(x,y)+"." };
+          } },
+        { nom: "Placer un point",
+          tuto: function(h){
+            var P=placerRepere(h),x=P.x,y=P.y,u=24,c=6*u,px=c+x*u,py=c-y*u;
+            var ch='<line id="hx" x1="'+c+'" y1="'+c+'" x2="'+c+'" y2="'+c+'" stroke="#fbbf24" stroke-width="3" stroke-dasharray="6 4"/>'+
+                   '<line id="hy" x1="'+px+'" y1="'+c+'" x2="'+px+'" y2="'+c+'" stroke="#7dd3fc" stroke-width="3" stroke-dasharray="6 4"/>';
+            var cc="("+n(x)+" ; "+n(y)+")";
+            return { titre: "Placer un point dans un repère", r:P.r, etapes: [
+              { dit: "Quel point a pour coordonnées "+cc+" ? On part de l’origine, le point 0.", svg: reperePts(P.pts,ch), lignes: ["Point cherché : "+cc] },
+              { dit: "Le premier nombre, l’abscisse, se lit sur l’axe horizontal : "+n(x)+", donc "+A(x)+" carreaux "+(x<0?"vers la gauche":"vers la droite")+".", dureeAnime: 1.8,
+                anime: function(s,e){ s.querySelector("#hx").setAttribute("x2", c+(px-c)*e) },
+                lignes: ["Abscisse [["+n(x)+"]] → "+(x<0?"à gauche":"à droite")] },
+              { dit: "Le deuxième nombre, l’ordonnée : "+n(y)+", donc "+A(y)+" carreaux "+(y<0?"vers le bas":"vers le haut")+".", dureeAnime: 1.8,
+                anime: function(s,e){ s.querySelector("#hy").setAttribute("y2", c+(py-c)*e) },
+                lignes: ["Ordonnée [["+n(y)+"]] → "+(y<0?"en bas":"en haut")] },
+              { dit: "Piège : on n’inverse pas les deux nombres. D’abord l’horizontale, puis la verticale.", lignes: ["!!(abscisse ; ordonnée)!!"] },
+              { dit: "On arrive sur le point "+P.r+".", lignes: ["{{"+P.r+cc+"}}"] } ] };
+          },
+          gen: function(h){
+            var P=placerRepere(h);
+            return { q: "Quel point a pour coordonnées "+h.nw("("+n(P.x)+" ; "+n(P.y)+")")+" ?"+reperePts(P.pts), choix:P.choix, r:P.r,
+                     correction: "On part de 0 : "+A(P.x)+" carreau"+(A(P.x)>1?"x":"")+" "+(P.x<0?"à gauche":"à droite")+" (abscisse "+n(P.x)+"), puis "+A(P.y)+" carreau"+(A(P.y)>1?"x":"")+" "+(P.y<0?"vers le bas":"vers le haut")+" (ordonnée "+n(P.y)+") : c’est le point "+P.r+"." };
+          } },
+        { nom: "Sur un axe ?",
+          tuto: function(h){
+            var v=relatif(h,-4,4),surX=h.choix([true,false]),cc=surX?"("+n(v)+" ; 0)":"(0 ; "+n(v)+")";
+            var pts=[surX?{x:v,y:0,nom:"M"}:{x:0,y:v,nom:"M"}];
+            return { titre: "Un point sur un axe", r:surX?"sur l’axe des abscisses":"sur l’axe des ordonnées", etapes: [
+              { dit: "Le point M a pour coordonnées "+cc+". Où se trouve-t-il ?", lignes: ["M"+cc] },
+              { dit: surX?"Son ordonnée vaut 0 : on ne monte pas et on ne descend pas.":"Son abscisse vaut 0 : on ne va ni à gauche ni à droite.",
+                lignes: [surX?"Ordonnée = [[0]]":"Abscisse = [[0]]"] },
+              { dit: surX?"Il reste donc sur l’axe horizontal : l’axe des abscisses.":"Il reste donc sur l’axe vertical : l’axe des ordonnées.", svg: reperePts(pts),
+                lignes: [surX?"Axe horizontal = axe des abscisses":"Axe vertical = axe des ordonnées"] },
+              { dit: "Piège : quand l’abscisse vaut 0, le point est sur l’axe des ordonnées, pas sur celui des abscisses.", lignes: ["!!Abscisse 0 → axe des ordonnées!!"] },
+              { dit: "M est "+(surX?"sur l’axe des abscisses.":"sur l’axe des ordonnées."), lignes: ["{{"+(surX?"Axe des abscisses":"Axe des ordonnées")+"}}"] } ] };
+          },
+          gen: function(h){
+            var cas=h.choix(["x","y","aucun"]),a=relatif(h,-9,9),b=relatif(h,-9,9),nom=h.choix(["M","N","P","R"]);
+            var x=cas==="y"?0:a,y=cas==="x"?0:b,cc=h.nw("("+n(x)+" ; "+n(y)+")");
+            var R={x:"sur l’axe des abscisses",y:"sur l’axe des ordonnées",aucun:"sur aucun des deux axes"};
+            return { q: "Dans un repère, le point "+nom+cc+" est…", choix:[R.x,R.y,R.aucun], r:R[cas],
+                     correction: cas==="x"?"Son ordonnée est 0 : il est sur l’axe horizontal, l’axe des abscisses.":
+                                 cas==="y"?"Son abscisse est 0 : il est sur l’axe vertical, l’axe des ordonnées.":
+                                 "Aucune de ses coordonnées n’est 0 : il n’est sur aucun axe." };
           } }
       ]},
 
