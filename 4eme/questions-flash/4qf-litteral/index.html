@@ -103,6 +103,30 @@
             var q=forme?n(a)+"x × "+p(b)+"x":n(a)+"x × "+p(b),r=forme?A.poly([a*b,0,0]):A.lin(a*b,0);
             return { q: "Réduis : "+O.nw(q.replace(/^1x/,"x")), choix:choix(r,[forme?A.lin(a*b,0):A.poly([a*b,0,0]),forme?A.poly([-a*b,0,0]):A.lin(-a*b,0),forme?A.poly([a+b,0,0]):A.lin(a+b,0),forme?A.lin(2*a*b,0):A.lin(a*b,0)+"²"]), r:r,
                      correction: "On multiplie les nombres ("+n(a)+" × "+p(b)+" = "+n(a*b)+")"+(forme?" et x × x = x²":"")+" : "+r+"." };
+          } },
+        { nom: "Expression d’un périmètre",
+          tuto: function(h){
+            var a,b,c,d;do{a=h.rnd(1,4);b=h.rnd(1,6);c=h.rnd(1,3);d=h.rnd(0,5)}while(a<c||b<d||(a===c&&b===d));var L=A.lin(a,b),l=A.lin(c,d),r=A.lin(2*(a+c),2*(b+d));
+            return { titre: "Écrire le périmètre d’un rectangle", r:r, etapes: [
+              { dit: "Un rectangle a pour longueur "+L+" et pour largeur "+l+". On cherche son périmètre.", lignes: ["Longueur : "+O.nw(L)+" ; largeur : "+O.nw(l)] },
+              { dit: "Le périmètre, c’est le tour : deux longueurs et deux largeurs.", lignes: ["P = 2 × longueur + 2 × largeur"] },
+              { dit: "On remplace par les expressions, entre parenthèses.", lignes: ["P = "+O.nw("2("+L+") + 2("+l+")")] },
+              { dit: "On développe chaque produit.", lignes: ["P = "+O.nw(A.lin(2*a,2*b)+" + "+A.lin(2*c,2*d))] },
+              { dit: "Piège : on additionne les côtés. On ne les multiplie pas : ça, c’est l’aire !", lignes: ["!!Périmètre : on ajoute ; aire : on multiplie!!"] },
+              { dit: "On réduit : les x avec les x, les nombres avec les nombres.", lignes: ["P = {{"+O.nw(r)+"}}"] } ] };
+          },
+          gen: function(h){
+            var carre=h.rnd(0,2)===0,a=h.rnd(1,4),b=h.rnd(1,6);
+            if(carre){
+              var c4=A.lin(a,b),r4=A.lin(4*a,4*b);
+              return { q: "Un carré a pour côté "+O.nw(c4)+". Quelle expression donne son périmètre ?",
+                       choix:choix(r4,[A.lin(4*a,b),A.poly([a*a,2*a*b,b*b]),A.lin(2*a,2*b),A.lin(a,4*b),A.lin(4*a+4*b,0)]), r:r4, large:true,
+                       correction: "P = 4 × ("+c4+") = "+r4+"." };
+            }
+            var c,d;do{c=h.rnd(1,3);d=h.rnd(0,5)}while(a<c||b<d||(a===c&&b===d));var L=A.lin(a,b),l=A.lin(c,d),r=A.lin(2*(a+c),2*(b+d));
+            return { q: "Un rectangle a pour longueur "+O.nw(L)+" et pour largeur "+O.nw(l)+". Quelle expression donne son périmètre ?",
+                     choix:choix(r,[A.lin(a+c,b+d),A.lin(2*(a+c),b+d),A.poly([a*c,a*d+b*c,b*d]),A.lin(4*(a+c),4*(b+d)),A.lin(2*(a+c)+2*(b+d),0)]), r:r, large:true,
+                     correction: "P = 2("+L+") + 2("+l+") = "+A.lin(2*a,2*b)+" + "+A.lin(2*c,2*d)+" = "+r+"." };
           } }
       ]},
 
@@ -231,6 +255,29 @@
             var a=rel(h,-9,9),b=rel(h,-9,9),e=A.poly([a,b,0]),r="x("+A.lin(a,b)+")";
             return { q: "Factorise : "+O.nw(e), choix:choix(r,["x("+A.lin(a,0)+" + "+b+"x)","x²("+A.lin(a,b)+")",A.lin(a,0)+"(x + "+n(b)+")","2x("+A.lin(a,b)+")"]), r:r, large:true,
                      correction: "x est un facteur commun : "+A.lin(a,0)+" × x"+(b<0?" − ":" + ")+Math.abs(b)+" × x = "+r+"." };
+          } },
+        { nom: "Calcul astucieux",
+          tuto: function(h){
+            var k=h.rnd(11,29),a=h.rnd(1,9),b=10-a;
+            return { titre: "Calculer astucieusement avec la distributivité", r:10*k, etapes: [
+              { dit: "On veut calculer de tête : "+k+" × "+a+" + "+k+" × "+b+".", lignes: [O.nw(k+" × "+a+" + "+k+" × "+b)] },
+              { dit: "Les deux produits ont un facteur commun : "+k+".", lignes: [O.nw("[["+k+"]] × "+a+" + [["+k+"]] × "+b)] },
+              { dit: "On factorise : k × a + k × b = k × (a + b).", lignes: ["= "+O.nw(k+" × ("+a+" + "+b+")")] },
+              { dit: "La parenthèse fait 10 : le calcul devient très simple.", lignes: ["= "+O.nw(k+" × 10")] },
+              { dit: "Astuce : on cherche toujours à faire apparaître 10, 100 ou 1 000.", lignes: ["!!Repère le facteur commun, puis factorise!!"] },
+              { dit: "Le résultat est "+(10*k)+".", lignes: [O.nw(k+" × "+a+" + "+k+" × "+b+" = {{"+(10*k)+"}}")] } ] };
+          },
+          gen: function(h){
+            var f=h.rnd(0,3),k,a,b;
+            if(f===0){k=h.rnd(11,49);a=h.rnd(1,9);b=10-a;var m=h.choix([1,10]);a*=m;b*=m;
+              return { q: "Calcule astucieusement : "+O.nw(k+" × "+a+" + "+k+" × "+b), r:k*(a+b), pieges:[k*a+b,k+a+b,k*(a+b)*2],
+                       correction: k+" est un facteur commun : "+k+" × ("+a+" + "+b+") = "+k+" × "+(a+b)+" = "+n(k*(a+b))+"." };}
+            if(f===1){k=h.rnd(11,49);b=h.rnd(1,9);a=b+h.choix([10,10,100]);
+              return { q: "Calcule astucieusement : "+O.nw(k+" × "+a+" − "+k+" × "+b), r:k*(a-b), pieges:[k*a-b,k*(a+b),k*(a-b)+k],
+                       correction: k+" est un facteur commun : "+k+" × ("+a+" − "+b+") = "+k+" × "+(a-b)+" = "+n(k*(a-b))+"." };}
+            k=h.rnd(3,49);var c=h.choix([99,101,98,102,999,1001]),base=c>500?1000:100,e=c-base;
+            return { q: "Calcule astucieusement : "+O.nw(c+" × "+k), r:c*k, pieges:[base*k+e,base*k-e,base*k],
+                     correction: O.nw(c+" × "+k+" = ("+base+(e<0?" − ":" + ")+Math.abs(e)+") × "+k)+" = "+O.nw(n(base*k)+(e<0?" − ":" + ")+n(Math.abs(e)*k))+" = "+n(c*k)+"." };
           } }
       ]},
 

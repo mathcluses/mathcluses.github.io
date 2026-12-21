@@ -15,6 +15,7 @@
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/fractions-calcul.js"></script>
 <script>
 (function(){
@@ -91,6 +92,25 @@
             var a=rel(h,-9,9)/10*h.choix([1,10]),b=rel(h,-9,9),v=Math.round(a*b*100)/100;
             return { q: p(a)+" × "+p(b)+" = ?", r:v, pieges:[-v,Math.round(v*10*100)/100],
                      correction: p(a)+" × "+p(b)+" = "+n(v)+" ("+(v>0?"même signe":"signes contraires")+")." };
+          } },
+        { nom: "Facteur manquant",
+          tuto: function(h){
+            var a=rel(h,-9,9),x=rel(h,-9,9),c=a*x;
+            if(a>0&&x>0)a=-a,c=-c;
+            return { titre: "Trouver le facteur manquant", r:x, etapes: [
+              { dit: "On cherche le nombre qui manque dans ce produit.", lignes: [O.nw("… × "+p(a)+" = "+n(c))] },
+              { dit: "On cherche d’abord sa distance à zéro : "+Math.abs(c)+" ÷ "+Math.abs(a)+" = "+Math.abs(x)+".", lignes: [Math.abs(c)+" ÷ "+Math.abs(a)+" = [["+Math.abs(x)+"]]"] },
+              { dit: "Puis son signe, avec la règle des signes : "+p(a)+" est "+signe(a)+" et le résultat "+n(c)+" est "+signe(c)+".",
+                lignes: [c*a>0?"Le résultat a le même signe que "+p(a)+" : le nombre est [[positif]]":"Le résultat n’a pas le signe de "+p(a)+" : le nombre est [[négatif]]"] },
+              { dit: "Astuce : c’est la division "+n(c)+" ÷ "+p(a)+".", lignes: ["!!"+O.nw("… = "+n(c)+" ÷ "+p(a))+"!!"] },
+              { dit: "On vérifie : "+p(x)+" × "+p(a)+" = "+n(c)+". Le nombre manquant est "+n(x)+".", lignes: [O.nw("{{"+n(x)+"}} × "+p(a)+" = "+n(c))] } ] };
+          },
+          gen: function(h){
+            var a=rel(h,-12,12),x=rel(h,-12,12),c=a*x;
+            if(a>0&&x>0&&h.rnd(0,2))x=-x,c=-c;
+            var gauche=h.choix([true,false]),e=gauche?"… × "+p(a)+" = "+n(c):p(a)+" × … = "+n(c);
+            return { q: "Complète : "+O.nw(e), r:x, pieges:[-x,c-a,c+a],
+                     correction: "C’est "+n(c)+" ÷ "+p(a)+" = "+n(x)+" ("+(x>0?"même signe : positif":"signes contraires : négatif")+"). Vérification : "+(gauche?p(x)+" × "+p(a):p(a)+" × "+p(x))+" = "+n(c)+"." };
           } }
       ]},
 
