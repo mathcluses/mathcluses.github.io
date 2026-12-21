@@ -11,10 +11,11 @@
   QUESTIONS FLASH 3e : ESPACE ET FORMULES
   Chapitre 14 du cours de 3e : rappels (unités d'aire et de volume, aires et volumes des solides usuels),
   sphère et boule (aire 4πr², volume 4/3 πr³), sections de solides par un plan ;
-  grandeurs composées (km/h et m/s, débit, énergie en kWh, masse volumique).
+  grandeurs composées (km/h et m/s, débit, énergie en kWh, masse volumique) ; se repérer sur la sphère (latitude, longitude).
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
+<script src="../../../6eme/questions-flash/commun/tuto-video.js"></script>
 <script src="../../../6eme/questions-flash/commun/interactif.js"></script>
 <script>
 (function(){
@@ -22,6 +23,18 @@
   function n(x){return O.nb(Math.round(x*1e6)/1e6)}
   function arr(x,p){var m=Math.pow(10,p);return Math.round(x*m)/m}
   var PI=Math.PI;
+  // Carte du globe (parallèles et méridiens tous les 30°), point A en (lat ; lon) ; lat > 0 au nord, lon > 0 à l'est
+  function carte(lat,lon,extra){
+    function X(l){return 40+(l+180)*270/360} function Y(l){return 10+(90-l)*150/180}
+    var s='<svg class="fig" viewBox="0 0 320 194" width="320" role="img" aria-label="carte avec parallèles et méridiens">';
+    s+='<rect x="40" y="10" width="270" height="150" fill="rgba(96,165,250,.18)" stroke="#64748b"/>';
+    for(var a=-60;a<=60;a+=30)s+='<line x1="40" y1="'+Y(a)+'" x2="310" y2="'+Y(a)+'" stroke="'+(a===0?"#ef4444":"#94a3b8")+'" stroke-width="'+(a===0?2.5:1)+'"/><text x="36" y="'+(Y(a)+4)+'" font-size="11" text-anchor="end"'+(a===0?' style="fill:#ef4444"':'')+'>'+(a===0?"0°":Math.abs(a)+"° "+(a>0?"N":"S"))+'</text>';
+    for(var o=-150;o<=150;o+=30)s+='<line x1="'+X(o)+'" y1="10" x2="'+X(o)+'" y2="160" stroke="'+(o===0?"#3b82f6":"#94a3b8")+'" stroke-width="'+(o===0?2.5:1)+'"/>'+(o%60===0?'<text x="'+X(o)+'" y="173" font-size="11" text-anchor="middle"'+(o===0?' style="fill:#3b82f6"':'')+'>'+(o===0?"0°":Math.abs(o)+"° "+(o>0?"E":"O"))+'</text>':'');
+    s+='<text x="'+X(0)+'" y="189" font-size="11" text-anchor="middle" style="fill:#3b82f6">méridien de Greenwich</text><text x="306" y="'+(Y(0)-4)+'" font-size="11" text-anchor="end" style="fill:#ef4444">équateur</text>';
+    if(lat!==null)s+='<circle id="pA" cx="'+X(lon)+'" cy="'+Y(lat)+'" r="5.5" fill="#f97316" stroke="#111" stroke-width="1"/><text x="'+(X(lon)+7)+'" y="'+(Y(lat)-7)+'" font-weight="700" style="fill:#f97316">A</text>';
+    return s+(extra||"")+'</svg>';
+  }
+  function coord(lat,lon){return (lat===0?"0°":Math.abs(lat)+"° "+(lat>0?"N":"S"))+" ; "+(lon===0?"0°":Math.abs(lon)+"° "+(lon>0?"E":"O"))}
 
   FLASH.chapitre({
     niveau: "3e",
@@ -136,6 +149,50 @@
             var V=h.choix([2,3,5,10]);
             return { q: "La masse volumique "+(c[0].indexOf("d’")===0?c[0].replace(/^d’/,"de l’"):c[0].replace(/^de /,"du "))+" est de "+n(c[1])+" kg/L. Quelle est la masse de "+V+" L "+c[0]+", en kg ?", r:Math.round(c[1]*V*100)/100, pieges:[Math.round(V/c[1]*100)/100,V,Math.round(c[1]*V*1000)].filter(function(x){return Math.abs(x-c[1]*V)>1e-9}),
                      correction: "Masse = masse volumique × volume = "+n(c[1])+" × "+V+" = "+n(c[1]*V)+" kg." };
+          } }
+      ]},
+
+      { groupe: "Se repérer", nom: "Se repérer sur la sphère", affiche: "Latitude et longitude", image: "30° N ; 60° E", types: [
+        { nom: "Lire latitude et longitude",
+          gen: function(h){
+            var lat,lon;do{lat=h.choix([-60,-30,30,60]);lon=h.choix([-150,-120,-90,-60,-30,30,60,90,120,150])}while(Math.abs(lat)===Math.abs(lon));
+            var bon=coord(lat,lon),inv=(Math.abs(lon)+"° "+(lat>0?"N":"S"))+" ; "+(Math.abs(lat)+"° "+(lon>0?"E":"O"));
+            var l=[bon,inv,coord(-lat,lon),coord(lat,-lon)];
+            return { q: "Quelles sont les coordonnées géographiques du point A (latitude ; longitude) ?"+carte(lat,lon), choix:O.melange(l), r:bon, large:true,
+                     correction: "Latitude : A est à "+Math.abs(lat)+"° "+(lat>0?"au nord":"au sud")+" de l’équateur ("+Math.abs(lat)+"° "+(lat>0?"N":"S")+"). Longitude : A est à "+Math.abs(lon)+"° "+(lon>0?"à l’est":"à l’ouest")+" du méridien de Greenwich ("+Math.abs(lon)+"° "+(lon>0?"E":"O")+"). On écrit d’abord la latitude : "+bon+"." };
+          },
+          tuto: function(h){
+            var lat=h.choix([30,-30,60,-60]),lon=h.choix([60,-60,120,-120,90,-90]);
+            return { titre: "Lire latitude et longitude", r:coord(lat,lon), etapes: [
+              { dit: "On cherche les coordonnées du point A : sa latitude, puis sa longitude.", svg: carte(lat,lon), lignes: ["A ( latitude ; longitude )"] },
+              { dit: "La latitude se lit sur les parallèles, à partir de l’équateur en rouge : Nord au-dessus, Sud en dessous.", lignes: ["Latitude : [["+Math.abs(lat)+"° "+(lat>0?"N":"S")+"]]"] },
+              { dit: "La longitude se lit sur les méridiens, à partir du méridien de Greenwich en bleu : Est à droite, Ouest à gauche.", lignes: ["Longitude : [["+Math.abs(lon)+"° "+(lon>0?"E":"O")+"]]"] },
+              { dit: "Piège : on écrit toujours la latitude en premier, puis la longitude.", lignes: ["!!D’abord la latitude (N/S), puis la longitude (E/O)!!"] },
+              { dit: "Les coordonnées de A sont donc :", lignes: ["{{A ("+coord(lat,lon)+")}}"] } ] };
+          } },
+        { nom: "Parallèles et méridiens",
+          gen: function(h){
+            var L=[["Quelle est la latitude de tous les points de l’équateur ?","0°",["90°","180°","45°"]],
+                   ["Quelle est la latitude du pôle Nord ?","90° N",["0°","180° N","90° E"]],
+                   ["Quelle est la longitude de tous les points du méridien de Greenwich ?","0°",["90°","180°","360°"]],
+                   ["Des points qui ont la même latitude sont sur…","un même parallèle",["un même méridien","l’équateur seulement","un même pôle"]],
+                   ["Des points qui ont la même longitude sont sur…","un même méridien",["un même parallèle","l’équateur seulement","un même pôle"]],
+                   ["Le méridien de référence (longitude 0°) passe par…","Greenwich, près de Londres",["Paris","le pôle Nord seulement","l’équateur"]],
+                   ["Un point de latitude 40° S est situé…","dans l’hémisphère Sud",["dans l’hémisphère Nord","sur l’équateur","à l’ouest de Greenwich"]],
+                   ["Un point de longitude 70° O est situé…","à l’ouest du méridien de Greenwich",["à l’est du méridien de Greenwich","au sud de l’équateur","au nord de l’équateur"]],
+                   ["La latitude d’un point est comprise entre…","0° et 90° (Nord ou Sud)",["0° et 180° (Nord ou Sud)","0° et 360°","0° et 90° (Est ou Ouest)"]],
+                   ["La longitude d’un point est comprise entre…","0° et 180° (Est ou Ouest)",["0° et 90° (Est ou Ouest)","0° et 360°","0° et 180° (Nord ou Sud)"]]];
+            var c=h.choix(L);
+            return { q: c[0], choix:O.melange([c[1]].concat(c[2])), r:c[1], large:true,
+                     correction: "L’équateur est le parallèle de latitude 0° ; la latitude va de 0° à 90° (N ou S). Le méridien de Greenwich a pour longitude 0° ; la longitude va de 0° à 180° (E ou O). Réponse : "+c[1]+"." };
+          },
+          tuto: function(h){
+            return { titre: "Parallèles et méridiens", etapes: [
+              { dit: "Sur la Terre, on repère un point avec deux angles : la latitude et la longitude.", svg: carte(null,null), lignes: ["Point ( latitude ; longitude )"] },
+              { dit: "Les parallèles sont des cercles parallèles à l’équateur. L’équateur a une latitude de 0°.", lignes: ["Équateur : latitude [[0°]]", "Pôle Nord : 90° N ; pôle Sud : 90° S"] },
+              { dit: "Les méridiens vont d’un pôle à l’autre. Celui de Greenwich, près de Londres, a une longitude de 0°.", lignes: ["Greenwich : longitude [[0°]]", "Longitude : de 0° à 180° Est ou Ouest"] },
+              { dit: "Piège : la latitude dit Nord ou Sud, la longitude dit Est ou Ouest.", lignes: ["!!Latitude → N/S ; longitude → E/O!!"] },
+              { dit: "Même latitude : même parallèle. Même longitude : même méridien.", lignes: ["{{Même latitude → même parallèle}}"] } ] };
           } }
       ]},
 
