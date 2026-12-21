@@ -105,3 +105,8 @@ body.gl-corps{min-height:0}
   .gl-impression{position:static;left:auto}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* ----- thème clair (commun/theme.js) : fenêtres et en-tête lisibles sur fond clair ----- */
+[data-theme="clair"] .gl-gestes b{color:#4338ca}
+[data-theme="clair"] .gl-boite{box-shadow:0 12px 40px rgba(28,33,80,.3)}
+[data-theme="clair"] .gl-fond{background:rgba(28,33,80,.45)}
+[data-theme="clair"] .gl-sous{background:#eef0ff}
