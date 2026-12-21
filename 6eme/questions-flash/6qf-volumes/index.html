@@ -77,8 +77,14 @@
     return {q:c.txt+" "+c.de+" = … "+c.vers,r:c.v,pieges:[CONVERSION.convertir(c.txt,c.j-c.i),CONVERSION.convertir(c.txt,(c.k===3?2:2)*(c.j-c.i)),CONVERSION.convertir(c.txt,c.k*(c.i-c.j))],
             correction:(c.k===3?"Pour les volumes, 3 colonnes par unité : 1 m³ = 1 000 dm³. ":"")+c.txt+" "+c.de+" = "+nb(c.v)+" "+c.vers+"."};
   }};
+  // le nombre tient-il dans le tableau à remplir (CONVERSION.widget montre une colonne de plus de chaque côté seulement) ?
+  function tient(type,txt,de,vers){
+    var T=CONVERSION.TYPES[type],U=T.unites,k=T.cases,a=U.indexOf(de),b=U.indexOf(vers),
+        i0=Math.max(0,Math.min(a,b)-1),i1=Math.min(U.length-1,Math.max(a,b)+1),p=String(txt).split(","),u=(a-i0)*k+k-1;
+    return u-(p[0].length-1)>=0&&u+(p[1]||"").length<=(i1-i0+1)*k-1;
+  }
   var CONV_TABLEAU={ nom:"Tableau de conversion", gen:function(h){
-    var c=conv(h);
+    var c;do{c=conv(h)}while(!tient(c.type,c.txt,c.de,c.vers));
     return {q:"Convertis : "+O.nw(c.txt+" "+c.de+" = … "+c.vers),r:nb(c.v)+" "+c.vers,widget:CONVERSION.widget(c.type,c.txt,c.de,c.vers),correction:c.txt+" "+c.de+" = "+nb(c.v)+" "+c.vers+"."};
   }};
 

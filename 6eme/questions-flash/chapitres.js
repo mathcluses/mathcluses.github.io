@@ -38,6 +38,7 @@ var CHAPITRES_6E = [
   ]},
   { domaine: "Grandeurs et mesures", chapitres: [
     { titre: "Longueurs et périmètres",             dossier: "6qf-longueurs-perimetres",      pret: true },
+    { titre: "Masses et contenances",               dossier: "6qf-masses-contenances",        pret: true },
     { titre: "Aires",                               dossier: "6qf-aires",                     pret: true },
     { titre: "Volumes",                             dossier: "6qf-volumes",                   pret: true },
     { titre: "Durées",                              dossier: "6qf-durees",                    pret: true }
