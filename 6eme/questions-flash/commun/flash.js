@@ -40,6 +40,55 @@
     }).catch(function(){});
   })();
 
+  // ===== THÈME CLAIR / SOMBRE ET COULEUR DU NIVEAU (même code que commun/theme.js, pour les pages qui ne chargent que flash.js) =====
+  // Thème du téléphone (prefers-color-scheme) sauf choix de l'élève (bouton ☀️ / 🌙 en haut des pages, clé « theme-site »).
+  // L'atelier pixel art (espace prof) garde le thème sombre.
+  (function(){
+    if(window.THEME||/\/pixel-art\//.test(location.pathname))return;
+    var CLE="theme-site",html=document.documentElement;
+    var mq=window.matchMedia?matchMedia("(prefers-color-scheme: light)"):null;
+    var m=location.pathname.match(/\/([3-6])eme\/questions-flash\//);if(m&&!html.getAttribute("data-niveau"))html.setAttribute("data-niveau",m[1]);
+    function choisi(){try{return localStorage.getItem(CLE)}catch(e){return null}}
+    function actuel(){return html.getAttribute("data-theme")||"sombre"}
+    function maj(b){var c=actuel()==="clair";b.textContent=c?"🌙":"☀️";b.setAttribute("aria-label",c?"Passer en mode sombre":"Passer en mode clair");b.title=b.getAttribute("aria-label")}
+    function appliquer(){
+      var t=choisi();if(t!=="clair"&&t!=="sombre")t=mq&&mq.matches?"clair":"sombre";
+      html.setAttribute("data-theme",t);
+      [].forEach.call(document.querySelectorAll(".theme-btn"),maj);
+      try{document.dispatchEvent(new CustomEvent("theme",{detail:t}))}catch(e){}
+    }
+    function bouton(parent){
+      if(!parent||parent.querySelector(".theme-btn"))return;
+      var b=document.createElement("button");b.type="button";b.className="theme-btn";maj(b);
+      b.addEventListener("click",function(e){
+        e.stopPropagation();
+        try{localStorage.setItem(CLE,actuel()==="clair"?"sombre":"clair")}catch(_){}
+        appliquer();
+      });
+      parent.appendChild(b);
+    }
+    function auto(){bouton(document.querySelector("[data-theme-place]")||document.querySelector(".retour"))}
+    appliquer();
+    if(mq){var f=function(){if(!choisi())appliquer()};if(mq.addEventListener)mq.addEventListener("change",f);else if(mq.addListener)mq.addListener(f)}
+    if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",auto);else auto();
+    window.THEME={bouton:bouton,appliquer:appliquer,actuel:actuel};
+  })();
+  function themeClair(){return document.documentElement.getAttribute("data-theme")==="clair"}
+
+  // Confettis légers (série bien réussie) : quelques petits rectangles qui tombent (CSS, transform/opacity seulement).
+  // Rien si l'appareil demande de réduire les animations.
+  function confettis(n){
+    try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)return}catch(e){}
+    var c=document.createElement("div");c.className="confettis";c.setAttribute("aria-hidden","true");
+    var COUL=["#f472b6","#fbbf24","#34d399","#60a5fa","#a78bfa","#fb923c"],h="";
+    for(var i=0;i<n;i++){
+      h+='<i style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+COUL[i%COUL.length]+';--dx:'+Math.round(Math.random()*160-80)+'px;--r:'+Math.round(Math.random()*720-360)+
+        'deg;animation-delay:'+(Math.random()*.5).toFixed(2)+'s;animation-duration:'+(1.8+Math.random()*1.4).toFixed(2)+'s'+(i%3?'':';border-radius:50%')+'"></i>';
+    }
+    c.innerHTML=h;document.body.appendChild(c);
+    setTimeout(function(){if(c.parentNode)c.parentNode.removeChild(c)},4200);
+  }
+
   // ===== 1. OUTILS DONNÉS AUX GÉNÉRATEURS DE QUESTIONS (paramètre « h ») =====
   var nMedaille=0;
   var H={
@@ -387,6 +436,11 @@
     })();
   }
   function fondFractale(){
+    if(themeClair()){                               // thème clair : pas de fractale (fond pastel en CSS) ; elle viendra si l'élève passe en sombre
+      var attendre=function(e){if(e.detail==="sombre"){document.removeEventListener("theme",attendre);fondFractale()}};
+      document.addEventListener("theme",attendre);return;
+    }
+    if(document.getElementById("fond-fractale"))return;
     var c=document.createElement("canvas");c.id="fond-fractale";c.setAttribute("aria-hidden","true");
     document.body.insertBefore(c,document.body.firstChild);
     // calcul après le premier affichage : la page (et le menu) s'affichent tout de suite, la fractale apparaît en fondu
@@ -420,6 +474,7 @@
     // Question (toucher la carte après une réponse fait passer plus vite à la suivante)
     '<section class="card hide" id="carte" aria-live="polite">'+
       '<div class="top"><span class="muted" id="prog"></span><button class="sec petit" id="stop">Quitter</button></div>'+
+      '<div class="avance" aria-hidden="true"><i id="avance"></i></div>'+
       echelle("curseur-direct")+
       '<div id="q"></div>'+
       '<div class="choix" id="zchoix"></div>'+
@@ -727,6 +782,8 @@
     if(window.FLASH_COLLECTE){window.FLASH_COLLECTE.push(def);return}
     NIV=def.niveau||"6e";PREFIXE="flash"+parseInt(NIV,10);
     var main=$("flash");main.innerHTML=GABARIT.replace(/\{N\}/g,NIV).replace(/\{CAT\}/g,catalogue());
+    document.documentElement.setAttribute("data-niveau",parseInt(NIV,10)||6);   // couleurs du niveau (flash.css)
+    if(window.THEME)THEME.bouton(main.querySelector(".retour"));
     document.title=NIV+" · Questions flash : "+def.titre;
     $("titre").textContent=def.titre;
     $("illchap").innerHTML=def.image||"";$("illautre").innerHTML=def.image||"";
@@ -999,6 +1056,8 @@
       var q=serie[k];fini=false;affichee=Date.now();
       $("prog").textContent="Question "+(k+1)+" / "+serie.length+((cour.test||cour.commeTest)&&q.section?" · "+q.section:cour.permis?" · "+cour.nom:"");
       $("q").innerHTML=q.q;
+      var zq=$("q");zq.style.animation="none";void zq.offsetWidth;zq.style.animation="";   // la question arrive en glissant (flash.css)
+      var av=$("avance");if(av)av.style.width=(100*k/serie.length)+"%";
       // bouton « ▶ Tuto » du type de la question (commun/tuto-video.js) ; jamais pendant un test
       if(window.TUTO_VIDEO)TUTO_VIDEO.question(enTest()?null:q.typeDef,q);
       $("fb").className="";$("fb").innerHTML="";
@@ -1048,7 +1107,10 @@
       rep.push({q:q,choisi:choisi,ok:ok});
       var fb=$("fb"),montrer=!ok||q.autres||o.montrer;fb.className=ok?"ok":"ko";
       // la correction s'affiche après une erreur, et aussi quand deux réponses étaient justes (pour le faire remarquer)
-      fb.innerHTML='<span class="verdict">'+(o.verdict||(ok?"Bravo !":"Pas tout à fait."))+'</span>'+(montrer&&q.correction?'<div>'+q.correction+'</div>':"");
+      var suite=0;for(var j=rep.length-1;j>=0&&rep[j].ok;j--)suite++;   // bonnes réponses d'affilée
+      fb.innerHTML='<span class="verdict">'+(o.verdict||(ok?"Bravo !":"Pas tout à fait."))+'</span>'+
+        (ok&&suite>=3?' <span class="combo">🔥 '+suite+' d’affilée</span>':"")+(montrer&&q.correction?'<div>'+q.correction+'</div>':"");
+      var av=$("avance");if(av)av.style.width=(100*rep.length/serie.length)+"%";
       if(!ok||o.montrer)$("passer").className="muted passer";
       // après une erreur : « Revoir avec un tuto » (le passage automatique s'arrête pendant le tuto)
       if(!ok&&!enTest()&&window.TUTO_VIDEO)TUTO_VIDEO.correction(fb,q.typeDef,q,function(){clearTimeout(attente)});
@@ -1116,6 +1178,7 @@
         bil.insertAdjacentHTML("afterbegin",'<div class="titre-gagne"><span>Nouveau titre !</span>'+carteTitre(t,true)+'</div>');
       });
       if(nouveauxTitres.length){celebrer(nouveauxTitres);majTitres()}
+      else if(p>=.7)setTimeout(function(){confettis(p>=.9?70:35)},250);   // série réussie : confettis (la médaille a sa propre fête)
       var ul2=$("list");ul2.innerHTML="";
       rep.forEach(function(r){
         var li=document.createElement("li");li.className=r.ok?"ok":"ko";

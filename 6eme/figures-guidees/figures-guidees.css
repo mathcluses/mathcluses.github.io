@@ -110,3 +110,10 @@
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .fg-anime .fg-l.fg-new{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
 }
+/* ----- thème clair (commun/theme.js) ----- */
+[data-theme="clair"] .fg-puce,[data-theme="clair"] .fg-onglets button,[data-theme="clair"] .fg-retour{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:0 2px 0 var(--line)}
+[data-theme="clair"] .fg-puce.actif,[data-theme="clair"] .fg-onglets button.actif{background:linear-gradient(120deg,#4f46e5,#7c3aed);color:#fff;border-color:#4f46e5}
+[data-theme="clair"] .fg-consignes li::marker{color:#4f46e5}
+@media (hover:hover){[data-theme="clair"] .fg-consignes li:hover{color:#4338ca}}
+.fg-puce{min-height:2.75rem;transition:transform .15s}
+@media (hover:hover){.fg-puce:hover{transform:translateY(-2px)}}

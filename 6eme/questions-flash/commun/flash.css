@@ -1,3 +1,6 @@
+/* Police ronde et très lisible (Nunito, licence SIL OFL 1.1 : polices/LICENCE.txt), servie par le site : pas de requête externe */
+@font-face{font-family:"Nunito";font-style:normal;font-weight:400 900;font-display:swap;src:url(polices/nunito.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* QUESTIONS FLASH 6e : styles communs à tous les chapitres (et à la page d'accueil 6e).
    Thème sombre « application de maths » pour tout le monde (même si le téléphone est réglé en clair) :
    bleu nuit, halos de lumière, trame de points discrète comme dans un logiciel de géométrie.
@@ -7,7 +10,7 @@
   --bg:#0b1020;--grid:#1c2442;--paper:#161d35;--ink:#e8ecff;--muted:#9aa6d4;--line:#2c3760;
   --ok:#7fdca8;--ok-bg:#12301f;--ko:#ff9a9d;--ko-bg:#3a1a20;--btn:#818cf8;--btn-text:#0b1020;--accent:#5cc59b;
   --ombre:0 6px 22px rgba(0,0,0,.45);
-  --police:ui-rounded,"SF Pro Rounded","Segoe UI Variable Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --police:"Nunito",ui-rounded,"SF Pro Rounded","Segoe UI Variable Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:inherit}
@@ -816,3 +819,216 @@ html.tv-ouvert,html.tv-ouvert body{overflow:hidden}
   .tv-sur,.tv-bar::after,.tv-p-r{transition:none}}
 @media print{.tv-fond,.tv-btn-q,.tv-lien,.tv-partie{display:none!important}}
 /* ===================== TUTOS « VIDÉO » — fin ===================== */
+
+/* =====================================================================================================
+   REFONTE VISUELLE (déc. 2026) : couleur par niveau, thème clair / sombre, micro-animations, gamification
+   Tout est ajouté ICI (après le reste) : les règles d'avant restent valables, celles-ci les complètent.
+   • <html data-niveau="6|5|4|3"> (posé par flash.js / theme.js d'après l'adresse) → couleurs du niveau :
+       6e vert-turquoise, 5e orange, 4e rose-violet, 3e indigo-bleu ;
+   • <html data-theme="clair|sombre"> (thème du téléphone, ou bouton ☀️/🌙) ;
+     en thème clair, la carte des questions, les cartes de titres et les fenêtres (tutos, panneaux) restent
+     des « ardoises » sombres : les figures et les consignes (« tracé en blanc ») sont pensées pour un fond sombre ;
+   • animations : transform et opacity seulement, toutes coupées par prefers-reduced-motion.
+   ===================================================================================================== */
+:root{--niv:#818cf8;--niv-clair:#c7d2fe;--niv-a:#4f46e5;--niv-b:#7c3aed;--focus:#fbbf24;--rayon:20px}
+:root[data-niveau="6"]{--niv:#10b981;--niv-clair:#6ee7b7;--niv-a:#047857;--niv-b:#0e7490}
+:root[data-niveau="5"]{--niv:#f59e0b;--niv-clair:#fcd34d;--niv-a:#c2410c;--niv-b:#a16207}
+:root[data-niveau="4"]{--niv:#ec4899;--niv-clair:#f9a8d4;--niv-a:#be185d;--niv-b:#7e22ce}
+:root[data-niveau="3"]{--niv:#6366f1;--niv-clair:#a5b4fc;--niv-a:#4338ca;--niv-b:#1d4ed8}
+body{font-family:var(--police);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,.groupe-parties,.bandeau h1{letter-spacing:-.01em}
+h1,.bandeau h1{font-weight:900}
+
+/* ----- Fond : deux grandes bulles de couleur (celle du niveau) qui dérivent très lentement ----- */
+html::before{content:"";position:fixed;inset:-20vmax;z-index:-3;pointer-events:none;will-change:transform;
+  background:radial-gradient(38vmax 38vmax at 22% 28%,color-mix(in srgb,var(--niv) 22%,transparent),transparent 70%),
+    radial-gradient(34vmax 34vmax at 78% 72%,color-mix(in srgb,var(--niv-b) 20%,transparent),transparent 70%);
+  animation:derive 28s ease-in-out infinite alternate}
+@keyframes derive{to{transform:translate3d(4vmax,-3vmax,0) rotate(8deg)}}
+
+/* ----- Focus clavier bien visible, cibles d'au moins 44 px ----- */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.retour a.vers-parties,.retour a.vers-chapitres{min-height:2.75rem;padding:.3rem 1rem;transition:transform .15s,box-shadow .15s}
+.retour a.vers-parties{background:linear-gradient(120deg,var(--niv-a),var(--niv-b));border-color:color-mix(in srgb,var(--niv-clair) 60%,transparent);box-shadow:0 4px 14px color-mix(in srgb,var(--niv-a) 45%,transparent)}
+@media (hover:hover){.retour a.vers-parties:hover,.retour a.vers-chapitres:hover{transform:translateY(-2px)}}
+button.petit,.tuto-b,.tv-pb,.tv-pi{min-height:2.75rem}
+.retour{align-items:center}
+
+/* Bouton ☀️ / 🌙 : rond, à droite de la ligne des liens de retour */
+.theme-btn{flex:none;margin-left:auto;width:2.75rem;height:2.75rem;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:1.25rem;line-height:1;
+  border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 85%,transparent);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.18);transition:transform .25s}
+@media (hover:hover){.theme-btn:hover{transform:rotate(25deg) scale(1.08)}}
+.theme-btn:active{transform:scale(.9)}
+
+/* ----- Bandeau du chapitre : dégradé du niveau, reflet, symboles de maths qui flottent ----- */
+.bandeau{position:relative;overflow:hidden;isolation:isolate;border-radius:24px;padding:1.1rem 1.25rem;
+  background:linear-gradient(125deg,var(--niv-a) 0%,var(--niv-b) 100%);box-shadow:0 10px 30px color-mix(in srgb,var(--niv-a) 40%,transparent);animation:monte .5s cubic-bezier(.2,.8,.3,1.15) backwards}
+.bandeau::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(120% 90% at 100% 0%,rgba(255,255,255,.28),transparent 55%),radial-gradient(60% 80% at 0% 100%,rgba(0,0,0,.18),transparent 70%)}
+.bandeau::after{content:"+  ×  π  ÷  √  =";position:absolute;right:5.5rem;bottom:-.5rem;z-index:-1;pointer-events:none;white-space:nowrap;
+  font-size:2.6rem;font-weight:900;letter-spacing:.2em;color:#fff;opacity:.13;animation:flotte 9s ease-in-out infinite alternate}
+@keyframes flotte{to{transform:translate3d(-1.5rem,-.6rem,0) rotate(-4deg)}}
+.bandeau .sur{opacity:1;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;color:rgba(255,255,255,.92)}
+.bandeau h1{text-shadow:0 2px 10px rgba(0,0,0,.22)}
+.ill-chap{box-shadow:0 4px 14px rgba(0,0,0,.25),0 0 0 4px rgba(255,255,255,.25);animation:rebond-doux 4s ease-in-out infinite}
+@keyframes rebond-doux{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px) rotate(-3deg)}}
+
+/* ----- Les parties d'un chapitre : arrivée en cascade, relief, couleur au survol ----- */
+@keyframes monte{from{opacity:0;transform:translate3d(0,14px,0) scale(.98)}}
+.parties>*,.liste>li,.tuiles>*,.bilan li{animation:monte .45s cubic-bezier(.2,.8,.3,1.15) backwards}
+.parties>:nth-child(2),.liste>li:nth-child(2),.tuiles>:nth-child(2){animation-delay:.04s}
+.parties>:nth-child(3),.liste>li:nth-child(3),.tuiles>:nth-child(3){animation-delay:.08s}
+.parties>:nth-child(4),.liste>li:nth-child(4){animation-delay:.12s}.parties>:nth-child(5),.liste>li:nth-child(5){animation-delay:.16s}
+.parties>:nth-child(6),.liste>li:nth-child(6){animation-delay:.2s}.parties>:nth-child(7),.liste>li:nth-child(7){animation-delay:.24s}
+.parties>:nth-child(8),.liste>li:nth-child(8){animation-delay:.28s}.parties>:nth-child(n+9),.liste>li:nth-child(n+9){animation-delay:.32s}
+.partie{border-radius:var(--rayon);min-height:4.4rem}
+.partie .ill{border-radius:14px;transition:transform .2s}
+@media (hover:hover){.partie:hover .ill{transform:rotate(-3deg) scale(1.05)}}
+.partie:not(.test)::after{content:"›";flex:none;margin-left:-.3rem;font-size:1.6rem;font-weight:900;line-height:1;color:var(--c);opacity:.8;transition:transform .2s}
+@media (hover:hover){.partie:not(.test):hover::after{transform:translateX(3px)}}
+.partie.test{background:linear-gradient(120deg,var(--niv-a),var(--niv-b) 60%,#db2777);box-shadow:0 8px 24px color-mix(in srgb,var(--niv-b) 40%,transparent)}
+.groupe-parties::before{background:linear-gradient(180deg,var(--niv-clair),var(--niv));box-shadow:0 0 12px color-mix(in srgb,var(--niv) 70%,transparent)}
+.groupe-parties::after{background:linear-gradient(90deg,color-mix(in srgb,var(--niv-clair) 80%,transparent),transparent)}
+.groupe-parties{text-shadow:0 0 14px color-mix(in srgb,var(--niv) 60%,transparent)}
+/* pastille « Maîtrisé » : petit éclat doré */
+.partie .etat.fait{position:relative;overflow:hidden}
+.partie .etat.fait::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);transform:translateX(-110%);animation:reflet 3.5s ease-in-out 1s infinite}
+@keyframes reflet{40%,100%{transform:translateX(110%)}}
+
+/* ----- Carte des questions : ardoise, barre d'avancement, propositions « en relief » ----- */
+.card{border-radius:24px}
+#carte{border-left-width:7px;background-image:radial-gradient(circle,rgba(255,255,255,.045) 1px,transparent 1.3px);background-size:22px 22px}
+.avance{height:.55rem;margin:.55rem 0 .1rem;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.avance i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--niv),var(--niv-clair));
+  box-shadow:0 0 10px color-mix(in srgb,var(--niv) 70%,transparent);transition:width .45s cubic-bezier(.2,.8,.3,1.2)}
+#prog{font-weight:700}
+#q{animation:q-entre .35s ease-out backwards}
+@keyframes q-entre{from{opacity:0;transform:translate3d(14px,0,0)}}
+.choix button{position:relative;border-radius:16px;border-width:2px;background:linear-gradient(180deg,#232c52,#1a2142);box-shadow:0 4px 0 #0b1024,0 6px 14px rgba(0,0,0,.25);
+  transition:transform .12s,box-shadow .12s,border-color .15s;animation:monte .3s ease-out backwards}
+.choix button:nth-child(2){animation-delay:.03s}.choix button:nth-child(3){animation-delay:.06s}.choix button:nth-child(4){animation-delay:.09s}
+.choix button:nth-child(5){animation-delay:.12s}.choix button:nth-child(6){animation-delay:.15s}.choix button:nth-child(n+7){animation-delay:.18s}
+@media (hover:hover){.choix:not(.repondu) button:hover{transform:translateY(-2px);border-color:var(--niv-clair);box-shadow:0 6px 0 #0b1024,0 10px 20px rgba(0,0,0,.3)}}
+.choix button:active{transform:translateY(3px);box-shadow:0 1px 0 #0b1024}
+.choix button.bon{background:linear-gradient(180deg,#17663d,#12502f);color:#eafff2;border-color:#4ade80;box-shadow:0 4px 0 #0a3a20,0 0 22px rgba(74,222,128,.45);animation:saut-bon .5s cubic-bezier(.3,1.6,.5,1)}
+.choix button.faux{background:linear-gradient(180deg,#6b1d27,#55161f);color:#ffe4e6;border-color:#fb7185;box-shadow:0 4px 0 #3a0d14;animation:secoue .4s}
+.choix button.bon::after,.choix button.faux::after{position:absolute;top:-.55rem;right:-.45rem;width:1.6rem;height:1.6rem;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:.95rem;font-weight:900;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.35);animation:pop .35s cubic-bezier(.3,1.7,.5,1) both}
+.choix button.bon::after{content:"✓";background:#22c55e;color:#04210f}
+.choix button.faux::after{content:"✗";background:#f43f5e;color:#fff}
+@keyframes saut-bon{0%{transform:scale(1)}40%{transform:scale(1.12) rotate(-2deg)}70%{transform:scale(.97)}100%{transform:scale(1)}}
+@keyframes secoue{20%{transform:translateX(-7px) rotate(-1deg)}40%{transform:translateX(6px) rotate(1deg)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes pop{from{transform:scale(0)}}
+.choix.repondu button:not(.bon):not(.faux){opacity:.3;transform:scale(.96)}
+/* correction : arrive en glissant, icône ronde ✓ / ✗ */
+#fb.ok,#fb.ko{border-radius:16px;animation:fb-entre .35s cubic-bezier(.2,.8,.3,1.2) backwards;border:2px solid}
+#fb.ok{background:linear-gradient(135deg,#123d27,#0f2d1f);border-color:rgba(74,222,128,.6);color:#bbf7d0}
+#fb.ko{background:linear-gradient(135deg,#40161d,#2f1318);border-color:rgba(251,113,133,.55);color:#fecdd3}
+#fb .verdict{display:inline-flex;align-items:center;gap:.5rem;font-size:1.15rem;font-weight:900}
+#fb .verdict::before{flex:none;width:1.75rem;height:1.75rem;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;animation:pop .4s cubic-bezier(.3,1.7,.5,1) both}
+#fb.ok .verdict::before{content:"✓";background:#22c55e;color:#04210f}
+#fb.ko .verdict::before{content:"!";background:#fb7185;color:#3a0d14}
+#fb.ok .verdict{color:#86efac}#fb.ko .verdict{color:#fda4af}
+#fb>div{margin-top:.35rem;color:#f1f5ff;line-height:1.45}
+@keyframes fb-entre{from{opacity:0;transform:translate3d(0,10px,0) scale(.97)}}
+/* série de bonnes réponses d'affilée */
+.combo{display:inline-block;margin-left:.35rem;padding:.1rem .65rem;border-radius:999px;font-weight:900;font-size:.95rem;color:#3b1d00;
+  background:linear-gradient(90deg,#fde047,#fb923c);box-shadow:0 0 14px rgba(251,146,60,.55);animation:pop .45s cubic-bezier(.3,1.7,.5,1) both;vertical-align:middle}
+/* la carte s'illumine un instant : vert si juste */
+#carte:has(#fb.ok){animation:carte-ok .7s ease-out}
+@keyframes carte-ok{30%{box-shadow:0 0 0 3px rgba(74,222,128,.55),0 0 34px rgba(74,222,128,.35)}}
+.passer{font-weight:600}
+
+/* ----- Fin de série : résultat qui « pop », reflet, confettis ----- */
+.resultat{position:relative;overflow:hidden;border-radius:24px;animation:resultat-pop .6s cubic-bezier(.3,1.5,.5,1) backwards}
+.resultat::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);animation:reflet 2.6s ease-in-out .5s 2}
+.resultat b{font-weight:900}
+@keyframes resultat-pop{0%{opacity:0;transform:scale(.7) rotate(-2deg)}100%{opacity:1;transform:none}}
+#fin .curseur{transition:left 1s cubic-bezier(.3,1.4,.5,1)}
+.tuile{border-radius:var(--rayon)}
+.tuile .ill{transition:transform .25s;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+@media (hover:hover){.tuile:hover .ill{transform:scale(1.1) rotate(-6deg)}}
+.confettis{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden}
+.confettis i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;opacity:.95;animation:confetti 2.6s cubic-bezier(.25,.6,.5,1) forwards}
+@keyframes confetti{0%{transform:translate3d(0,0,0) rotate(0)}100%{transform:translate3d(var(--dx),108vh,0) rotate(var(--r));opacity:.85}}
+
+/* ----- Liste des chapitres d'un niveau ----- */
+.page-niveau .bandeau{margin-top:.2rem}
+.page-niveau .bandeau p{margin:.35rem 0 0;color:rgba(255,255,255,.92);font-size:.98rem;max-width:34rem}
+.pastille-niveau{flex:none;width:4.6rem;height:4.6rem;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.9rem;font-weight:900;
+  color:var(--niv-a);background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25),0 0 0 5px rgba(255,255,255,.25);animation:rebond-doux 4s ease-in-out infinite}
+.pastille-niveau sup{font-size:.55em}
+.page-niveau h2{display:flex;align-items:center;gap:.6rem;margin:1.6rem 0 .7rem;font-size:1.25rem;font-weight:900}
+.page-niveau h2 .ic{flex:none;width:2.4rem;height:2.4rem;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:1.3rem;
+  background:color-mix(in srgb,var(--niv) 20%,transparent);border:1px solid color-mix(in srgb,var(--niv) 45%,transparent)}
+.chap{position:relative;border-radius:var(--rayon);border-left:6px solid var(--niv);padding:1rem 2.6rem 1rem 1.1rem;min-height:4rem;justify-content:center;
+  background:color-mix(in srgb,var(--paper) 88%,transparent);box-shadow:0 6px 18px rgba(0,0,0,.28);transition:transform .18s,box-shadow .18s,border-color .18s}
+a.chap::after{content:"›";position:absolute;right:1rem;top:50%;transform:translateY(-50%);font-size:1.7rem;font-weight:900;line-height:1;color:var(--niv);transition:transform .2s}
+@media (hover:hover){a.chap:hover{transform:translateY(-3px);box-shadow:0 12px 26px rgba(0,0,0,.35),0 0 0 2px color-mix(in srgb,var(--niv) 70%,transparent);border-color:var(--line);border-left-color:var(--niv)}
+  a.chap:hover::after{transform:translate(4px,-50%)}}
+a.chap:active{transform:scale(.98)}
+.chap b{font-size:1.08rem;font-weight:800}
+.chap.exo{border-left-style:dotted}
+.chap.prepa{opacity:.55}
+
+/* ----- Tutos : boutons plus visibles ----- */
+.tv-pb,.tv-pi,.tuto-b{display:inline-flex;align-items:center;transition:transform .15s,background-color .15s}
+@media (hover:hover){.tv-pb:hover,.tv-pi:hover,.tuto-b:hover{transform:translateY(-1px)}}
+.tv-btn-q{animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}
+.tv{border-radius:24px}
+
+/* ===================== THÈME CLAIR ===================== */
+:root[data-theme="clair"]{
+  --bg:#f3f5fe;--grid:#e3e7f7;--paper:#ffffff;--ink:#1c2150;--muted:#525b86;--line:#d6dbf1;
+  --ok:#15803d;--ok-bg:#dcfce7;--ko:#b91c1c;--ko-bg:#fee2e2;--btn:#4f46e5;--btn-text:#fff;--accent:#10b981;
+  --ombre:0 6px 20px rgba(40,50,110,.10);--focus:#4338ca;color-scheme:light}
+[data-theme="clair"] body{background-color:var(--bg);
+  background-image:radial-gradient(circle,rgba(79,70,229,.10) 1.2px,transparent 1.5px);background-size:24px 24px;background-attachment:fixed}
+[data-theme="clair"] body::before{display:none}
+[data-theme="clair"] body::after{background:#c7cdf0}
+[data-theme="clair"] body.en-serie::after{opacity:.18}
+[data-theme="clair"] html::before,:root[data-theme="clair"]::before{opacity:.9}
+[data-theme="clair"] #fond-fractale{display:none}
+[data-theme="clair"] .retour a.vers-chapitres{background:#fff;border-color:var(--line);color:var(--ink);box-shadow:0 2px 8px rgba(40,50,110,.08)}
+[data-theme="clair"] .retour a.vers-parties{color:#fff}
+[data-theme="clair"] #intro{background:rgba(255,255,255,.8)}
+[data-theme="clair"] .partie:not(.test),[data-theme="clair"] .tuile,[data-theme="clair"] .bilan li{background:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--c,#6366f1) 22%,#e4e7f5),0 8px 20px rgba(40,50,110,.08);
+  border-color:var(--line);-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme="clair"] .tuile{box-shadow:0 4px 0 #e1e5f5,0 8px 20px rgba(40,50,110,.08)}
+@media (hover:hover){[data-theme="clair"] .partie:not(.test):hover{box-shadow:0 6px 0 color-mix(in srgb,var(--c) 35%,#e4e7f5),0 14px 26px rgba(40,50,110,.14),0 0 0 1px var(--c)}}
+[data-theme="clair"] .partie .etat{background:#f4f6fd}
+[data-theme="clair"] .partie .etat.fait{box-shadow:0 0 0 2px rgba(255,255,255,.9),0 3px 10px rgba(0,0,0,.15)}
+[data-theme="clair"] .groupe-parties{color:var(--ink);text-shadow:none}
+[data-theme="clair"] .partie.test .ill{background:#fff}
+[data-theme="clair"] .card{background:rgba(255,255,255,.95);-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme="clair"] .avance{background:rgba(255,255,255,.1)}
+[data-theme="clair"] .titre-gagne>span{color:#b45309}
+[data-theme="clair"] .tv-pb,[data-theme="clair"] .tv-pi,[data-theme="clair"] .tuto-b{color:#9d174d;background:#fdf2f8;border-color:#f9a8d4}
+@media (hover:hover){[data-theme="clair"] .tv-pb:hover,[data-theme="clair"] .tv-pi:hover,[data-theme="clair"] .tuto-b:hover{background:#fce7f3}}
+[data-theme="clair"] .chap{background:#fff;box-shadow:0 4px 0 color-mix(in srgb,var(--niv) 25%,#e4e7f5),0 8px 20px rgba(40,50,110,.08)}
+@media (hover:hover){[data-theme="clair"] a.chap:hover{box-shadow:0 7px 0 color-mix(in srgb,var(--niv) 35%,#e4e7f5),0 14px 26px rgba(40,50,110,.14),0 0 0 2px var(--niv)}}
+[data-theme="clair"] .page-niveau h2 .ic{background:color-mix(in srgb,var(--niv) 14%,#fff)}
+[data-theme="clair"] .lien-chap{background:#2a2466}
+[data-theme="clair"] .theme-btn{background:#fff;box-shadow:0 3px 10px rgba(40,50,110,.12)}
+[data-theme="clair"] .espace-prof button{background:#fff}
+[data-theme="clair"] .gl-retour{background:#fff}
+/* « ardoises » qui gardent les couleurs sombres en thème clair (figures, instruments, consignes pensées pour un fond sombre) */
+[data-theme="clair"] :is(#carte,.titre,.revoir,.partie .ill,.msg-test,.lien-chap,.gb-reglage,.gb-etat,.gl-msg,.gb-zoom0,.tv-fond,.tuto-fond,.panneau-fond,.celebration,.gb-loupe){
+  --bg:#0b1020;--grid:#1c2442;--paper:#161d35;--ink:#e8ecff;--muted:#a9b4df;--line:#2c3760;
+  --ok:#7fdca8;--ok-bg:#12301f;--ko:#ff9a9d;--ko-bg:#3a1a20;--btn:#818cf8;--btn-text:#0b1020;--accent:#5cc59b;--focus:#fbbf24;color-scheme:dark;color:var(--ink)}
+[data-theme="clair"] #carte{background-color:#141b34;border-color:#263056;box-shadow:0 14px 36px rgba(28,33,80,.28)}
+[data-theme="clair"] .titre{background-color:#1b2246}
+[data-theme="clair"] .titre.obtenu{background-color:#262b6b}
+[data-theme="clair"] .revoir,[data-theme="clair"] .msg-test{background:#161d35}
+[data-theme="clair"] .partie .ill{background:#182042;border-color:color-mix(in srgb,var(--c) 45%,#182042)}
+[data-theme="clair"] .partie.test .ill{background:#fff;color:#1b2a6b}
+[data-theme="clair"] .gb-reglage{background:#2a2410}
+[data-theme="clair"] .gb-zoom0,[data-theme="clair"] .gb-etat,[data-theme="clair"] .gl-msg{background:rgba(11,16,32,.9)}
+
+/* ----- Moins d'animations si l'appareil le demande : tout s'arrête (y compris fond, reflets, confettis) ----- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  html::before{animation:none!important}.confettis{display:none}
+}
+/* (thème clair) titre à passer : fond opaque, sinon le dégradé transparent pâlit sur la page claire */
+[data-theme="clair"] button.titre.a-passer:not(.obtenu){background:linear-gradient(120deg,#3730a3,#6d28d9 55%,#9d174d);border-color:#a78bfa}
