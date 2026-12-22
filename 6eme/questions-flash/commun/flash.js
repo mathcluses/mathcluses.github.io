@@ -1114,6 +1114,8 @@
       if(!ok||o.montrer)$("passer").className="muted passer";
       // après une erreur : « Revoir avec un tuto » (le passage automatique s'arrête pendant le tuto)
       if(!ok&&!enTest()&&window.TUTO_VIDEO)TUTO_VIDEO.correction(fb,q.typeDef,q,function(){clearTimeout(attente)});
+      // o.apres(fb, retenir) : la question anime sa correction (commun/resolution.js) ; retenir() arrête le passage automatique
+      if(montrer&&o.apres)try{o.apres(fb,function(){clearTimeout(attente)})}catch(e){}
       majEchelle();
       // Sur téléphone, la correction arrive souvent sous le bas de l'écran : on la fait monter en douceur
       // (seulement si elle est cachée), et l'élève a alors plus de temps pour la lire.

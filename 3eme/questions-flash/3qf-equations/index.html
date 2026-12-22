@@ -10,8 +10,9 @@
 <!--
   QUESTIONS FLASH 3e : ÉQUATIONS ET MISE EN ÉQUATIONS
   Chapitre 2 du cours de 3e : rappels (calculs avec x, distributivité simple, factorisation simple),
-  équations du 1er degré (en étapes), équations produits (a × b = 0), équations x² = a, mise en équation d'un problème.
-  Les étapes viennent de commun/algebre.js (ALG.etapesEquation).
+  équations du 1er degré « à ma façon » (découvrir l'outil, puis en 4 étapes au plus : commun/resolution.js),
+  équations produits (a × b = 0), équations x² = a, mise en équation d'un problème.
+  Les étapes imprimables viennent de commun/algebre.js (ALG.etapesEquation).
 -->
 <main id="flash"></main>
 <script src="../../../6eme/questions-flash/commun/flash.js"></script>
@@ -51,6 +52,8 @@
     et.push({dit:(ent?"On vérifie : les deux côtés sont égaux. ":"")+"La solution est x = "+frT(D1,A1)+".",lignes:fin});
     return {titre:titre,etapes:et};
   }
+  // « à ma façon » en 4 étapes au plus (commun/resolution.js), imprimable grâce aux étapes d'ALG.etapesEquation
+  function amf(a,b,c,d){return RESOUDRE.question(a,b,c,d,{max:4,liste:A.etapesEquation(a,b,c,d)})}
   // (x + a) écrit proprement
   function fx(a){return "(x"+sg(a)+")"}
 
@@ -165,17 +168,22 @@
         BALANCE.type("ax+b=-cx+d",{niveau2:true,divNeg:true}), BALANCE.type("ax-b=cx-d",{niveau2:true,divNeg:true}), BALANCE.type("-ax+b=cx-d",{niveau2:true,divNeg:true})
       ]},
 
-      { groupe: "Équations", nom: "Équations du 1er degré (en étapes)", affiche: "ax + b = cx + d · en étapes", nb: 6, image: "4x+8=18", types: [
+      // « À ma façon » (commun/resolution.js) : l'élève choisit lui-même ce qu'il fait aux deux membres.
+      // 1) Découvrir l'outil : visite guidée pas à pas (bulles, bouton mis en valeur), puis entraînement.
+      { groupe: "Équations", nom: "À ma façon : découvrir l’outil", affiche: "À ma façon · découvrir l’outil", nb: RESOUDRE.LECONS.length, image: "? ⇔ x", types: [
+        { nom: "Découvrir l’outil", horsTest: true, tuto: RESOUDRE.tutoOutil, gen: RESOUDRE.decouverte() }
+      ]},
+
+      // 2) En 4 étapes au plus : toute équation proposée se résout en 3 étapes au plus. Ces types comptent au test
+      //    du chapitre (permis) ; avec « liste », ils s'impriment et entrent au grand test de calcul (3qf-test-calcul).
+      { groupe: "Équations", nom: "À ma façon en 4 étapes", affiche: "À ma façon · 4 étapes au plus", nb: 8, image: "÷3 ⇔ x", types: [
         { nom: "a x + b = c",
           tuto: function(h){
             var a,b=rel(h,-15,15),x=rel(h,-8,10);do{a=rel(h,-9,9)}while(a===1);
             return tutoEq(a,b,0,a*x+b,"Résoudre a x + b = c",null,
               a<0?["Piège : on divise par "+n(a)+", avec son signe moins.","On divise par "+n(a)+", pas par "+(-a)]:["Piège : on s’occupe d’abord du "+n(b)+", puis on divise. Pas l’inverse !","D’abord ± , ensuite ÷"]);
           },
-          gen: function(h){
-            var a=rel(h,-9,9),b=rel(h,-15,15),x=rel(h,-8,10);if(a===1)a=3;
-            return R.question(A.eq(a,b,0,a*x+b),A.etapesEquation(a,b,0,a*x+b),"Résous :");
-          } },
+          gen: function(h){ var a=rel(h,-9,9),b=rel(h,-15,15),x=rel(h,-8,10);if(a===1)a=3; return amf(a,b,0,a*x+b); } },
         { nom: "a x + b = c x + d",
           tuto: function(h){
             var a=h.rnd(2,9),c=rel(h,-6,8),b=rel(h,-12,12),x=rel(h,-6,8);
@@ -183,44 +191,21 @@
             return tutoEq(a,b,c,(a-c)*x+b,"Résoudre a x + b = c x + d",null,
               c<0?["Piège : pour enlever "+A.lin(c,0)+", on ajoute "+A.lin(-c,0)+" des deux côtés.","Enlever "+A.lin(c,0)+" = ajouter "+A.lin(-c,0)]:["Piège : "+A.lin(a,0)+" − "+A.lin(c,0)+" = "+A.lin(a-c,0)+", pas "+A.lin(a+c,0)+".",A.lin(a,0)+" − "+A.lin(c,0)+" = "+A.lin(a-c,0)]);
           },
-          gen: function(h){
-            var a=h.rnd(2,9),c=rel(h,-6,8),b=rel(h,-12,12),x=rel(h,-6,8);
-            if(a===c||a-c===1)a=c+2+h.rnd(0,3);
-            var d=(a-c)*x+b;
-            return R.question(A.eq(a,b,c,d),A.etapesEquation(a,b,c,d),"Résous :");
-          } }
-      ]},
-
-      // « Je résous à ma façon » : l'élève choisit lui-même ce qu'il fait aux deux membres (commun/resolution.js)
-      { groupe: "Équations", nom: "Je résous à ma façon", affiche: "À ma façon", nb: 5, image: "÷3 ⇔ x", types: [
-        { nom: "a x + b = d", horsTest: true,
-          tuto: function(h){
-            var a,b=rel(h,-15,15),x=rel(h,-8,10);do{a=rel(h,-9,9)}while(a===1||a===-1);
-            return tutoEq(a,b,0,a*x+b,"Je choisis mes opérations","C’est toi qui choisis quoi faire aux deux membres de "+A.eq(a,b,0,a*x+b)+". Le but : x tout seul.",
-              ["Piège : on ne divise pas tout de suite. On "+(b>0?"enlève d’abord "+b:"ajoute d’abord "+(-b))+".","D’abord "+(b>0?"− "+b:"+ "+(-b))+", ensuite ÷"]);
-          },
-          gen: function(h){ var a=rel(h,-9,9),b=rel(h,-15,15),x=rel(h,-8,10);if(a===1||a===-1)a=3*a; return RESOUDRE.question(a,b,0,a*x+b); } },
-        { nom: "a x + b = c x + d", horsTest: true,
-          tuto: function(h){
-            var c=h.rnd(1,7),a=c+h.rnd(2,5),b=rel(h,-12,12),x=rel(h,-7,9);
-            return tutoEq(a,b,c,(a-c)*x+b,"Des x des deux côtés","Pour "+A.eq(a,b,c,(a-c)*x+b)+", on choisit d’abord d’enlever les x d’un côté.",
-              ["Astuce : on enlève le plus petit nombre de x ("+A.lin(c,0)+") : il reste des x positifs.","Astuce : enlever le moins de x possible"]);
-          },
-          gen: function(h){ var c=h.rnd(1,7),a=c+h.rnd(1,5),b=rel(h,-12,12),x=rel(h,-7,9); return RESOUDRE.question(a,b,c,(a-c)*x+b); } },
-        { nom: "Avec des nombres négatifs", horsTest: true,
+          gen: function(h){ var a=h.rnd(2,9),c=rel(h,-6,8),b=rel(h,-12,12),x=rel(h,-6,8); if(a===c||a-c===1)a=c+2+h.rnd(0,3); return amf(a,b,c,(a-c)*x+b); } },
+        { nom: "Avec des nombres négatifs",
           tuto: function(h){
             var a,c;do{a=rel(h,-9,9);c=rel(h,-9,9)}while(a===c||a-c===1||(a>0&&c>=0));var b=rel(h,-12,12),x=rel(h,-8,8);
             return tutoEq(a,b,c,(a-c)*x+b,"Équation avec des négatifs",null,
-              ["Piège : enlever un nombre négatif, c’est ajouter son opposé. Attention aux signes.","Enlever −5 = ajouter 5"]);
+              ["Piège : diviser par un négatif ? Touche « (−) négatif », puis le nombre.","÷ (−3) : touche (−) puis 3"]);
           },
-          gen: function(h){ var a,c;do{a=rel(h,-9,9);c=rel(h,-9,9)}while(a===c||(a>0&&c>=0)); var b=rel(h,-12,12),x=rel(h,-8,8); return RESOUDRE.question(a,b,c,(a-c)*x+b); } },
-        { nom: "Solution fractionnaire", horsTest: true,
+          gen: function(h){ var a,c;do{a=rel(h,-9,9);c=rel(h,-9,9)}while(a===c||(a>0&&c>=0)); var b=rel(h,-12,12),x=rel(h,-8,8); return amf(a,b,c,(a-c)*x+b); } },
+        { nom: "Solution fractionnaire",
           tuto: function(h){
             var a,c,b,d;do{a=rel(h,-9,9);c=h.choix([0,0,rel(h,-6,6)]);b=rel(h,-12,12);d=rel(h,-15,15)}while(a===c||Math.abs(a-c)<2||(d-b)%(a-c)===0);
             return tutoEq(a,b,c,d,"Une solution en fraction",null,
               ["Piège : la division ne tombe pas juste ? On garde une fraction, simplifiée si possible.","Pas de valeur approchée : une fraction"]);
           },
-          gen: function(h){ var a,c,b,d;do{a=rel(h,-9,9);c=h.choix([0,0,rel(h,-6,6)]);b=rel(h,-12,12);d=rel(h,-15,15)}while(a===c||Math.abs(a-c)<2||(d-b)%(a-c)===0); return RESOUDRE.question(a,b,c,d); } }
+          gen: function(h){ var a,c,b,d;do{a=rel(h,-9,9);c=h.choix([0,0,rel(h,-6,6)]);b=rel(h,-12,12);d=rel(h,-15,15)}while(a===c||Math.abs(a-c)<2||(d-b)%(a-c)===0); return amf(a,b,c,d); } }
       ]},
 
       { groupe: "Équations", nom: "Est-ce une solution ?", image: "x = 3 ?", types: [
