@@ -47,6 +47,9 @@
 //                               a, c ≥ 0 et avec un b ou un d négatif, ou une solution négative, la balance a des ballons ;
 //                               en mode "n2", a et c relatifs, objets négatifs colorés ; o.divNeg : division par un
 //                               négatif ; o.ecrit : l'équation telle qu'elle est écrite, ex. « 5 − 2x = 11 »)
+//  BALANCE.type(f,o)          → type de question (voir plus bas), avec un tuto « vidéo » généré (commun/tuto-video.js) :
+//                               même tirage que la question, balance dessinée à chaque étape, chemin minimal, piège
+//                               (une opération d'un seul côté : la balance penche) et solution
 //  BALANCE.icone(sorte)       → petite balance pour le bouton de la partie (sorte : rien, "ballons" ou "n2")
 // ============================================================================
 (function(){
@@ -106,6 +109,7 @@
     "@keyframes bl-annule{0%{opacity:0;transform:translateY(-26px)}45%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0;transform:scale(.5)}}"+
     "@keyframes bl-zero{30%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}"+
     ".bl-aide svg{vertical-align:-.35em}"+
+    ".bl-svg.bl-tv{width:100%;max-width:22rem;margin:0 auto}"+
     ".bl-boutons .bl-large{grid-column:1/-1;min-height:2.9rem;flex-direction:row;gap:.4rem}"+
     ".bl-boutons.bl-neg button{min-height:3rem}.bl-note{display:block;margin-bottom:.25rem;color:var(--ok)}"+
     // niveau 2 : objets négatifs roses (autre couleur, signe −, bord pointillé ; le −1 est un carré, le 1 un rond)
@@ -694,6 +698,94 @@
     }
     return question(2,-3,0,5,"n2",{divNeg:divNeg});
   }
+  // ---------- tuto « vidéo » automatique (commun/tuto-video.js) pour chaque type ----------
+  // Un exemple tiré comme la question (même gen), la balance dessinée (statique) à chaque étape, le chemin minimal
+  // (celui de la correction : modele / modeleNeg), l'équation écrite à chaque étape, le piège (une opération d'un seul
+  // côté : la balance penche) et la solution. Vocabulaire selon la balance : poids, ballons, objets roses (niveau 2),
+  // retournement (÷ (−1)) seulement avec divNeg (4e, 3e).
+  var NOMOBJ={x:[["boîte x","boîtes x"],["boîte −x","boîtes −x"]],u:[["poids 1","poids 1"],["poids −1","poids −1"]]};
+  function nObj(n,t,neg,mode){
+    var s=t==="u"&&neg&&mode==="ballons"?["ballon","ballons"]:NOMOBJ[t][neg?1:0];
+    return n+" "+s[n>1?1:0];
+  }
+  // ce que l'on fait sur un plateau dont l'objet t vaut v quand on lui ajoute delta (« enlève 2 poids 1 », « accroche 3 ballons »…)
+  function geste(t,v,delta,mode){
+    var n=Math.abs(delta),p,q;
+    if(delta<0){
+      p=Math.min(n,Math.max(v,0));q=n-p;
+      return (p?"enlève "+nObj(p,t,false,mode):"")+(p&&q?" et ":"")+(q?(mode==="ballons"?"accroche ":"pose ")+nObj(q,t,true,mode):"");
+    }
+    p=Math.min(n,Math.max(-v,0));
+    return "ajoute "+nObj(n,t,false,mode)+(p?(mode==="ballons"?(n>1?" (ils font":" (il fait")+" éclater "+nObj(p,t,true,mode)+")":" (paires nulles)"):"");
+  }
+  function signeOp(t,delta){var n=Math.abs(delta);return (delta<0?"− ":"+ ")+(t==="x"?(n===1?"":n)+"x":n)}
+  function statique(e,haut,n2,deg){
+    var s=svgBalance(e,null,"balance : "+equation(e),haut,n2).replace('class="bl-svg"','class="bl-svg bl-tv"');
+    if(deg){
+      var dy=DX*Math.sin(deg*Math.PI/180);
+      s=s.replace('<g class="bl-barre"','<g class="bl-barre" style="transform:rotate('+deg.toFixed(2)+'deg)"')
+         .replace('<g class="bl-cote-g"','<g class="bl-cote-g" style="transform:translateY('+(-dy).toFixed(2)+'px)"')
+         .replace('<g class="bl-cote-d"','<g class="bl-cote-d" style="transform:translateY('+dy.toFixed(2)+'px)"');
+    }
+    return s;
+  }
+  function tuto(q,mode,divNeg){
+    var a=q.coefs[0],b=q.coefs[1],c=q.coefs[2],d=q.coefs[3],v=q.valeur,n2=mode==="n2";
+    var e0={g:{x:a,u:b},d:{x:c,u:d}},neg=divNeg&&cheminB(e0)<cheminA(e0),e=copie(e0),ops=[];
+    function masse(s){return s.x*v+s.u}
+    var k=neg?Math.max(e.g.x,e.d.x):Math.min(e.g.x,e.d.x);
+    if(k){var av=copie(e);e.g.x-=k;e.d.x-=k;ops.push({t:"x",delta:-k,av:av,ap:copie(e)})}
+    var cX=e.g.x?"g":"d",cA=cX==="g"?"d":"g";
+    if(e[cX].u){var u=e[cX].u;av=copie(e);e[cX].u=0;e[cA].u-=u;ops.push({t:"u",delta:-u,av:av,ap:copie(e)})}
+    var div=e[cX].x;
+    if(div!==1){av=copie(e);e[cX].x=1;e[cA].u/=div;ops.push({t:"d",n:div,av:av,ap:copie(e)})}
+    var etats=[e0];ops.forEach(function(op){etats.push({g:op.ap.g,d:op.av.d},op.ap)});
+    var haut=Math.min.apply(null,etats.map(function(s){return hautPile(s,n2)}));
+    var fin=e.g.x?"g":"d";
+    var objets=function(s){
+      var l=[];
+      if(s.x)l.push(nObj(Math.abs(s.x),"x",s.x<0,mode));
+      if(s.u)l.push(nObj(Math.abs(s.u),"u",s.u<0,mode));
+      return l.length?l.join(" et "):"rien";
+    };
+    var et=[{dit:"La balance est en équilibre : "+q.equation+". À gauche "+objets(e0.g)+", à droite "+objets(e0.d)+".",
+      lignes:["[["+q.equation+"]]"],svg:statique(e0,haut,n2),efface:true}];
+    if(n2&&(e0.g.x<0||e0.d.x<0||e0.g.u<0||e0.d.u<0))et.push({dit:"Les objets roses sont négatifs : x + (−x) = 0 et 1 + (−1) = 0, ce sont des paires nulles.",
+      lignes:["x + (−x) = 0 ; 1 + (−1) = 0"]});
+    else if(mode==="ballons"&&et.length<2&&(e0.g.u<0||e0.d.u<0))et.push({dit:"Un ballon tire vers le haut : il compte pour −1. Un poids et un ballon s'annulent.",
+      lignes:["1 + (−1) = 0"]});
+    ops.forEach(function(op,i){
+      var half={g:op.ap.g,d:op.av.d},deg=angle(masse(half.d)-masse(half.g)),txt,ligne;
+      if(op.t==="d"){
+        var m=Math.abs(op.n);
+        txt=op.n<0?"On divise par "+fmt(op.n)+" : on retourne chaque objet (x ↔ −x, 1 ↔ −1)"+(m>1?" puis on partage en "+m+" groupes":"")+"."
+                  :"On partage chaque plateau en "+m+" groupes égaux et on en garde un.";
+        ligne="⇔ "+equation(op.ap)+" &nbsp;(÷ "+(op.n<0?"("+fmt(op.n)+")":op.n)+" des deux côtés)";
+      }else{
+        var gG=geste(op.t,op.av.g[op.t],op.delta,mode),gD=geste(op.t,op.av.d[op.t],op.delta,mode),so=signeOp(op.t,op.delta);
+        ligne="⇔ "+equation(op.ap)+" &nbsp;("+so+" des deux côtés)";
+        txt=gG===gD?"On "+gG+" de chaque côté : la balance reste en équilibre.":"À gauche, on "+gG+" ; à droite, on "+gD+".";
+      }
+      if(i===0){        // le piège : la même opération d'un seul côté
+        var anime=function(s,x){
+          var r=deg*x,dy=DX*Math.sin(r*Math.PI/180),l=[".bl-barre",".bl-cote-g",".bl-cote-d"].map(function(c){return s.querySelector(c)});
+          if(!l[0])return;
+          l.forEach(function(el){el.style.transition="none"});
+          l[0].style.transform="rotate("+r.toFixed(2)+"deg)";l[1].style.transform="translateY("+(-dy).toFixed(2)+"px)";l[2].style.transform="translateY("+dy.toFixed(2)+"px)";
+        };
+        et.push({dit:op.t==="d"?"Si on partage seulement le plateau de gauche… la balance penche !"
+                    :"Si on "+gG+" seulement à gauche… la balance penche !",
+          lignes:["!!Une opération d'un seul côté : la balance penche !!"],svg:statique(half,haut,n2,deg),anime:anime,dureeAnime:1.6});
+        et.push({dit:op.t==="d"?"Il faut partager les DEUX plateaux : la balance revient à l'équilibre."
+                    :"Il faut faire la même chose à droite"+(gD===gG?"":" : on "+gD)+". La balance revient à l'équilibre.",
+          lignes:[ligne],svg:statique(op.ap,haut,n2)});
+      }else et.push({dit:txt,lignes:[ligne],svg:statique(op.ap,haut,n2)});
+    });
+    var mg=e0.g.x*v+e0.g.u,cv=e0.g.x?e0.g:e0.d,vs=v<0?"("+fmt(v)+")":fmt(v);
+    et.push({dit:"La boîte x est seule, en face de "+fmt(v)+" : x = "+fmt(v)+". Vérification : chaque côté vaut "+fmt(mg)+".",
+      lignes:["{{x = "+fmt(v)+"}}","Vérif : "+(cv.x===1?vs:cv.x===-1?"−"+vs:fmt(cv.x)+" × "+vs)+(cv.u>0?" + "+cv.u:cv.u<0?" − "+(-cv.u):"")+" = "+fmt(mg)+" ✔"]});
+    return {titre:"Résoudre "+q.equation+" avec la balance",r:q.r,etapes:et};
+  }
   var NOMS={"x-b=c":"x − b = c","ax-b=c":"a x − b = c","ax-b=cx+d":"a x − b = c x + d","ax+b=cx-d":"a x + b = c x − d (x négatif)","x+b=c":"x + b = c","ax=c":"a x = c","ax+b=c":"a x + b = c","ax=cx+d":"a x = c x + d","ax+b=cx+d":"a x + b = c x + d",
     "-x+b=c":"−x + b = c","-ax+b=c":"−a x + b = c","x+b=-x+d":"x + b = −x + d","ax+b=-cx+d":"a x + b = −c x + d","ax-b=cx-d":"a x − b = c x − d","-ax+b=cx-d":"−a x + b = c x − d",
     "-ax=c":"−a x = c","b-ax=c":"b − a x = c"};
@@ -702,8 +794,11 @@
   // pouvoir diviser par un négatif (4e, 3e)
   function type(f,o){
     o=o||{};
-    if(o.niveau2)return {nom:"Balance niveau 2 : "+NOMS[f]+(o.positif?"":" (x relatif)"),horsTest:true,gen:function(h){return tirerN2(h,f,!o.positif,!!o.divNeg)}};
-    return {nom:"Balance : "+NOMS[f],horsTest:true,gen:function(h){return /-/.test(f)?tirerNeg(h,f):tirer(h,f)}};
+    if(o.niveau2)return {nom:"Balance niveau 2 : "+NOMS[f]+(o.positif?"":" (x relatif)"),horsTest:true,gen:function(h){return tirerN2(h,f,!o.positif,!!o.divNeg)},
+      tuto:function(h){return tuto(tirerN2(h,f,!o.positif,!!o.divNeg),"n2",!!o.divNeg)}};
+    function gen(h){return /-/.test(f)?tirerNeg(h,f):tirer(h,f)}
+    return {nom:"Balance : "+NOMS[f],horsTest:true,gen:gen,tuto:function(h){
+      var q=gen(h),k=q.coefs;return tuto(q,k[1]<0||k[3]<0||q.valeur<0?"ballons":"",false)}};
   }
 
   window.BALANCE={tache:tache,question:question,type:type,icone:icone,equation:equation,minimum:minimum,
