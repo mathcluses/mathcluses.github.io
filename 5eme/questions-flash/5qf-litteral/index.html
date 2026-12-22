@@ -516,11 +516,11 @@
       // « Je résous à ma façon » : l'élève choisit lui-même ce qu'il fait aux deux membres (commun/resolution.js)
       { groupe: "Équations", nom: "Je résous à ma façon", affiche: "À ma façon", nb: 5, image: "÷3 ⇔ x", types: [
         { nom: "x + a = b", tuto: TU.xPlusA, horsTest: true,
-          gen: function(h){ var a=h.rnd(1,20),x=h.rnd(1,20); return RESOUDRE.question(1,a,0,x+a); } },
+          gen: function(h){ var a=h.rnd(1,20),x=h.rnd(1,20); return RESOUDRE.question(1,a,0,x+a,{negatifs:false}); } },
         { nom: "a x = b", tuto: TU.ax, horsTest: true,
-          gen: function(h){ var a=h.rnd(2,9),x=h.rnd(1,12); return RESOUDRE.question(a,0,0,a*x); } },
+          gen: function(h){ var a=h.rnd(2,9),x=h.rnd(1,12); return RESOUDRE.question(a,0,0,a*x,{negatifs:false}); } },
         { nom: "a x + b = c", tuto: TU.axPlusB, horsTest: true,
-          gen: function(h){ var a=h.rnd(2,9),b=h.rnd(1,15),x=h.rnd(1,10); return RESOUDRE.question(a,b,0,a*x+b); } }
+          gen: function(h){ var a=h.rnd(2,9),b=h.rnd(1,15),x=h.rnd(1,10); return RESOUDRE.question(a,b,0,a*x+b,{negatifs:false}); } }
       ]}
     ]
   });
