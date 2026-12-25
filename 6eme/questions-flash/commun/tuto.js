@@ -64,7 +64,7 @@
       var C={P:[0,0],M:[1,0],o:0};
       C.g=el("g",{class:"gi gi-compas tu-instr"},gI);
       var D=GEO.dessinCompas(C.g,null);
-      C.maj=function(){D.maj(C.P,C.M);C.T=V.add(D.H,V.mul(V.sub(D.G,D.H),.5));C.g.style.opacity=C.o};
+      C.maj=function(){D.maj(C.P,C.M);C.T=V.add(D.H,V.mul(V.sub(D.G,D.H),.5));C.K=V.add(C.M,V.mul(V.unit(V.sub(D.H,C.M)),.85));C.g.style.opacity=C.o};
       C.maj();return C;
     };
     // codages de la figure finale
@@ -91,16 +91,16 @@
       // déplacer (et tourner) un instrument : pivot (x, y) et angle a
       aller:function(I,but,d,txt){var de;return {d:d,txt:txt,debut:function(){de={x:I.x,y:I.y,a:I.a}},
         f:function(e){I.x=mix(de.x,but.x,e);I.y=mix(de.y,but.y,e);I.a=de.a+dAng(de.a,but.a)*e;I.maj()}}},
-      // compas, comme dans l'atelier : on POSE la pointe sur un point (le doigt la tient), on TIRE la tête
-      // pour l'écartement (le doigt sur la tête), puis on fait TOURNER le crayon (le doigt sur le crayon) : il trace
+      // compas, comme dans l'atelier : on POSE la pointe sur un point (le doigt la tient), on GLISSE la mine du crayon
+      // pour l'écartement (le doigt sur la mine), puis on APPUIE sur le corps du crayon et on le fait TOURNER : il trace
       toucher:function(C,c,d,txt){var p0,m0;return {d:d,txt:txt,debut:function(){p0=C.P;m0=C.M},
         f:function(e){var k=lisse(Math.min(1,Math.max(0,(e-.15)/.7)));C.P=mixP(p0,c,k);C.M=V.add(C.P,V.sub(m0,p0));C.maj();S.doigt(e<.95?C.P:null)}}},
       regler:function(C,r,d,txt){var r0,a;return {d:d,txt:txt,debut:function(){r0=V.dist(C.P,C.M);a=V.ang(V.sub(C.M,C.P))},
-        f:function(e){var k=lisse(Math.min(1,Math.max(0,(e-.15)/.7)));C.M=pol(C.P,mix(r0,r,k),a);C.maj();S.doigt(e<.95?C.T:null)}}},
+        f:function(e){var k=lisse(Math.min(1,Math.max(0,(e-.15)/.7)));C.M=pol(C.P,mix(r0,r,k),a);C.maj();S.doigt(e<.95?C.M:null)}}},
       pivoter:function(C,a,d,txt){var a0,r;return {d:d,txt:txt,debut:function(){a0=V.ang(V.sub(C.M,C.P));r=V.dist(C.P,C.M)},
         f:function(e){C.M=pol(C.P,r,a0+dAng(a0,a)*e);C.maj()}}},
       arc:function(C,a0,a1,d,txt){var r,c,p;return {d:d,txt:txt,debut:function(){c=C.P.slice();r=V.dist(C.P,C.M);p=el("path",{class:"gb-trait gb-vide"},S.gT)},
-        f:function(e){var a=mix(a0,a1,e);p.setAttribute("d",arcD(c,r,a0,a-a0));C.M=pol(c,r,a);C.maj();S.doigt(e<1?C.M:null)}}},
+        f:function(e){var a=mix(a0,a1,e);p.setAttribute("d",arcD(c,r,a0,a-a0));C.M=pol(c,r,a);C.maj();S.doigt(e<1?C.K:null)}}},
       // petites étiquettes qui apparaissent puis disparaissent (par exemple le nom des prises du compas)
       etiquettes:function(dessin,d,txt){var g;return {d:d,txt:txt,debut:function(){g=el("g",{},S.gC);dessin(g);g.style.opacity=0},
         f:function(e){g.style.opacity=e<.15?e/.15:e>.85?(1-e)/.15:1;if(e>=1&&g.parentNode)g.parentNode.removeChild(g)}}},
@@ -209,8 +209,8 @@
       K.attendre(1.2,"Les 4 côtés mesurent 3,5 cm"),
       K.montrer(C,{P:REPOS,M:[REPOS[0]+1.5,REPOS[1]]}),
       K.toucher(C,A,1.3,"1. Pose la pointe du compas sur A"),
-      K.regler(C,c,1.3,"2. Tire la tête : écartement 3,5 cm"),
-      K.pivoter(C,-66,.3),K.arc(C,-66,66,1.3,"3. Fais tourner le crayon : un arc"),
+      K.regler(C,c,1.3,"2. Glisse la mine : écartement 3,5 cm"),
+      K.pivoter(C,-66,.3),K.arc(C,-66,66,1.3,"3. Appuie sur le crayon, fais-le tourner"),
       K.toucher(C,Cc,1.3,"4. Pareil avec la pointe sur C"),
       K.pivoter(C,114,.3),K.arc(C,114,246,1.3),
       K.cacher(C),
@@ -258,8 +258,8 @@
       K.attendre(1.4,o.donnees),
       K.montrer(C,{P:REPOS,M:[REPOS[0]+1.5,REPOS[1]]}),
       K.toucher(C,P1,1.1,"1. Pointe du compas sur "+n[0]),
-      K.regler(C,o.r1,1.1,"2. Tire la tête : "+cote(o.r1)),
-      K.pivoter(C,a1-22,.3),K.arc(C,a1-22,a1+22,.8,"3. Fais tourner le crayon : un arc"),
+      K.regler(C,o.r1,1.1,"2. Glisse la mine : "+cote(o.r1)),
+      K.pivoter(C,a1-22,.3),K.arc(C,a1-22,a1+22,.8,"3. Appuie sur le crayon, fais-le tourner"),
       K.toucher(C,P2,1.1,"4. Pointe sur "+n[1]+(meme?" (même écartement)":"")),
       meme?K.attendre(.3):K.regler(C,o.r2,1.1,"5. Écartement : "+cote(o.r2)),
       K.pivoter(C,a2+22,.3),K.arc(C,a2+22,a2-22,.8,"Un autre arc"),
@@ -334,9 +334,9 @@
       K.montrer(C,{P:REPOS,M:[REPOS[0]+1.5,REPOS[1]]}),
       K.attendre(1.6,"Touche « Compas » : il apparaît en bas"),
       K.toucher(C,O,1.6,"1. Fais glisser la pointe sur le point O"),
-      K.regler(C,3,1.8,"2. Tire la tête ↔ : écartement 3 cm"),
+      K.regler(C,3,1.8,"2. Glisse la mine du crayon : écartement 3 cm"),
       K.pivoter(C,-90,.3),
-      K.arc(C,-90,270,2.6,"3. Fais tourner le crayon : il trace !"),
+      K.arc(C,-90,270,2.6,"3. Appuie sur le crayon et fais-le tourner : il trace !"),
       K.cacher(C),
       K.attendre(2.2,"✓ Un cercle de centre O et de rayon 3 cm")
     ];
@@ -349,9 +349,9 @@
       K.attendre(1.2,"Centre O, rayon 2,5 cm"),
       K.montrer(C,{P:REPOS,M:[REPOS[0]+1.5,REPOS[1]]}),
       K.toucher(C,O,1.4,"1. Pose la pointe sur O"),
-      K.regler(C,r,1.5,"2. Tire la tête : écartement 2,5 cm"),
+      K.regler(C,r,1.5,"2. Glisse la mine : écartement 2,5 cm"),
       K.pivoter(C,-90,.3),
-      K.arc(C,-90,270,2.4,"3. Fais tourner le crayon tout autour"),
+      K.arc(C,-90,270,2.4,"3. Appuie sur le crayon, fais le tour"),
       K.cacher(C),
       K.codes(function(g){var m=pol(O,r,-40);S.pointille(g,O,m);S.texte(g,V.add(pol(O,r/2,-40),[.25,.1]),"2,5 cm","tu-res")}),
       K.attendre(2.2,"✓ Cercle de centre O et de rayon 2,5 cm")
@@ -371,7 +371,7 @@
       K.toucher(C,M,1.2,"3. Pose la pointe sur M"),
       K.regler(C,3,1.3,"4. Écartement : 3 cm, la moitié de AB"),
       K.pivoter(C,-90,.3),
-      K.arc(C,-90,270,2.4,"5. Fais tourner le crayon tout autour"),
+      K.arc(C,-90,270,2.4,"5. Appuie sur le crayon, fais le tour"),
       K.cacher(C),
       K.codes(function(g){S.egal(g,A,M,1);S.egal(g,M,B,1)}),
       K.attendre(2.2,"✓ Centre : le milieu de [AB]")
@@ -394,7 +394,7 @@
       K.montrer(C,{P:REPOS,M:[REPOS[0]+1.5,REPOS[1]]}),
       K.toucher(C,Hp,1.2,"5. Pointe du compas sur le croisement"),
       K.regler(C,3,1.2,"6. Écartement : de A à (d), 3 cm"),
-      K.pivoter(C,a2-22,.3),K.arc(C,a2-22,a2+22,.8,"Fais tourner le crayon : un arc"),
+      K.pivoter(C,a2-22,.3),K.arc(C,a2-22,a2+22,.8,"Appuie sur le crayon, fais-le tourner"),
       K.cacher(C),
       K.point("A’",A2,[.15,-.25],.8,"7. A’ est au croisement"),
       K.codes(function(g){S.angleDroit(g,Hp,u,n);S.egal(g,Hp,A,2);S.egal(g,Hp,A2,2)}),
