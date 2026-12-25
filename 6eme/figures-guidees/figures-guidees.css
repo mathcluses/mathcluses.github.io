@@ -5,6 +5,10 @@
 .fg-papier .fg-fond{fill:#fffdf7}
 .fg-bord{fill:none;stroke:#94a3b8;stroke-width:.03}
 .fg-grille line{stroke:#cbd5e1;stroke-width:.012}
+/* repère (étapes qui donnent des coordonnées) : origine en bas à gauche, y vers le haut */
+.fg-repere path{fill:none;stroke:#64748b;stroke-width:.028;stroke-linecap:round;stroke-linejoin:round}
+.fg-repere text{font-size:.26px;fill:#64748b;font-weight:700;font-family:var(--police,sans-serif)}
+.fi-papier .fg-repere path,.fiche .fg-repere path{stroke:#333}.fi-papier .fg-repere text,.fiche .fg-repere text{fill:#333}
 .fg-l{fill:none;stroke:#1f2937;stroke-width:.045;stroke-linecap:round;stroke-linejoin:round}
 .fg-aide{stroke:#94a3b8;stroke-width:.025;stroke-dasharray:.12 .08}
 .fg-epais{stroke-width:.09}

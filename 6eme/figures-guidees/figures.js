@@ -6,8 +6,11 @@
 //   • dessiner l'aperçu du résultat final, la correction animée et la fiche corrigé (FG.svg) ;
 //   • vérifier ce que l'élève trace à l'écran (FG.ecart, avec l'atelier ../questions-flash/commun/geo.js) ;
 //   • contrôler la figure elle-même (FG.controler : milieux, intersections, carrés… tout est recalculé).
-//  Le cadre fait 10 cm × 7,5 cm (comme l'atelier de géométrie) : 1 unité = 1 cm, x vers la droite depuis le bord
-//  gauche, y vers le bas depuis le bord du haut. Les points sont donnés sous la forme (x ; y).
+//  Le cadre fait 10 cm × 7,5 cm (comme l'atelier de géométrie) : 1 unité = 1 cm. DANS CE FICHIER, les positions
+//  sont celles du dessin (SVG) : x vers la droite depuis le bord gauche, y vers le BAS depuis le bord du haut.
+//  Les consignes, elles, donnent les coordonnées « comme en maths », dans le repère tracé pour l'élève :
+//  origine (marquée 0) en bas à gauche, sur la dernière ligne de la grille (ORIGINE = [0 ; 7] du dessin), y vers le HAUT.
+//  Le point écrit F.pt("A",[2,1]) est donc annoncé « A (2 ; 6) » (xy() fait la conversion, y annoncé = 7 − y).
 //
 //  Pour AJOUTER une figure : copier un bloc fig({...}) en bas du fichier. Dans construire(F) :
 //   F.etape({plus:"astuce"})               nouvelle étape (le texte est écrit tout seul ; txt:"…" pour l'imposer)
@@ -168,7 +171,18 @@
 
   // ---------- texte des consignes ----------
   function liste(l){return l.length<2?l.join(""):l.slice(0,-1).join(", ")+" et "+l[l.length-1]}
-  function xy(p){return "("+nb(p[0])+" ; "+nb(p[1])+")"}
+  var ORIGINE=[0,7];                                          // origine du repère, en coordonnées du dessin
+  function xy(p){return "("+nb(p[0]-ORIGINE[0])+" ; "+nb(ORIGINE[1]-p[1])+")"}
+  // l'étape i fait-elle placer des points par leurs coordonnées ? (alors on montre le repère)
+  function aCoord(fig,i){return fig.etapes[i].objets.some(function(o){return o.k==="pt"&&!o.ou&&!o.de})}
+  function figACoord(fig){return fig.etapes.some(function(e,i){return aCoord(fig,i)})}
+  // le repère gradué (axes sur les lignes de la grille, graduations tous les 1 cm, numérotées)
+  // (sans) : abscisses à ne pas numéroter, parce qu'un point nommé de la figure est posé là, sur l'axe (son nom serait sur le nombre)
+  function repere(W,H,sans){sans=sans||[];var ox=ORIGINE[0],oy=ORIGINE[1],k,d="M"+f(ox)+" "+f(H)+" V.12 M"+f(ox-.13)+" .34 L"+f(ox)+" .1 L"+f(ox+.13)+" .34 M0 "+f(oy)+" H"+f(W-.12)+" M"+f(W-.34)+" "+f(oy-.13)+" L"+f(W-.1)+" "+f(oy)+" L"+f(W-.34)+" "+f(oy+.13),t="";
+    for(k=Math.ceil(-ox);ox+k<W-.4;k++)if(k){d+=" M"+f(ox+k)+" "+f(oy-.09)+" V"+f(oy+.09);if(!sans.some(function(x){return Math.abs(x-ox-k)<.45}))t+='<text x="'+f(ox+k)+'" y="'+f(oy+.36)+'" text-anchor="middle">'+k+"</text>"}
+    for(k=Math.ceil(oy-H);oy-k>.4;k++)if(k){d+=" M"+f(ox-.09)+" "+f(oy-k)+" H"+f(ox+.09);t+='<text x="'+f(ox+.16)+'" y="'+f(oy-k+.1)+'">'+k+"</text>"}
+    return '<g class="fg-repere"><path d="'+d+'"/>'+t+'<text x="'+f(ox+.12)+'" y="'+f(oy+.36)+'">0</text></g>'}   // (« 0 », pas « O » : beaucoup de figures ont déjà un point O)
+
   function relatif(o){var t=[];
     if(o.dx)t.push(nb(Math.abs(o.dx))+" cm "+(o.dx<0?"à gauche":"à droite"));
     if(o.dy)t.push(nb(Math.abs(o.dy))+" cm "+(o.dy<0?"au-dessus":"en dessous"));
@@ -245,7 +259,7 @@
   }
 
   // ---------- dessin (SVG) ----------
-  // o : {jusqua, actuelle, seulement, couleurs, points, aides:"leger"|"cache", theme:"papier"|"sombre", cadre, grille, cm, interieur}
+  // o : {jusqua, actuelle, seulement, couleurs, points, aides:"leger"|"cache", theme:"papier"|"sombre", cadre, grille, repere, cm, interieur}
   function svg(fig,o){
     o=o||{};var n=fig.etapes.length,j0=o.seulement!=null?o.seulement:0,j1=o.seulement!=null?o.seulement:(o.jusqua==null?n-1:o.jusqua);
     var fills=[],lignes=[],pts=[],vus={};
@@ -271,6 +285,8 @@
     if(o.cadre!==false)fond+='<rect class="fg-fond" x="0" y="0" width="'+W+'" height="'+H+'"/>';
     if(o.grille){var g=[],pas=o.grille;for(var x=pas;x<W-1e-9;x+=pas)g.push('<line x1="'+f(x)+'" y1="0" x2="'+f(x)+'" y2="'+H+'"/>');
       for(var y=pas;y<H-1e-9;y+=pas)g.push('<line x1="0" y1="'+f(y)+'" x2="'+W+'" y2="'+f(y)+'"/>');fond+='<g class="fg-grille">'+g.join("")+"</g>"}
+    if(o.repere){var noms=Object.keys(vus).concat(o.depart?fig.etapes[0].objets.reduce(function(l,ob){return l.concat(pointsDe(ob))},[]):[]);
+      fond+=repere(W,H,noms.filter(function(nm){return Math.abs(fig.P[nm][1]-ORIGINE[1])<.3}).map(function(nm){return fig.P[nm][0]}))}
     if(o.depart)fond+=o.depart;
     var taille=o.cm?' width="'+W+'cm" height="'+H+'cm"':"";
     return '<svg xmlns="http://www.w3.org/2000/svg" class="fg-svg fg-'+(o.theme||"papier")+(o.classe?" "+o.classe:"")+'" viewBox="0 0 '+W+" "+H+'"'+taille+' role="img" aria-label="'+fig.titre+'">'+fond+corps+(o.cadre!==false?'<rect class="fg-bord" x="0" y="0" width="'+W+'" height="'+H+'"/>':"")+"</svg>";
@@ -346,6 +362,7 @@
             ok(dist(finArc(A2),fig.P[o.a])<1e-5,m+" fin d’arc fausse");
             if(o.par){var pp=fig.P[o.par];ok(Math.abs(dist(pp,A2.c)-A2.r)<E&&surLArc(pp,A2,.01),m+" : l’arc ne passe pas par "+o.par)}}
           else{var K=fig.O[o.coupe];o.X.forEach(function(x){ok(Math.abs(dist(x,K.C)-K.r)<E,m+" coupe fausse")})}}
+        if(o.k==="pt"&&!o.ou&&!o.de)ok(o.p[0]>=ORIGINE[0]+.2-E&&o.p[1]<=ORIGINE[1]+E,m+" : "+o.n+" est en dehors du repère (coordonnée négative)");
         pointsDe(o).forEach(function(n){connus[n]=1;dedans(fig.P[n],m+" : "+n)});
         traits(o).forEach(function(t){
           if(t.t==="S"){dedans(t.P,m,0);dedans(t.Q,m,0)}
@@ -613,6 +630,6 @@
     if(o.k==="equi")o.cotes=[[o.a,o.n],[o.b,o.n]].map(function(s){return {t:"S",P:fg.P[s[0]],Q:fg.P[s[1]],a:s[0],b:s[1]}})})})});
 
   window.FG={figures:FIGURES,texte:texte,svg:svg,depart:depart,ecart:ecart,controler:controler,traits:function(o){return traits(o)},pointsDe:pointsDe,
-    arcDe:arcDe,debArc:debArc,finArc:finArc,nb:nb,xy:xy,NIV:NIV,COULEURS:COULEURS,
+    arcDe:arcDe,debArc:debArc,finArc:finArc,nb:nb,xy:xy,ORIGINE:ORIGINE,aCoord:aCoord,figACoord:figACoord,NIV:NIV,COULEURS:COULEURS,
     INSTRUMENTS:{regle:"Règle",equerre:"Équerre",compas:"Compas",rapporteur:"Rapporteur"}};
 })();

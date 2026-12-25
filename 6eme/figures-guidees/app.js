@@ -66,7 +66,7 @@
   // ---------- correction animée ----------
   function montrerEtape(k){
     var f=cur.f;k=Math.max(0,Math.min(f.etapes.length-1,k));cur.k=k;
-    $("corr-svg").innerHTML=FG.svg(f,{jusqua:k,actuelle:k,points:$("corr-noms").checked,aides:"leger",classe:"fg-anime"});
+    $("corr-svg").innerHTML=FG.svg(f,{jusqua:k,actuelle:k,points:$("corr-noms").checked,aides:"leger",repere:FG.aCoord(f,k),classe:"fg-anime"});
     $("corr-num").textContent="Étape "+(k+1)+" / "+f.etapes.length;
     $("corr-texte").innerHTML=FG.texte(f,k);
     $("corr-prec").disabled=k===0;$("corr-suiv").disabled=k===f.etapes.length-1;
@@ -93,7 +93,8 @@
       });
       f.etapes[k].objets.forEach(function(o){placer=placer.concat(FG.pointsDe(o))});
     }else placer=f.ordre.slice();
-    var T={donnees:{points:pts,segments:segs,cercles:cercles},outils:outilsDe(f),placer:placer,verifier:function(){return 0},corrige:{}};
+    var T={donnees:{points:pts,segments:segs,cercles:cercles},outils:outilsDe(f),placer:placer,verifier:function(){return 0},corrige:{},
+      repere:FG.figACoord(f)?{origine:FG.ORIGINE}:null};      // repère : seulement aux étapes qui donnent des coordonnées (voir etapeEcran)
     var box=$("ecran-atelier");box.innerHTML="";var zone=h("div","fg-zone");box.appendChild(zone);
     GEO.tache(T)(zone,function(){});
     ecran.zone=zone;ecran.etapeWidget=k;
@@ -107,6 +108,7 @@
   function etapeEcran(k){
     var f=cur.f;k=Math.max(0,Math.min(f.etapes.length-1,k));ecran.k=k;
     if(ecran.propre||!ecran.zone)creerAtelier(k);
+    ecran.zone.geo.repere(FG.aCoord(f,k));
     ecran.voir.innerHTML="";
     $("ecran-num").textContent="Étape "+(k+1)+" / "+f.etapes.length;
     $("ecran-texte").innerHTML=FG.texte(f,k);
@@ -133,10 +135,10 @@
   function reglagesImp(){return {grille:+$("imp-grille").value,depart:$("imp-depart").checked,couleurs:$("imp-couleurs").checked}}
   function ficheEleve(f,r){
     var et=f.etapes.map(function(e,i){return i}).filter(function(i){return r.couleurs||!estCol(f,i)});
-    var cad=FG.svg(f,{jusqua:-1,cm:true,grille:r.grille||0,depart:r.depart?FG.depart(f):"",classe:"fi-svg"});
+    var rep=FG.figACoord(f),cad=FG.svg(f,{jusqua:-1,cm:true,grille:r.grille||0,repere:rep,depart:r.depart?FG.depart(f):"",classe:"fi-svg"});
     return '<section class="fiche fiche-eleve"><div class="fi-tete"><span>Nom : ………………………</span><span>Prénom : ………………………</span><span>Classe : ………</span></div>'+
       '<h1>Figure guidée : '+f.titre+'</h1><p class="fi-info">Niveau '+f.niveau+" · difficulté "+etoiles(f.etoiles)+" · instruments : "+instruments(f).toLowerCase()+(r.couleurs?", crayons de couleur":"")+" · durée : "+f.duree+"</p>"+
-      '<p class="fi-repere">Construis la figure dans le cadre ci-dessous, en suivant les étapes dans l’ordre. Le cadre mesure 10 cm sur 7,5 cm : le point (x ; y) est à <b>x cm du bord gauche</b> du cadre et à <b>y cm du bord du haut</b>.'+
+      '<p class="fi-repere">Construis la figure dans le cadre ci-dessous, en suivant les étapes dans l’ordre. Le cadre mesure 10 cm sur 7,5 cm.'+(rep?' Le point (x ; y) se place dans le repère tracé : on part de l’origine (le 0, en bas à gauche), on avance de <b>x cm vers la droite</b>, puis on monte de <b>y cm vers le haut</b>.':"")+
       (r.depart?" Les points de l’étape 1 sont déjà placés : vérifie leur position.":"")+" Trace légèrement : tu pourras gommer les traits de construction.</p>"+
       '<ol class="fi-consignes">'+et.map(function(i){return "<li>"+FG.texte(f,i)+"</li>"}).join("")+"</ol>"+
       '<div class="fi-cadre">'+cad+'</div><p class="fi-controle">Contrôle de l’impression (taille réelle, échelle 100 %) : ce trait mesure 5 cm. <svg width="5cm" height="0.3cm" viewBox="0 0 5 .3"><path d="M0 0V.3M5 0V.3M0 .15H5" stroke="#000" stroke-width=".03"/></svg></p></section>';
@@ -144,7 +146,7 @@
   function ficheCorrige(f,r){
     var et=f.etapes.map(function(e,i){return i}).filter(function(i){return r.couleurs||!estCol(f,i)});
     return '<section class="fiche fiche-corrige"><h1>Corrigé : '+f.titre+'</h1><p class="fi-info">Figure en taille réelle (à superposer à la feuille de l’élève), puis les étapes une à une (en rouge : ce qu’on trace à cette étape).</p>'+
-      '<div class="fi-cadre">'+FG.svg(f,{cm:true,points:true,aides:"leger",couleurs:r.couleurs,grille:r.grille||0,classe:"fi-svg"})+"</div>"+
+      '<div class="fi-cadre">'+FG.svg(f,{cm:true,points:true,aides:"leger",couleurs:r.couleurs,grille:r.grille||0,repere:FG.figACoord(f),classe:"fi-svg"})+"</div>"+
       '<div class="fi-etapes">'+et.map(function(i,j){return '<figure>'+FG.svg(f,{jusqua:i,actuelle:i,points:true,aides:"leger",couleurs:r.couleurs,classe:"fi-mini"})+
         "<figcaption><b>"+(j+1)+".</b> "+FG.texte(f,i).replace(/ <i>.*<\/i>$/,"")+"</figcaption></figure>"}).join("")+"</div></section>";
   }

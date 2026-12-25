@@ -432,6 +432,10 @@ button.titre .titre-txt b{font-size:1.4rem}
 .gb-vide{fill:none}
 .gb-pt{stroke:#e8ecff;stroke-width:.045}
 .gb-nom{fill:#e8ecff;font-size:.42px;font-weight:700;font-family:var(--police)}
+/* repère gradué (T.repere : placer un point par ses coordonnées) */
+.gb-repere{pointer-events:none}
+.gb-rep-axe{stroke:#8ea2e8;stroke-width:.035;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.gb-rep-num{fill:#a9b8f0;font-size:.27px;font-weight:700;font-family:var(--police)}
 /* traits et arcs de l'élève : rouge vif et épais, bien lisibles (même par-dessus un instrument) */
 .gb-trait{stroke:#ff3b4e;stroke-width:.08;fill:none;stroke-linecap:round}
 .gb-eleve{pointer-events:none}
