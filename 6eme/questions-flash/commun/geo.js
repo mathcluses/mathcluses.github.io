@@ -615,7 +615,8 @@
         // le CRAYON (son corps) : on reste appuyé et on le fait tourner autour de la pointe, il trace (l'écartement ne change pas)
         DC.zC.addEventListener("pointerdown",function(e){
           if(fait||!modeCompas)return;e.stopPropagation();e.preventDefault();
-          if(!pose){flash();return}                                          // d'abord la pointe sur un point (le bandeau clignote)
+          if(!pose){var c0=plusProche(pos(e),accrochesPoint(),RP);if(c0){compter(0);poser(c0)}else flash();return}   // d'abord la pointe sur un point (un point sous le crayon : on y pique la pointe ; sinon le bandeau clignote)
+          var pied=plusProche(pos(e),accrochesPoint(),RP);                    // un point sous le crayon : simple toucher = y piquer la pointe
           var c=pose,a0=dir,prec=V.ang(V.sub(pos(e),c)),arc={c:c.slice(),r:ecart,a0:a0,bal:0};
           etat.arcs.push(arc);C.g.classList.add("gi-trace");
           var retirer=function(){var i=etat.arcs.indexOf(arc);if(i>=0)etat.arcs.splice(i,1)};
@@ -624,7 +625,7 @@
             dir=a0+arc.bal;dessinerC();redessiner();montrerLoupe(C.M);bandeauSelon(C.M);dire("Le crayon trace : rayon <b>"+cm(arc.r)+"</b>");
           },function(){
             C.g.classList.remove("gi-trace");
-            if(Math.abs(arc.bal)<2){retirer();redessiner();return}
+            if(Math.abs(arc.bal)<2){retirer();dir=a0;if(pied&&V.dist(pied,pose)>.01)poser(pied);else dessinerC();redessiner();return}
             noter("arcs",arc);redessiner();
           },function(){C.g.classList.remove("gi-trace");retirer();dir=a0;dessinerC();redessiner()});
         });
@@ -735,6 +736,10 @@
       var bRefaire=bouton("↷","Refaire",function(){
         var h=refaire.pop();if(!h)return;rejouer(h);histoire.push(h);redessiner();majAnnul()});
       bRefaire.classList.add("gb-refaire");bRefaire.setAttribute("aria-label","Refaire");
+      // les deux ensemble, bien visibles, au bout de la barre (la flèche retour enlève les tracés un à un, du dernier au premier)
+      bAnnul.innerHTML='<span class="gb-fl" aria-hidden="true">↶</span> Annuler';bRefaire.innerHTML='<span class="gb-fl" aria-hidden="true">↷</span>';
+      bAnnul.classList.add("gb-annul");
+      var grAnnul=document.createElement("span");grAnnul.className="gb-annuls";barre.insertBefore(grAnnul,bAnnul);grAnnul.appendChild(bAnnul);grAnnul.appendChild(bRefaire);
       function majAnnul(){if(!bAnnul)return;bAnnul.classList.toggle("gb-off",!histoire.length);bRefaire.classList.toggle("gb-off",!refaire.length)}
       majAnnul();
       function majBarre(){

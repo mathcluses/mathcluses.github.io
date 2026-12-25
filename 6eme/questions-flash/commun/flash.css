@@ -1033,3 +1033,9 @@ a.chap:active{transform:scale(.98)}
 }
 /* (thème clair) titre à passer : fond opaque, sinon le dégradé transparent pâlit sur la page claire */
 [data-theme="clair"] button.titre.a-passer:not(.obtenu){background:linear-gradient(120deg,#3730a3,#6d28d9 55%,#9d174d);border-color:#a78bfa}
+
+/* ↶ Annuler / ↷ Refaire : groupés au bout de la barre, grosse flèche ; Annuler s'allume dès qu'il y a un tracé à enlever */
+.gb-annuls{display:inline-flex;gap:.35rem;margin-left:auto}
+.gb-b .gb-fl{font-size:1.35em;line-height:0;vertical-align:-.08em;font-weight:900}
+.gb-annul:not(.gb-off){background:rgba(251,191,36,.16);border-color:#fbbf24;color:#fde68a;font-weight:800}
+html[data-theme="clair"] .gb-annul:not(.gb-off){color:#92400e;background:#fef3c7;border-color:#d97706}
