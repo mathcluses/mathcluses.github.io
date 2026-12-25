@@ -188,11 +188,13 @@
       // la figure est dans un cadre qui porte aussi : le bandeau d'aide (étape suivante, mesure en direct),
       // la loupe (au-dessus du doigt) et le bouton qui remet le zoom à 100 %
       var cadre=document.createElement("div");cadre.className="gb-cadre";zone.appendChild(cadre);
-      var svg=el("svg",{viewBox:"0 0 "+W+" "+Hh,class:"gb-svg"});cadre.appendChild(svg);
+      // avec un repère, une petite marge à gauche pour voir l'axe des ordonnées en entier (graduations comprises)
+      var X0=T.repere&&(T.repere.origine||[0])[0]<.6?-.6:0,WF=W-X0;
+      var svg=el("svg",{viewBox:f(X0)+" 0 "+f(WF)+" "+Hh,class:"gb-svg"});cadre.appendChild(svg);
       var idScene="gb-scene-"+(++nScenes),scene=el("g",{id:idScene},svg);
-      el("rect",{x:0,y:0,width:W,height:Hh,class:"gb-fond"},scene);
+      el("rect",{x:X0,y:0,width:WF,height:Hh,class:"gb-fond"},scene);
       var gGrille=el("g",{},scene);for(var gx=1;gx<W;gx++)el("line",{x1:gx,y1:0,x2:gx,y2:Hh,class:"gb-grille"},gGrille);
-      for(var gy=1;gy<Hh;gy++)el("line",{x1:0,y1:gy,x2:W,y2:gy,class:"gb-grille"},gGrille);
+      for(var gy=1;gy<Hh;gy++)el("line",{x1:X0,y1:gy,x2:W,y2:gy,class:"gb-grille"},gGrille);
       // repère (T.repere) : axes gradués tous les 1 cm, sur les lignes de la grille
       var gRep=null,repOn=!!T.repere,traceMain=false;
       if(T.repere){
@@ -244,24 +246,24 @@
       function cacherLoupe(){loupe.classList.add("hide");accrocheVue(null)}
 
       // ----- zoom de la figure à deux doigts (la page, elle, ne bouge pas) -----
-      var VB=[0,0,W,Hh];
+      var VB=[X0,0,WF,Hh];
       function vue(){return VB}
       function regarder(x,y,z){
-        z=Math.max(1,Math.min(ZM,z));var w=W/z,h=Hh/z;
-        x=Math.max(0,Math.min(W-w,x));y=Math.max(0,Math.min(Hh-h,y));VB=[x,y,w,h];
+        z=Math.max(1,Math.min(ZM,z));var w=WF/z,h=Hh/z;
+        x=Math.max(X0,Math.min(W-w,x));y=Math.max(0,Math.min(Hh-h,y));VB=[x,y,w,h];
         svg.setAttribute("viewBox",f(x)+" "+f(y)+" "+f(w)+" "+f(h));
         bZoom.classList.toggle("hide",z<1.02);bZoom.textContent="⤢ "+Math.round(z*100)+" %";
         svg.classList.toggle("gb-zoome",z>=1.02);
         if(typeof taillePoignees==="function")taillePoignees();
       }
       var bZoom=document.createElement("button");bZoom.type="button";bZoom.className="gb-zoom0 hide";bZoom.title="Revoir toute la figure";
-      bZoom.addEventListener("click",function(e){e.stopPropagation();regarder(0,0,1)});cadre.appendChild(bZoom);
+      bZoom.addEventListener("click",function(e){e.stopPropagation();regarder(X0,0,1)});cadre.appendChild(bZoom);
       var doigts={},pince=null;
       function surEcran(e){return [e.clientX,e.clientY]}
       function versFigure(s){var pt=svg.createSVGPoint();pt.x=s[0];pt.y=s[1];var r=pt.matrixTransform(svg.getScreenCTM().inverse());return [r.x,r.y]}
       function debutPince(){
         var ids=Object.keys(doigts).slice(0,2),a=doigts[ids[0]],b=doigts[ids[1]],c=V.mul(V.add(a,b),.5);
-        pince={ids:ids,d0:Math.max(10,V.dist(a,b)),z0:W/VB[2],F:versFigure(c)};
+        pince={ids:ids,d0:Math.max(10,V.dist(a,b)),z0:WF/VB[2],F:versFigure(c)};
       }
       function majPince(){
         var a=doigts[pince.ids[0]],b=doigts[pince.ids[1]];if(!a||!b)return;

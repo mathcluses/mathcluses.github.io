@@ -106,7 +106,7 @@
     var voir=document.createElementNS("http://www.w3.org/2000/svg","g");voir.setAttribute("class","fg-voir");scene.appendChild(voir);ecran.voir=voir;
   }
   function etapeEcran(k){
-    var f=cur.f;k=Math.max(0,Math.min(f.etapes.length-1,k));ecran.k=k;
+    var f=cur.f;k=Math.max(0,Math.min(f.etapes.length-1,k));ecran.k=k;clearTimeout(ecran.auto);
     if(ecran.propre||!ecran.zone)creerAtelier(k);
     ecran.zone.geo.repere(FG.aCoord(f,k));
     ecran.voir.innerHTML="";
@@ -127,6 +127,10 @@
     var faux=res.filter(function(r){return r.ecart>2}),flou=res.filter(function(r){return r.ecart>1&&r.ecart<=2});
     if(!faux.length&&!flou.length){m.className="fg-msg ok";m.innerHTML="Bravo, l’étape "+(ecran.k+1)+" est juste !"}
     else if(!faux.length){m.className="fg-msg ok";m.innerHTML="C’est juste, mais pas très précis : "+flou.map(function(r){return r.quoi}).join(", ")+"."}
+    // juste : on passe tout seul à l'étape suivante 1 seconde après (pas besoin d'appuyer sur « Étape suivante »)
+    if(!faux.length){var k0=ecran.k,der=k0===f.etapes.length-1;clearTimeout(ecran.auto);
+      if(!der)m.innerHTML+=" <span class=\"fg-auto\">Étape suivante…</span>";
+      ecran.auto=setTimeout(function(){if(cur.f===f&&ecran.k===k0)$("ecran-suiv").click()},1000)}
     else{m.className="fg-msg ko";m.innerHTML="Pas encore : "+faux.map(function(r){return r.quoi}).join(", ")+" "+(faux.length>1?"manquent ou sont":"manque ou est")+" mal placé"+(faux.length>1?"s":"")+". Touche « Voir l’étape » si tu es bloqué."}
     return res;
   }

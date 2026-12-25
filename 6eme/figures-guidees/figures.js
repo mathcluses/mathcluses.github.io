@@ -288,8 +288,9 @@
     if(o.repere){var noms=Object.keys(vus).concat(o.depart?fig.etapes[0].objets.reduce(function(l,ob){return l.concat(pointsDe(ob))},[]):[]);
       fond+=repere(W,H,noms.filter(function(nm){return Math.abs(fig.P[nm][1]-ORIGINE[1])<.3}).map(function(nm){return fig.P[nm][0]}))}
     if(o.depart)fond+=o.depart;
-    var taille=o.cm?' width="'+W+'cm" height="'+H+'cm"':"";
-    return '<svg xmlns="http://www.w3.org/2000/svg" class="fg-svg fg-'+(o.theme||"papier")+(o.classe?" "+o.classe:"")+'" viewBox="0 0 '+W+" "+H+'"'+taille+' role="img" aria-label="'+fig.titre+'">'+fond+corps+(o.cadre!==false?'<rect class="fg-bord" x="0" y="0" width="'+W+'" height="'+H+'"/>':"")+"</svg>";
+    var X0=o.repere&&ORIGINE[0]<.6?-.6:0;                     // avec un repère : petite marge à gauche pour voir tout l'axe des ordonnées
+    var taille=o.cm?' width="'+f(W-X0)+'cm" height="'+H+'cm"':"";
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="fg-svg fg-'+(o.theme||"papier")+(o.classe?" "+o.classe:"")+'" viewBox="'+f(X0)+' 0 '+f(W-X0)+" "+H+'"'+taille+' role="img" aria-label="'+fig.titre+'">'+fond+corps+(o.cadre!==false?'<rect class="fg-bord" x="0" y="0" width="'+W+'" height="'+H+'"/>':"")+"</svg>";
   }
   function etiquette(fig,nm){
     var p=fig.P[nm],o=fig.lab[nm];if(o)return add(p,o);
