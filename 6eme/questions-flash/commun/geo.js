@@ -131,7 +131,7 @@
         po=el("line",{class:"gc-poignee"},g),ch=el("circle",{r:.2,class:"gc-charniere"},g),bt=el("circle",{r:.3,class:"gc-bouton"},g),fl=el("text",{class:"gc-fleche"},g),
         aP=el("circle",{r:.32,class:"gc-anneau gc-anP"},g),aM=el("circle",{r:.36,class:"gc-anneau gc-anM"},g),et=el("text",{class:"gi-ouv"},g);
     fl.textContent="↔";
-    if(R){o.zP=el("circle",{r:R,class:"gc-z gc-zP"},g);o.zM=el("circle",{r:R,class:"gc-z gc-zM"},g);o.zT=el("circle",{r:R*1.15,class:"gc-z gc-zT"},g)}
+    if(R){o.zP=el("circle",{r:R,class:"gc-z gc-zP"},g);o.zC=el("line",{class:"gc-z gc-zC","stroke-width":R*1.7},g);o.zM=el("circle",{r:R*.8,class:"gc-z gc-zM"},g);o.zT=el("circle",{r:R*1.15,class:"gc-z gc-zT"},g)}
     function rond(e,p){e.setAttribute("cx",f(p[0]));e.setAttribute("cy",f(p[1]))}
     o.maj=function(P,M){
       var d=V.dist(P,M),u=d>1e-6?V.unit(V.sub(M,P)):[1,0];
@@ -155,7 +155,7 @@
       fl.setAttribute("x",f(G[0]));fl.setAttribute("y",f(G[1]+.11));fl.setAttribute("transform","rotate("+f(V.ang(u))+" "+f(G[0])+" "+f(G[1])+")");
       rond(aP,P);rond(aM,M);
       var t=V.add(G,V.mul(n,.5));et.setAttribute("x",f(t[0]));et.setAttribute("y",f(t[1]+.12));et.textContent=cm(d);
-      if(R){rond(o.zP,P);rond(o.zM,M);rond(o.zT,V.add(H,V.mul(n,.35)))}
+      if(R){rond(o.zP,P);rond(o.zM,M);seg(o.zC,V.sub(M,V.mul(w,2.1)),V.sub(M,V.mul(w,R*.8+.05)));rond(o.zT,V.add(H,V.mul(n,.35)))}
       o.P=P;o.M=M;o.H=H;o.G=G;
     };
     return o;
@@ -530,7 +530,8 @@
       // ----- compas : un vrai compas à 3 prises -----
       //   • la POINTE (à gauche) : on la fait glisser sur un point (elle s'y accroche) ; toucher un point de la figure l'y pose aussi ;
       //   • la TÊTE (en haut, ↔) : on la tire vers la droite ou la gauche pour ouvrir ou fermer le compas (au millimètre) ;
-      //   • le CRAYON (à droite) : on le fait tourner autour de la pointe, il trace.
+      //   • le CRAYON (à droite) : appuyé sur son CORPS, on le fait tourner autour de la pointe, il trace ;
+      //   • la POINTE DU CRAYON (la mine) : on la fait glisser sur le point voulu, ça règle l'écartement.
       //   Quand on lâche le crayon, l'arc reste et le compas se range (il garde sa place et son écartement).
       //   T.compas : {vers:[points cherchés]} (facultatif) : posé sur un point, le crayon part vers le point le plus probable.
       var modeCompas=false,bCompas=null,reglage=null;
@@ -597,8 +598,22 @@
           },function(){C.g.classList.remove("gi-ecarte")},
           function(){C.g.classList.remove("gi-ecarte");dir=d0;majEcart(e0)});
         });
-        // le crayon : on le fait tourner autour de la pointe, il trace (l'écartement ne change pas)
+        // la POINTE DU CRAYON (la mine) : on la fait glisser où l'on veut (la pointe du compas ne bouge pas) ;
+        // elle s'accroche aux points : c'est l'écartement (reporter une longueur, viser le point où tracer)
         DC.zM.addEventListener("pointerdown",function(e){
+          if(fait||!modeCompas)return;e.stopPropagation();e.preventDefault();
+          var p0=pos(e),d0=V.sub(C.M,p0),e0=ecart,a0=dir,pts=accrochesPoint().filter(function(t){return V.dist(t,PC)>.3});C.g.classList.add("gi-ecarte");
+          glisser(e,function(p){
+            var x=V.add(p,d0),q=plusProche(x,pts,.3),m=q||x,d=V.dist(PC,m);
+            if(d>.05)dir=V.ang(V.sub(m,PC));
+            if(q&&d>=.5&&d<=8.5){ecart=d;val.textContent=cm(ecart);dessinerC()}else majEcart(d);
+            montrerLoupe(C.M);accrocheVue(q);bandeauSelon(C.M);var n=q&&nomDe(q);
+            dire("Écartement : <b>"+cm(ecart)+"</b>"+(q?" (crayon sur "+(n?"<b>"+n+"</b>":"le point")+")":""));
+          },function(){C.g.classList.remove("gi-ecarte");accrocheVue(null)},
+          function(){C.g.classList.remove("gi-ecarte");dir=a0;majEcart(e0)});
+        });
+        // le CRAYON (son corps) : on reste appuyé et on le fait tourner autour de la pointe, il trace (l'écartement ne change pas)
+        DC.zC.addEventListener("pointerdown",function(e){
           if(fait||!modeCompas)return;e.stopPropagation();e.preventDefault();
           if(!pose){flash();return}                                          // d'abord la pointe sur un point (le bandeau clignote)
           var c=pose,a0=dir,prec=V.ang(V.sub(pos(e),c)),arc={c:c.slice(),r:ecart,a0:a0,bal:0};
@@ -684,7 +699,7 @@
         if(modeCompas){
           if(vides===1)t="Touche encore une fois à côté pour ranger le compas.";
           else if(!pose)t="① Touche le point où piquer la <b>pointe</b> du compas.";
-          else{var n=nomDe(pose);t="Pointe sur "+(n?"<b>"+n+"</b>":"le point")+" ✓ · ② règle l’écartement · ③ fais tourner le <b>crayon</b>."}
+          else{var n=nomDe(pose);t="Pointe sur "+(n?"<b>"+n+"</b>":"le point")+" ✓ · ② glisse la <b>mine</b> du crayon sur le point voulu · ③ appuie sur le <b>crayon</b> et fais-le tourner."}
         }else if(modePoint){var m=aPlacer[etat.points.length];t="Touche où placer le point"+(m?" <b>"+m+"</b>":"")+" (glisse pour ajuster)."}
         else if(choisi)t="Touche un 2<sup>e</sup> point pour tracer le segment.";
         texteBase=t;majBandeau();
@@ -749,7 +764,7 @@
         mg.addEventListener("click",function(e){e.stopPropagation()});
         mg.innerHTML="<summary>✋ Comment faire les gestes ?</summary>"+(Object.keys(instr).length?"<b>Déplacer</b> : prends l’instrument par le milieu (✥) et glisse. <b>Tourner</b> : poignée <b>⟳</b> (ou reste appuyé dessus puis tourne). ":"")+
           (Object.keys(instr).some(function(k){return INSTRUMENTS[k].bords.length})?"<br><b>Tracer</b> : pars du bord gradué (la bande bleue juste dehors) et glisse le long du bord"+(outils.indexOf("point")>=0?" ; touche le bord pour placer un point":"")+". ":"")+
-          (outils.indexOf("compas")>=0?"<br><b>Compas</b> : pose la pointe sur un point, tire la tête ↔ pour l’écartement, fais tourner le crayon pour tracer.":"")+
+          (outils.indexOf("compas")>=0?"<br><b>Compas</b> : pose la pointe sur un point, glisse la <b>mine</b> du crayon (ou la tête ↔) pour l’écartement, puis appuie sur le <b>crayon</b> et fais-le tourner pour tracer.":"")+
           "<br><b>Relier deux points</b> : touche-les l’un après l’autre, ou glisse de l’un à l’autre."+
           "<br><b>Effacer un tracé</b> : touche-le (<b>↶ Annuler</b> le fait revenir)."+
           "<br><b>Zoomer</b> : écarte deux doigts sur la figure (<b>⤢</b> pour revenir).";

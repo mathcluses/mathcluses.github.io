@@ -595,7 +595,8 @@ button.titre .titre-txt b{font-size:1.4rem}
 .gc-fleche{fill:#fff;font-size:.36px;font-weight:800;text-anchor:middle;font-family:var(--police);pointer-events:none}
 .gc-anneau{fill:none;stroke:none;stroke-width:.06}
 .gc-z{fill:transparent;pointer-events:auto}
-.gc-zP{cursor:move}.gc-zT{cursor:ew-resize}.gc-zM{cursor:grab}
+.gc-zP{cursor:move}.gc-zT{cursor:ew-resize}.gc-zM{cursor:crosshair}
+.gc-zC{fill:none;stroke:transparent;stroke-linecap:round;pointer-events:stroke;cursor:grab}
 .gi-compas .gi-ouv{pointer-events:none}
 /* la prise à utiliser « appelle » le doigt : la pointe tant qu'elle n'est pas sur un point, puis le crayon */
 @keyframes gc-appel{0%,100%{stroke:rgba(251,191,36,.25);stroke-width:.05}50%{stroke:#fbbf24;stroke-width:.13}}
