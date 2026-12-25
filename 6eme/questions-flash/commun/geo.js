@@ -138,7 +138,7 @@
     function rond(e,p){e.setAttribute("cx",f(p[0]));e.setAttribute("cy",f(p[1]))}
     o.maj=function(P,M){
       var d=V.dist(P,M),u=d>1e-6?V.unit(V.sub(M,P)):[1,0];
-      var L=4.1,h=Math.sqrt(Math.max(.36,L*L-d*d/4)),m=V.mul(V.add(P,M),.5);
+      var L=Math.max(4.1,d*.62),h=Math.sqrt(Math.max(.36,L*L-d*d/4)),m=V.mul(V.add(P,M),.5);
       // la tête est toujours AU-DESSUS du milieu (vu de face) : le compas ne se retourne pas quand on trace.
       // Les jambes raccourcissent s'il manque de place en haut ; tout en haut de la figure seulement, la tête passe dessous.
       var haut=m[1]-1.25,bas=Hh-m[1]-1.25;
@@ -575,7 +575,7 @@
         reglage.innerHTML='<span class="gb-r-titre">Écartement</span><button type="button" class="gb-b gb-r-moins" aria-label="moins 1 mm">−</button>'+
           '<b class="gb-r-val"></b><button type="button" class="gb-b gb-r-plus" aria-label="plus 1 mm">+</button>';
         var val=reglage.querySelector(".gb-r-val");
-        var majEcart=function(x){ecart=Math.max(.5,Math.min(8.5,Math.round(x*10)/10));val.textContent=cm(ecart);dessinerC()};
+        var majEcart=function(x){ecart=Math.max(.5,Math.min(20,Math.round(x*10)/10));val.textContent=cm(ecart);dessinerC()};
         majEcart(ecart);
         reglage.addEventListener("click",function(e){e.stopPropagation()});
         var repeter=function(btn,d){var t1=null,t2=null;
@@ -623,7 +623,7 @@
           glisser(e,function(p){
             var x=V.add(p,d0),q=plusProche(x,pts,.3),m=q||x,d=V.dist(PC,m);
             if(d>.05)dir=V.ang(V.sub(m,PC));
-            if(q&&d>=.5&&d<=8.5){ecart=d;val.textContent=cm(ecart);dessinerC()}else majEcart(d);
+            if(q&&d>=.5&&d<=20){ecart=d;val.textContent=cm(ecart);dessinerC()}else majEcart(d);
             montrerLoupe(C.M);accrocheVue(q);bandeauSelon(C.M);var n=q&&nomDe(q);
             dire("Écartement : <b>"+cm(ecart)+"</b>"+(q?" (crayon sur "+(n?"<b>"+n+"</b>":"le point")+")":""));
           },function(){C.g.classList.remove("gi-ecarte");accrocheVue(null)},
